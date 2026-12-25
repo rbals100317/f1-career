@@ -55,6 +55,23 @@ function course(idx){
  const A=L/d[count],midX=(xmax+xmin)*.5,midZ=(zmax+zmin)*.5;
  // Elevation profiles are approximations. The crossover at Suzuka is grade separated.
  const profiles={
+  MIA:[[0,1],[990,2],[1900,1],[2920,.3],[3310,0],[3464,4],[3600,1],[4388,1.6],[5412,1]],
+  BRA:[[0,43],[275,39],[471,15],[1250,3],[1590,0],[1980,23],[2450,18],[2850,9],[3160,4],[3600,17],[3990,33],[4309,43]],
+  NED:[[0,4],[380,1],[625,7],[850,3],[1200,18],[1520,26],[2050,11],[2570,6],[3100,12],[3850,2],[4259,4]],
+  ESP:[[0,15],[740,0],[1340,25],[1740,20],[2120,4],[2650,24],[3350,28],[3810,29],[4200,15],[4657,15]],
+  ITA:[[0,4],[695,5],[1730,11],[2200,12],[3030,5],[3710,1],[5000,0],[5793,4]],
+  HUN:[[0,19],[620,6],[1060,0],[1500,26],[2130,33],[3130,24],[3660,9],[4381,19]],
+  CAN:[[0,2],[830,1],[1430,3],[2440,0],[3100,2],[4010,4],[4361,2]],
+  BHR:[[0,6],[580,3],[1090,12],[1420,16],[1950,7],[2330,0],[2620,3],[3170,8],[4130,13],[4810,6],[5412,6]],
+  AZE:[[0,1],[940,3],[1650,2],[2150,5],[2470,8],[2600,19],[2990,22],[3700,12],[4240,0],[6003,1]],
+  GBR:[[0,7],[1300,2],[1960,4],[2580,11],[3560,8],[4260,1],[4870,5],[5800,7],[5891,7]],
+  AUS:[[0,4],[870,2],[1850,0],[2940,3],[3950,7],[4760,5],[5278,4]],
+  KSA:[[0,1],[810,2],[1640,.6],[2900,3],[3840,1],[4500,1.6],[5250,0],[6174,1]],
+  SGP:[[0,2],[700,1],[1880,2],[2700,4],[3110,1],[3420,0],[3880,1],[4940,2]],
+  QAT:[[0,2],[1400,4],[2630,1],[3680,6],[4340,2],[4890,0],[5419,2]],
+  MEX:[[0,2],[1300,1],[2380,3],[2920,2],[3310,0],[4070,2],[4304,1],[4800,2]],
+  LVG:[[0,4],[870,1],[1620,0],[2300,3],[3040,7],[3500,9],[5060,6],[5860,4],[6201,4]],
+  UAE:[[0,4],[286,6],[610,11],[1090,5],[1375,2],[2050,3],[2630,0],[3210,2],[3760,1],[4175,4],[4590,1],[4960,2],[5281,4]],
   JPN:[[0,17],[650,4],[1320,17],[1900,32],[2400,20],[2720,13],[3060,25],[3700,42],[4150,34],[4660,30],[4920,28],[5450,25],[5807,17]],
   BEL:[[0,29],[430,33],[1000,0],[1390,35],[2350,93],[2800,97],[3320,63],[3950,30],[4530,17],[5050,6],[5480,12],[6650,39],[7004,29]],
   USA:[[0,6],[300,10],[650,40],[1150,21],[2090,18],[2560,7],[3180,11],[3550,2],[4070,18],[4840,10],[5513,6]],
@@ -62,6 +79,7 @@ function course(idx){
   AUT:[[0,10],[380,22],[1320,67],[2170,40],[2750,19],[3190,20],[3680,32],[3980,9],[4318,10]]
  };
  const profile=profiles[track.code];
+ if(profile)profile[profile.length-1][0]=L;
  function elevation(m){
   const q=m/L*2*Math.PI;
   if(!profile)return H*(.24*Math.sin(q*2)-.28*Math.cos(q)+.065*Math.sin(q*4));
@@ -89,16 +107,42 @@ function course(idx){
   // An approximate racing radius allows for apex width inside tight bends.
   const radius=1/Math.max(.0002,Math.abs(a.bend))+6;
   a.cap=clamp((Math.sqrt(19.9*radius/Math.max(.35,1-.00435*radius))+2.2)*surface,13,99);
+  a.d=i*step;
+  // Dimensions in metres. Width is measured from the centre to the white line.
+  const pit=a.d<170||L-a.d<215;
+  const corner=clamp(Math.abs(a.bend)*69,0,1);
+  a.half=track.width+(pit?0:(-.42-.84*corner)*clamp((Math.min(a.d,L-a.d)-215)/97,0,1));
+  a.bank=-clamp(a.bend*3,-.043,.043);
+  if(track.code==='NED'){
+   const camber=(d,r)=>.5+.5*Math.cos(Math.PI*clamp(Math.abs(a.d-d)/r,0,1));
+   a.bank+=.28*(camber(845,145)-camber(3793,239));
+  }
+  if(track.code==='MON')a.half-=.87*Math.exp(-(((a.d-1305)/75)**2));
+  if(track.code==='AZE')a.half-=2.22*Math.exp(-(((a.d-2530)/75)**2));
+  if(track.code==='MIA')a.half-=1.26*Math.exp(-(((a.d-3490)/95)**2));
+  if(track.code==='UAE'){
+   const window=(d,r)=>Math.max(0,Math.min(1,1.7-Math.abs(a.d-d)*1.7/r));
+   a.bank-=Math.sign(a.bend)*.045*window(3785,120);
+   a.half+=1.6*window(1350,145)+1.82*window(3785,185);
+  }
+  a.kerb=Math.abs(a.bend)>.004&&!pit;
+  a.wall=a.half+(['city','night'].includes(track.scene)?4.1:7.6);
+  a.texture=.0019*Math.sin(2*Math.PI*i*241/count)+.0008*Math.cos(2*Math.PI*i*719/count);
+  a.y+=a.texture;
   a.zone=track.drs.findIndex(([,start,end])=>wrap(i*step-start,L)<wrap(end-start,L));
   a.line=clamp(a.bend*220-(get(i+13).dx*a.dz-get(i+13).dz*a.dx)*-3,-3.5,3.5);
  });
  for(let i=count*2-1;i>=0;i--){
   const a=get(i);a.limit=Math.min(a.cap,Math.sqrt(get(i+1).limit**2+step*47)||a.cap);
  }
+ for(let n=0;n<4;n++){
+  const smooth=path.map((a,i)=>[.5*a.bank+.25*(get(i-1).bank+get(i+1).bank),.5*a.half+.25*(get(i-1).half+get(i+1).half)]);
+  path.forEach((p,i)=>{[p.bank,p.half]=smooth[i];p.wall=p.half+(['city','night'].includes(track.scene)?4.1:7.6)});
+ }
  function sample(dist,x=0){
   let u=wrap(dist,L)/step,k=Math.floor(u),t=u-k,a=get(k),b=get(k+1);
   const dx=mix(a.dx,b.dx,t),dz=mix(a.dz,b.dz,t);
-  return {x:mix(a.x,b.x,t)-dz*x,z:mix(a.z,b.z,t)+dx*x,y:mix(a.y,b.y,t),dx,dz,bend:a.bend,slope:a.slope,line:a.line,cap:a.cap,limit:a.limit};
+  return {x:mix(a.x,b.x,t)-dz*x,z:mix(a.z,b.z,t)+dx*x,y:mix(a.y,b.y,t)+mix(a.bank,b.bank,t)*x,bank:mix(a.bank,b.bank,t),half:mix(a.half,b.half,t),dx,dz,bend:a.bend,slope:a.slope,line:a.line,cap:a.cap,limit:a.limit};
  }
  return cache[idx]={...track,path,step,sample,at:dist=>get(Math.floor(dist/step))};
 }

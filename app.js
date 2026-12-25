@@ -58,6 +58,30 @@
  function slots(){
   modal('slots',v.slots.map((g,i)=>`<div class="saveChoice ${v.slot===i?'current':''}"><button data-act="slot:${i}"><small class="en">SLOT ${pad(i+1)}</small><strong>${g?esc(g.name)+' · '+teams[g.team].name:'빈 슬롯'}</strong><span>${g?`시즌 ${g.year} · ${g.champ?'시즌 종료':'라운드 '+(g.round+1)+' / '+g.calendar.length} · ${g.wins}승`:'새 드라이버 등록'}</span></button>${g?ib('reset:'+i,'이 슬롯에서 새로 시작','plus'):icon('arrow')}</div>`).join('')+`<p class="dim">이 브라우저에 자동 저장돼. 다른 기기에서 플레이하려면 세이브 파일을 옮겨 줘.</p><div class="buttonrow">${button('export','내보내기','save','secondary',!v.slots[v.slot])}${button('import','빈 슬롯으로 불러오기',null,'secondary',v.slots.every(Boolean))}</div>`,'커리어 슬롯');
  }
+ function adjust(reset=false){
+  const quick=v.page==='time',w=quick?v.draft:v.g.week;
+  const lock=!v.quick&&C.lock(v.g),base=w.setup||0;
+  const options=Engineering.setup(reset?null:w.tune,base);
+  const heading={fw:'01 &nbsp; 공력과 차고',spring:'02 &nbsp; 서스펜션과 휠',bias:'03 &nbsp; 제동과 구동계',duct:'04 &nbsp; 에너지 관리'};
+  const blocks=Engineering.ranges.map(([k,title,unit,min,max,step])=>{
+   const disabled=lock&&!['bias','diff','strategy','fuel','coast','brake'].includes(k);
+   return (heading[k]?'<h3>'+heading[k]+'</h3>':'')+'<label><span>'+title+'</span><input type="range" data-setup="'+k+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+options[k]+'" '+(disabled?'disabled':'')+'><output></output></label>';
+  }).join('');
+  modal('tune','<div class="tuneGrid">'+blocks+'</div><p class="dim" id="fuelNote"></p><div class="buttonrow">'+button('tuneReset','기본값',null,'secondary')+button('tuneApply','차량에 적용','arrow','primary')+'</div>',lock?'차량 세팅 · 파르크 페르메':'차량 세팅');
+  overlay.firstChild.classList.add('tuning');
+  const t=quick?circuits[w.track]:C.circuit(v.g),laps=quick?1:C.options(v.g,v.mode).laps;
+  const auto=laps===1?4:Math.min(110,2.7+1.89*laps*t.length/5412);
+  const original=Engineering.setup(w.tune,base);
+  for(const el of overlay.querySelectorAll('[data-setup]')){
+   const k=el.dataset.setup,unit=Engineering.ranges.find(a=>a[0]===k)[2];
+   if(el.disabled)el.value=original[k];
+   (el.oninput=()=>{
+    const n=+el.value;
+    el.nextElementSibling.textContent=k==='strategy'?['절약','균형','공격'][n]:k==='fuel'&&!n?'자동':n+' '+unit;
+    if(k==='fuel')$('fuelNote').textContent='자동 연료 '+auto.toFixed(1)+' kg · '+(n&&n<auto*.91?'연료 부족으로 완주하지 못할 수 있어.':'0으로 맞추면 주행 거리에 따라 자동으로 탑재해.')+(lock?' · 회색 항목은 고정돼.':'');
+   })();
+  }
+ }
  function settings(){
   modal('settings',`${field('주행 보조',seg('pref:assist',['수동','약하게','강하게'],v.pref.assist))}<p class="dim">강한 보조는 과속 시 자동으로 제동하고, 조향 입력이 없을 때 주행선에 접근해.</p>
    ${field('기본 카메라',seg('pref:cam',['추격','온보드','콕핏'],v.pref.cam))}
@@ -133,7 +157,7 @@
    if(g.checkpoint&&!Racing.restore(race,g.checkpoint)){notify('저장된 경기와 현재 설정이 일치하지 않아.');return}
    v.busy=true;
    modal('busy',`<div class="loading">${U.map(C.circuit(g).i)}<p id="progressGP">${C.circuit(g).city} · ${race.laps} LAPS</p></div>`,'레이스 진행 중');
-   Racing.forward(race,s=>{$('progressGP').textContent=s.t.city+' · LAP '+s.sorted[0].lap+' / '+s.laps+' · '+Racing.fmt(s.time)},
+   Racing.forward(race,s=>{$('progressGP').textContent=(s.worker?'CPU · ':'')+s.t.city+' · LAP '+s.sorted[0].lap+' / '+s.laps+' · '+Racing.fmt(s.time)},
     s=>{v.busy=false;done(s)},e=>{v.busy=false;hide();console.error(e);notify('결과를 계산하지 못했어. 주행 설정을 확인해 줘.')});
   }else{
    C.timeTrial(g,m);save();screen(m==='qual'?'qualResult':m==='shootout'?'sqResult':'hub');
@@ -171,6 +195,13 @@
   AudioFX.click();
   let [a,b,c]=raw.split(':'),n=Number(b),value=c!=null&&!isNaN(+c)?+c:c,g=v.g;
   switch(a){
+   case 'tune':adjust();break;
+   case 'tuneReset':adjust(true);break;
+   case 'tuneApply':{
+    const w=v.page==='time'?v.draft:g.week;
+    w.tune=Object.fromEntries([...overlay.querySelectorAll('[data-setup]')].map(el=>[el.dataset.setup,+el.value]));
+    hide();save();change();notify('차량 세팅 적용 완료 · H로 주행 중 데이터 확인');break;
+   }
    case 'home':goHome();break;
    case 'audio':v.pref.sound=!v.pref.sound;AudioFX.enable(v.pref.sound);savePrefs();readFields();change();break;
    case 'full':if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.().catch(()=>notify('브라우저에서 전체 화면을 허용해 줘.'));break;
@@ -213,13 +244,14 @@
    case 'time':quick(a);break;
    case 'goQuick':{
     const d=v.draft;v.g=C.begin(d);v.g.calendar=[d.track];v.g.single=true;C.weekend(v.g,d.sky);
-    if(v.page==='time'){v.g.week.sky='dry';v.mode='time';launch()}
+    if(v.page==='time'){v.g.week.tune=d.tune;v.g.week.sky='dry';v.mode='time';launch()}
     else{C.timeTrial(v.g,'qual');v.mode='race';screen('brief')}break;
    }
    case 'page':v.teamBoard=0;screen(b);break;
    case 'board':v.teamBoard=n;change();break;
    case 'week':
     if(b==='setup'&&!v.quick&&C.lock(g))break;
+    if(b==='setup'&&g.week.tune){g.week.tune.fw=g.week.tune.rw=22+6*value}
     g.week[b]=value;save();change();break;
    case 'box':g.week.autoPit=!!n;g.week.boxLap=n;save();change();break;
    case 'assist':v.pref.assist=n;savePrefs();change();break;

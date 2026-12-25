@@ -1,7 +1,7 @@
 // Run with node tests/season.cjs. Pass --full to simulate every 2023 weekend at 100%.
 "use strict";
 const assert=require('node:assert/strict');
-for(const f of ['venues','grid','race','career','model','world','ui','paddock'])require('../'+f);
+for(const f of ['venues','grid','engineering','road','power','suspension','tyres','vehicle','collision','race','career','model','world','ui','paddock'])require('../'+f);
 const R=Racing,C=Career,full=process.argv.includes('--full');
 const distances=[308238,308450,306124,306049,308326,260286,307236,305270,306452,306198,306630,308052,306587,306720,306143,307471,308611,308405,305354,305879,309958,306183];
 const counts=[57,50,58,51,57,78,66,70,71,52,70,44,72,53,62,53,57,56,71,71,50,58];
@@ -49,7 +49,9 @@ function race(mode){
 }
 for(let i=0;i<22;i++){
  g=JSON.parse(JSON.stringify(g));assert.equal(g.round,i);
- C.timeTrial(g,'practice');assert(C.train(g,i%4));assert(!C.train(g,0));
+ C.timeTrial(g,'practice');
+ let skill=i%4;if(g.stats[skill]>=99){assert(!C.train(g,skill));skill=g.stats.findIndex(a=>a<99)}
+ if(skill!==-1){assert(C.train(g,skill));assert(!C.train(g,0))}
  C.timeTrial(g,'qual');assert.deepEqual(g.week.qRuns.map(r=>r.length),[20,15,10]);
  const before=g.week.qual.map(c=>c.id);assert.equal(new Set(before).size,20);
  assert(!C.install(g,0));

@@ -100,7 +100,7 @@ globalThis.Career=(()=>{
   let sky=mode==='time'?'dry':r?w.sky:w.sky==='wet'||w.sky==='drying'?'wet':'dry';
   const index=stage(g,mode)-1;
   const compound=mode==='shootout'?[1,1,0][index]:mode==='qual'&&['HUN','ITA'].includes(t.code)?[2,1,0][index]:0;
-  return {grid,mode,ai:g.ai,setup:w.setup,sky,track:t.i,laps:sessionLaps(g,mode),tire:r?w.tire:sky==='wet'?3:compound??0,
+  return {grid,mode,ai:g.ai,tune:w.tune,setup:w.setup,sky,track:t.i,laps:sessionLaps(g,mode),tire:r?w.tire:sky==='wet'?3:compound??0,
    nextTire:w.nextTire,autoPit:sprint?false:w.autoPit,boxLap:sprint?0:w.boxLap,seed:yearSeed(g)+34+(sprint?300:mode==='shootout'?200:0),
    paint:g.paint,assist:settings.assist??2};
  }
@@ -108,7 +108,7 @@ globalThis.Career=(()=>{
   const w=g.week;if(w[mode])return;
   const opts=options(g,mode),round=stage(g,mode),rand=seeded(opts.seed+7+round*943),grid=opts.grid;
   function timed(d){
-   let s=Racing.create({...opts,grid:[{...d,id:'me'}],setup:d.id==='me'?opts.setup:0});
+   let s=Racing.create({...opts,grid:[{...d,id:'me'}],setup:d.id==='me'?opts.setup:0,tune:d.id==='me'?opts.tune:null});
    Racing.simulate(s,2);return s.me.last||s.time;
   }
   if(mode==='practice'){

@@ -89,7 +89,8 @@ globalThis.Paddock=(()=>{
  }
  function wing(g,quick){
   const setting=g.week.setup;
-  return field('윙 세팅',C.lock(g)&&!quick?'<div class="lockedWing">'+['저항 최소','균형','다운포스'][setting+1]+' · 파르크 페르메 적용</div>':seg('week:setup',[[-1,'저항 최소'],[0,'균형'],[1,'다운포스']],setting),'2023 그라운드 이펙트');
+  return field('윙 프리셋',C.lock(g)&&!quick?'<div class="lockedWing">'+['저항 최소','균형','다운포스'][setting+1]+' · 파르크 페르메 적용</div>':seg('week:setup',[[-1,'저항 최소'],[0,'균형'],[1,'다운포스']],setting),'2023 그라운드 이펙트')+
+    button('tune',g.week.tune?'상세 세팅 · 전륜 '+g.week.tune.fw+'° / 후륜 '+g.week.tune.rw+'°':'상세 차량 세팅','gear','secondary wide');
  }
  function briefing(v){
   const g=v.g,w=g.week,t=C.circuit(g),m=v.mode,r=Racing.field(m),sprint=m==='sprint',q=m==='qual'||m==='shootout',opt=C.options(g,m),laps=opt.laps;
@@ -119,7 +120,7 @@ globalThis.Paddock=(()=>{
   <p class="tip">${icon('info',18)}${t.tip}</p><div class="keygrid">${keys(true)}</div></div></div></div></div>`;
  }
  function keys(short=false){
-  return [['W / ↑','가속'],['S / ↓','브레이크'],['A D / ← →','좌우 조향'],['Shift','ERS 추월'],['P','피트 요청 · 취소'],['T','다음 타이어'],['C','시점 전환'],['Esc','일시 정지'],['R','후방 보기'],['F','자동 주행 전환'],['V','주행선 표시'],['M','음향 켜기 · 끄기']].slice(0,short?8:12).map(([k,l])=>`<div><kbd>${k}</kbd><span>${l}</span></div>`).join('');
+  return [['W / ↑','가속'],['S / ↓','브레이크'],['A D / ← →','좌우 조향'],['Shift','ERS 추월'],['P','피트 요청 · 취소'],['T','다음 타이어'],['C','시점 전환'],['Esc','일시 정지'],['H','텔레메트리 전환'],['R','후방 보기'],['F','자동 주행 전환'],['V','주행선 표시'],['M','음향 켜기 · 끄기']].slice(0,short?9:13).map(([k,l])=>`<div><kbd>${k}</kbd><span>${l}</span></div>`).join('');
  }
  function results(v){
   const g=v.g,sq=v.page==='sqResult',rep=v.archive??(v.page==='sprintResult'?g.week.sprint:g.report),t=circuits[rep?.track??C.circuit(g).i],q=sq||v.page==='qualResult',rows=q?(sq?g.week.shootout:g.week.qual):rep.grid,me=rows.find(c=>c.id==='me'),pos=rows.indexOf(me)+1;

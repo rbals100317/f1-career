@@ -1,6 +1,6 @@
 "use strict";
 const assert=require('node:assert/strict');
-for(const x of ['venues','grid','race','career','ui','paddock'])require('../'+x);
+for(const x of ['venues','grid','engineering','road','power','suspension','tyres','vehicle','collision','race','career','ui','paddock'])require('../'+x);
 const C=Career,R=Racing,settings={seed:149,team:2,ai:2},g=C.begin(settings);
 assert.equal(g.laps,57);assert.equal(g.percent,100);
 const solo=(mode='race',extra={})=>{

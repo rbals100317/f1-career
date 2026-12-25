@@ -1,21 +1,29 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><base href="../"><title>APEX SHIFT / 주행 벤치마크</title>
-<link rel="stylesheet" href="style.css?v=2023-3">
+<link rel="stylesheet" href="style.css?v=2023-4">
 <style>#game{width:1920px!important;height:1080px!important;transform-origin:0 0}#perfOverlay{position:fixed;left:16%;right:16%;bottom:0;z-index:120;background:#07090de6;color:#99ffdd;font:16px/1.35 monospace;white-space:pre-line;padding:.5em;pointer-events:none}</style>
 <body class="playing"><main id="app"></main><aside id="perfOverlay">Loading</aside>
-<script src="venues.js?v=2023-3"></script>
-<script src="grid.js?v=2023-3"></script>
-<script src="race.js?v=2023-3"></script>
-<script src="model.js?v=2023-3"></script>
-<script src="world.js?v=2023-3"></script>
-<script src="surface.js?v=2023-3"></script>
-<script src="lighting.js?v=2023-3"></script>
-<script src="compat.js?v=2023-3"></script>
-<script src="view.js?v=2023-3"></script>
-<script src="career.js?v=2023-3"></script>
-<script src="sound.js?v=2023-3"></script>
-<script src="ui.js?v=2023-3"></script>
-<script src="paddock.js?v=2023-3"></script>
-<script src="driver.js?v=2023-3"></script>
+<script src="venues.js?v=2023-4"></script>
+<script src="grid.js?v=2023-4"></script>
+<script src="engineering.js?v=2023-4"></script>
+<script src="road.js?v=2023-4"></script>
+<script src="power.js?v=2023-4"></script>
+<script src="suspension.js?v=2023-4"></script>
+<script src="tyres.js?v=2023-4"></script>
+<script src="vehicle.js?v=2023-4"></script>
+<script src="collision.js?v=2023-4"></script>
+<script src="race.js?v=2023-4"></script>
+<script src="model.js?v=2023-4"></script>
+<script src="world.js?v=2023-4"></script>
+<script src="surface.js?v=2023-4"></script>
+<script src="lighting.js?v=2023-4"></script>
+<script src="compat.js?v=2023-4"></script>
+<script src="view.js?v=2023-4"></script>
+<script src="career.js?v=2023-4"></script>
+<script src="sound.js?v=2023-4"></script>
+<script src="ui.js?v=2023-4"></script>
+<script src="paddock.js?v=2023-4"></script>
+<script src="telemetry.js?v=2023-4"></script>
+<script src="driver.js?v=2023-4"></script>
 <script>
 const qs=new URLSearchParams(location.search),mount=document.getElementById('app'),panel=document.getElementById('perfOverlay'),N=Math.max(60,Math.min(3600,Math.floor(+qs.get('n')||600))),track=Grid.clamp(Math.floor(Number(qs.get('t')??21)||0),0,21),wet=qs.has('wet'),q=Number(qs.get('q')??2);
 let pulse=0,fallback=0,animation=0;const check=()=>{pulse++;requestAnimationFrame(check)};requestAnimationFrame(check);let prev=0;let shown=0,drawInfo,frames=[],last=0,hidden=0,blurred=0,running=false;

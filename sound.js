@@ -38,12 +38,12 @@ globalThis.AudioFX=(()=>{
  }
  function update(c,gas,wet){
   if(!enabled||!started||!ac)return;
-  const g=Racing.gear(c.v),now=ac.currentTime;
+  const g=c.powertrain?.gear||Racing.gear(c.v),now=ac.currentTime;
   if(g!==lastGear&&g>1)tone(120,.125,.21,43,'triangle');
   lastGear=g;
   if(c.flash>.1&&now-lastHit>.3){tone(123,.26,.3,25,'sawtooth');lastHit=now}
   const base=[0,0,22,32,42,51,62,73,85][g],factor=clamp01((c.v-base)/(g===1?22:11));
-  const f= (g===1?50+105*factor:121+45*factor)+gas*16+Math.sin(now*39)*1.45;
+  const f= (c.powertrain?.rpm?c.powertrain.rpm/76:g===1?50+105*factor:121+45*factor)+gas*16+Math.sin(now*39)*1.45;
   osc.forEach((o,i)=>o.frequency.setTargetAtTime(f*[.5,1,2.007,3,4.006][i],now,.031));
   engine.gain.setTargetAtTime(.09+gas*.165+c.v*.00073,now,.04);
   filter.frequency.setTargetAtTime(490+gas*590+f*3,now,.06);

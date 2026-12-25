@@ -72,7 +72,7 @@ globalThis.UI=(()=>{
   <div class="actions">${button(g?'continue':'new',g?'커리어 이어하기':'새 커리어 시작','arrow','primary heroBtn')}
   ${g?`<div class="savetag">${esc(g.name)} <i></i> ${teams[g.team].en} <i></i> S${pad(g.year)} &nbsp; ${g.champ?'시즌 종료':'R'+pad(g.round+1)+' '+C.circuit(g).city}</div>`:''}
   ${button('quick','그랑프리','flag','glass')}${button('time','타임 트라이얼','clock','glass')}</div></div>
-  <footer><button data-act="slots" class="slot">${icon('save',17)}<span>저장 슬롯 <b>${pad(v.slot+1)}</b></span>${icon('down',16)}</button><span class="deskHint"><kbd>↑</kbd><kbd>↓</kbd> 이동 <kbd>Enter</kbd> 선택</span><div class="spacer"></div><span class="version">APEX SHIFT &nbsp; / &nbsp; 3.0</span></footer></div>`;
+  <footer><button data-act="slots" class="slot">${icon('save',17)}<span>저장 슬롯 <b>${pad(v.slot+1)}</b></span>${icon('down',16)}</button><span class="deskHint"><kbd>↑</kbd><kbd>↓</kbd> 이동 <kbd>Enter</kbd> 선택</span><div class="spacer"></div><span class="version">APEX SHIFT &nbsp; / &nbsp; 4.0</span></footer></div>`;
  }
  function profile(v){
   const d=v.draft;
@@ -111,6 +111,7 @@ globalThis.UI=(()=>{
    ${field('2023 시즌 · 서킷',`<div class="tracklist">${circuits.map(c=>`<button class="${d.track===c.i?'on':''}" data-act="draft:track:${c.i}"><small>${c.code}</small>${c.city}</button>`).join('')}</div>`)}
    ${field('팀',`<select aria-label="팀" id="team">${teams.map(x=>`<option value="${x.id}" ${d.team===x.id?'selected':''}>${x.en} · ${x.name}</option>`).join('')}</select>`)}
    ${trial?'':`${field('레이스 거리',seg('draft:percent',[[0,'1랩'],[25,'25%'],[50,'50%'],[100,'100%']],d.percent),laps+'랩 · '+C.totalDistance(t,laps)+' km')}${field('날씨',seg('draft:sky',Object.entries(C.weather),d.sky))}${field('AI 난이도',seg('draft:ai',numbers,d.ai))}`}
+   ${trial?button('tune',d.tune?'차량 세팅 · 사용자 지정':'상세 차량 세팅','gear','secondary wide'):''}
    ${button('goQuick',trial?'플라잉 랩 시작':'그리드로 이동','arrow','primary wide')}</section>
    <div class="pane trackcard">${section(t.country+' 그랑프리',`<span class="en">${t.code}</span>`)}${map(t.i)}<h2>${t.city}</h2><span class="en">${t.en}</span>
    <div class="stripStats">${stat('1랩',(t.length/1000).toFixed(3)+' km')}${stat('코너',t.turns+'개')}${stat('DRS 구간',t.drs.length+'곳')}</div><div class="stripStats">${stat('결승 기준',t.laps+' LAPS')}${stat('공식 거리',(t.distance/1000).toFixed(3)+' km')}${trial?stat('개인 최고',Racing.fmt(best)):stat('피트 제한',t.pitLimit+' km/h')}</div><div class="mapKey">● 계측선 &nbsp; ○ 섹터 &nbsp; <b>━ DRS</b></div><p class="dim">${t.tip}</p></div></div></div></div>`;

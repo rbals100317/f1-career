@@ -43,3 +43,9 @@
 - [2023 FIA 기술 규정 제7판](https://www.fia.com/sites/default/files/fia_2023_formula_1_technical_regulations_-_issue_7_-_2023-08-31.pdf)과 [2023년 플로어 규정 설명](https://www.formula1.com/en/latest/article/tech-tuesday-dissecting-the-design-secrets-of-the-rb19-and-why-red-bulls.359CpeSh3M73afoQ5hEVfr)에서 최소 질량과 에너지 제한, 플로어 형상 변화를 참조했습니다. 양력과 저항 계수, 후류 감쇠율, 타이어 수명, 연료 소모량과 팀별 성능은 게임용 추정치입니다.
 - [FIA 카타르 타이어 특별 공지](https://www.fia.com/news/fia-statement-treatment-tyres-2023-fia-formula-1-qatar-grand-prix-update)에 따라 100% 거리 카타르 결승에서 세트당 18랩 상한을 적용합니다. 게임에서는 매번 새 세트를 장착합니다.
 - [2023년 바레인 예선 참가 명단](https://www.formula1.com/en/results/2023/races/1141/bahrain/qualifying)을 기준으로 팀과 선수를 구성합니다. 드라이버 교체와 시즌 중 특정 차량의 성능 변화를 실제 역사 그대로 재생하지 않습니다.
+
+## 4.0의 3차원 경로와 노면
+
+기존 공식 코스 길이와 지리 좌표를 바탕으로 각 코스에 별도의 고도 지점 목록을 적용하고 구간 사이를 코사인 곡선으로 연결합니다. 평면 곡률과 폭에 따라 흰 선과 런오프, 방벽의 위치를 조절합니다. [잔드보르트 3·14번의 약 18° 뱅킹](https://www.formula1.com/en/latest/article/zandvoort-redevelopment-kicks-back-into-gear-as-circuit-prepares-for-f1.42MerRtqpqUUAQANMyqHdc.42MerRtqpqUUAQANMyqHdc)과 [인터라고스의 약 43m 높이 차](https://www.formula1.com/pt-BR/latest/article/5-reasons-we-love-the-brazilian-grand-prix.37v8PT899Wnp7v6y51sUMf)를 참고했습니다. 해당 부분의 위치, 경사 전환 구간, 폭과 노면 미세 요철은 추정치입니다.
+
+한 바퀴를 길이 방향 256칸, 폭 방향 7칸으로 나눠 물의 깊이, 고무, 찌꺼기와 노면 온도를 세션별로 저장합니다. 주행 시 바퀴별로 물이 줄고 고무 및 마찰이 달라집니다. 주행 모델은 구간 표본과 연석 단면을 사용하고 화면은 삼각형을 잇습니다. 경계와 이음매에서 차이가 있습니다. 피트는 공통 진출입 거리와 제한 속도를 사용하는 보조 주행입니다. 시야에 보이는 모든 구조물이 물리 충돌체인 것은 아닙니다.

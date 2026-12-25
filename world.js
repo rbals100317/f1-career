@@ -10,7 +10,7 @@ globalThis.World=(()=>{
   const vegetation=trees.sites=[],lux=detail.lights=[],fence=new Mesh();
   const grass=desert?'#b79b72':city?'#626571':scene==='field'?'#787d4d':'#536242';
   const trim=({UAE:'#0588a5',JPN:'#286947',SGP:'#355262',KSA:'#24524a',LVG:'#77303e',BHR:'#b7975e',MON:'#574c50',AZE:'#426378',QAT:'#64425e',USA:'#934435',BEL:'#355f48',GBR:'#37645e',ESP:'#9c4731',MIA:'#388e95',NED:'#cd712f',ITA:'#1f573e'})[t.code]||'#246450';
-  const simple=(p,x=0,y=0,z=0)=>[p.x-p.dz*x+p.dx*z,p.y+y+p.slope*z,p.z+p.dx*x+p.dz*z];
+  const simple=(p,x=0,y=0,z=0)=>[p.x-p.dz*x+p.dx*z,p.y+y+p.slope*z+(p.bank||0)*clamp(x,-w-9,w+9),p.z+p.dx*x+p.dz*z];
   // The pit building includes a recessed glazed gallery and an exposed
   // roof structure. The opposite stand has a separate raked lower bowl.
   function booth(p,side,type){
@@ -156,7 +156,8 @@ globalThis.World=(()=>{
     const mid=path[Math.min(path.length-1,i+group/2)];
     for(const b of batches)b.sections.push({x:mid.x,z:mid.z,start:b.data.length/12,pad:b===trees?146:82});
    }
-   const a=(x,y=0)=>simple(p,x,y),b=(x,y=0)=>simple(q,x,y);
+   const adjust=(point,x)=>x+clamp(x/w,-1,1)*(point.half-w);
+   const a=(x,y=0)=>simple(p,adjust(p,x),y),b=(x,y=0)=>simple(q,adjust(q,x),y);
    const strip=(x1,x2,col,h=0,h2=h,m=0,obj=mesh)=>obj.quad(a(x1,h),a(x2,h2),b(x2,h2),b(x1,h),col,m);
    const pit=dist>-215&&dist<170;
    const grid=Grid.wrap(t.offset-d+L/2,L)-L/2;
@@ -176,7 +177,7 @@ globalThis.World=(()=>{
     line.quad(a(p.line-.24,.038),a(p.line+.24,.038),b(q.line+.24,.038),b(q.line-.24,.038),col,12);
    }
    for(let k of [-1,1]){
-    const curbed=Math.abs(p.bend)>.004&&!pit,wall=barrier*k;
+    const curbed=p.kerb,wall=barrier*k;
     const apron=pit&&k===1;
     strip(k*w,k*(w+.208),'#e3e1db',.005,.005,17);
     const paint=curbed?(i%2?'#dddeda':'#c9332c'):apron?'#63666c':trim;
@@ -187,8 +188,39 @@ globalThis.World=(()=>{
     }else strip(k*(w+.208),k*(w+1.26),paint,.004,.004,17);
     strip(k*(w+1.26),k*(w+1.5),curbed?'#e2e0de':paint,.003,.003,17);
     strip(k*(w+1.5),wall,apron?'#595960':city?'#68686d':curbed?'#626368':grass,.002,0,apron||city||curbed||desert?17:2);
-    strip(wall,k*(barrier+32),grass,-.13,-2.5,desert||city?17:2);
+    if(!(t.code==='JPN'&&Math.abs(d-4788)<75))strip(wall,k*(barrier+32),grass,-.13,-2.5,desert||city?17:2);
     if(p.zone>=0&&i%5<3)strip(k*(w+.28),k*(w+.392),'#5cbc9f',.079,.079,17);
+    if(apron){
+     const road=w+2.65;
+     if(!city&&i%5===0&&quality>0){
+      // Pit crew stand clear of the lane. Mesh coordinates follow the local grade.
+      const kit=['#b62b34','#f1a424','#338679','#243858'][i%4];
+      const crew=(x,y,z)=>simple(p,w+x,y,z);
+      for(let k of [-1,1]){
+       detail.rod(crew(6.23,.102,k*.14),crew(6.27,.84,k*.088),.092,'#292d35',17,6);
+       detail.rod(crew(6.28,1.33,k*.172),crew(6.11,1.07,k*.22),.068,kit,17,6);
+       detail.rod(crew(6.11,1.07,k*.22),crew(5.92,1.19,k*.13),.064,kit,26,6);
+      }
+      detail.rod(crew(6.28,.77,0),crew(6.3,1.401,0),.183,kit,17,9,.228);
+      detail.rod(crew(6.28,1.402,0),crew(6.28,1.701,0),.145,kit,14,9,.115);
+      detail.rod(crew(6.25,1.56,0),crew(6.25,1.63,0),.154,'#192838',16,10);
+     }
+     strip(road-1.24,road-1.13,'#eeece1',.028,.028,17);
+     strip(road+1.13,road+1.24,'#eeece1',.028,.028,17);
+     if(Math.abs(dist+33)<3.1){
+      strip(road-1.05,road-.92,'#ffcf49',.041,.041,17);
+      strip(road+.92,road+1.05,'#ffcf49',.041,.041,17);
+     }
+     if(!city&&dist>-138&&dist<105&&i%4<3){
+      strip(w+4.3,w+6.3,i%8<4?'#595e63':'#6a6e75',.04,.04,17);
+      strip(w+4.28,w+4.35,'#d7dbdf',.055,.055,17);
+     }
+    }
+    if(!pit&&!city&&curbed&&i%4<3&&Math.sign(p.bend)!==k){
+     const x=wall-k*.13;
+     strip(x,x,i%8<4?'#a3282b':'#e8e4dc',.03,.84,17);
+     strip(x,wall,'#b3b5b4',.84,.84,17);
+    }
     let railHeight=city?1.45:1.08;
     if(park&&!pit&&[8,17,26,35,44].every(h=>free(a(k*(barrier+h)),w+6))){
      const ridges=o=>.8+1.4*Math.sin(o*6*Math.PI/L)+1.9*Math.sin(o*12*Math.PI/L);
@@ -262,6 +294,16 @@ globalThis.World=(()=>{
    const p=t.at(start),q=(x,y)=>simple(p,x+barrier-1.5,y);
    detail.label(q(-1.22,2.4),q(1.22,2.4),q(1.22,1.3),q(-1.22,1.3),9);
   }
+  if(t.code==='MON'){
+   for(let d=1550;d<2025;d+=step){
+    const p=t.at(d),q=t.at(d+step);
+    detail.quad(simple(p,-10,5.8),simple(p,10,5.8),simple(q,10,5.8),simple(q,-10,5.8),'#716c67',17);
+    for(const k of [-1,1]){
+     if(k<0||d%15<step)detail.quad(simple(p,k*9,0),simple(p,k*9,6),simple(q,k*9,6),simple(q,k*9,0),'#9d9487',17);
+     detail.rod(simple(p,k*3.8,5.5),simple(q,k*3.8,5.5),.064,'#fff1ca',3,5);
+    }
+   }
+  }
   if(t.code==='JPN'){
    for(let i=-9;i<10;i++){
     const a=t.at(4788+i*step),b=t.at(4788+(i+1)*step);
@@ -290,6 +332,24 @@ globalThis.World=(()=>{
     let a=at(i,j),b=at(i+1,j),c=at(i+1,j+1),d=at(i,j+1);
     detail.quad(a,b,c,d,((i+j)&1)?'#7055ab':'#9888c9',16);
     detail.rod(a,c,.108,'#d8c7fa',3,4);detail.rod(b,d,.085,'#816fc5',3,4);
+   }
+  }
+  if(t.code==='MON'||t.code==='UAE'){
+   const port=t.code==='MON'?2610:3930;
+   for(let i=0;i<15;i++){
+    const p=t.at(port+i*13),side=t.code==='MON'?1:-1;
+    if(!free(simple(p,side*41),w+14))continue;
+    const point=(x,y,z)=>simple(p,(x+41)*side,y,z);
+    detail.quad(point(-18,-.33,-9),point(47,-.33,-9),point(47,-.33,12),point(-18,-.33,12),'#13506a',16);
+    for(let j=0;j<2;j++){
+     const x=j*20+(i%2)*3,deck=(u,h,z)=>point(x+u,h,z);
+     for(let k of [-1,1]){
+      detail.quad(deck(-8,.15,2.1*k),deck(10,.4,.1*k),deck(8,1.5,1.8*k),deck(-8,1.45,2.4*k),'#e0e3e1',4);
+      detail.quad(deck(-5,1.47,1.9*k),deck(6,1.49,1.9*k),deck(3,3.52,1.51*k),deck(-4,3.43,1.51*k),'#243649',16);
+     }
+     detail.quad(deck(-4,3.55,-1.7),deck(-4,3.55,1.7),deck(3,3.55,1.7),deck(3,3.55,-1.7),'#fdfbf8',4);
+     detail.rod(deck(-.5,3,0),deck(-.2,8+(i*3%7),0),.087,'#ecedee',15,6);
+    }
    }
   }
   horizon.quad([-3200,-45,-3200],[-3200,-45,3200],[3200,-45,3200],[3200,-45,-3200],grass,2);

@@ -22,6 +22,7 @@ vec4 projectPoint(vec3 p){
 }
 `;
  const vert=header+camera+`
+uniform highp sampler2D chassis;
 layout(location=0) in vec3 pos;
 layout(location=1) in vec3 nor;
 layout(location=2) in vec3 col;
@@ -47,23 +48,74 @@ void main(){
   mat3 basis=mat3(X.xyz,Y.xyz,Z.xyz);
   if(col.r<0.)color=col.r< -3.5?tire.rgb:col.r< -2.5?accent.rgb:col.r< -1.5?stripe.rgb:paint.rgb;
   lamp=Y.w;wear=stripe.w;ghost=tire.w;
-  if(part==1||part==2){
-   vec3 hub=vec3(sign(pos.x)*(part==1?.8475:.7975),.36,part==1?1.74:-1.82);
+  int row=int(abs(accent.w)+.5);
+  vec4 shape=texelFetch(chassis,ivec2(0,row),0);
+  vec4 layout2=texelFetch(chassis,ivec2(1,row),0);
+  vec4 integrity=texelFetch(chassis,ivec2(2,row),0);
+  vec4 config=texelFetch(chassis,ivec2(3,row),0);
+  if(part==1||part==2||part==6||part==8||part==12||part==15){
+   bool front=pos.z>0.;
+   int wi=(front?0:2)+(pos.x>0.?1:0);
+   vec4 wheel=texelFetch(chassis,ivec2(4+wi,row),0);
+   vec4 upright=texelFetch(chassis,ivec2(8+wi,row),0);
+   float side=sign(pos.x);
+   vec3 hub=vec3(side*(front?.8475:.7975),.36,front?1.74:-1.82);
+   float link=(part==6||part==12)?smoothstep(.18,.77,abs(p.x)):1.;
+   if(part==12&&((front?layout2.z:layout2.w)>.5)){p.y=.69-p.y;n.y=-n.y;}
    p-=hub;
-   mat2 spin=rot(paint.w);p.yz=spin*p.yz;n.yz=spin*n.yz;
-   if(part==1){mat2 steer=rot(-B.w);p.xz=steer*p.xz;n.xz=steer*n.xz;}
-   p+=hub;
-   if(mat==5&&X.w>2.5)mat=22;
+   if(part==1||part==2||part==8){
+    mat2 spin=rot(wheel.w);p.yz=spin*p.yz;n.yz=spin*n.yz;
+    if(part==8)lamp=smoothstep(550.,1030.,upright.y);
+   }
+   if(part!=6&&part!=12){
+    mat2 turn=rot((front?-B.w:0.)-upright.x);
+    p.xz=turn*p.xz;n.xz=turn*n.xz;
+    mat2 camb=rot(wheel.y*side);
+    p.xy=camb*p.xy;n.xy=camb*n.xy;
+   }
+   if(mat==5){
+    wear=upright.z;
+    float contact=1.-smoothstep(-.35,-.22,p.y);
+    p.y+=wheel.z*contact;
+    p.x+=sign(p.x)*wheel.z*.59*contact;
+    if(X.w>2.5)mat=22;
+   }
+   p.y+=link*wheel.x;
+   p.x+=link*side*upright.w;p+=hub;
+  }else if(part==9){
+   float f=smoothstep(.20,.68,abs(p.x));
+   float channel=sin(clamp((p.z+1.27)*1.98,0.,3.14159))*exp(-135.*(abs(p.x)-.515)*(abs(p.x)-.515));
+   p.x=sign(p.x)*(.245+(abs(p.x)-.245)*shape.x-shape.y*f*(1.-smoothstep(.20,.472,p.y)));
+   p.y-=channel*shape.z*smoothstep(.39,.60,p.y)*.67;
+   n.x/=max(.52,shape.x);
+  }else if(part==10){
+   p.y+=clamp((-p.z-.51)*.54,0.,1.)*(layout2.x-1.)*.46;
+  }else if(part==11){
+   float scaleX=mix(1.,shape.w,smoothstep(.54,2.52,p.z));
+   p.x*=scaleX;n.x/=scaleX;
+  }else if(part==13){
+   float hp=p.x<0.?integrity.x:integrity.y;
+   if(hp<.14)p=vec3(0.);
+   else p.y+=(config.x*.025-(1.-hp)*.069)*smoothstep(0.,.94,abs(p.x))*(2.86-p.z)*2.;
+  }else if(part==14){
+   p.y-=.052*Z.w*smoothstep(2.43,2.54,-p.z);
+   p.z+=.035*Z.w*smoothstep(2.43,2.54,-p.z);
   }else if(part==3){
    vec2 pivot=vec2(.949,-2.539);mat2 roll=rot(-Z.w*.932);
    p.yz=roll*(p.yz-pivot)+pivot;n.yz=roll*n.yz;
-  }else if(part==4){
+  }else if(part==4||part==16){
+   if(part==16&&sign(p.x)==sign(config.z))p.z-=.018*abs(config.z);
    vec2 hub=vec2(0,.657);mat2 R=rot(-B.w*4.67);
    fade=pos.x;
    p.xy=R*(p.xy-hub)+hub;n.xy=R*n.xy;
    mat2 tilt=rot(.369);vec2 pin=vec2(.657,.49);
    p.yz=tilt*(p.yz-pin)+pin;n.yz=tilt*n.yz;
   }
+  if(pos.z< -2.008&&pos.y>.56&&part!=2){
+   p.y+=.075*pos.x*(1.-integrity.z)+.05*config.y*(-pos.z-2.22);
+   if(integrity.z<.14)p=vec3(0.);
+  }
+  if(part==11&&p.z>1.54)p.z-=.13*(1.-integrity.w)*smoothstep(1.54,2.68,p.z);
   local=p;
   world=B.xyz+basis*p;N=basis*n;
   if(part==5&&accent.w>.5&&camMode>1.5)world=eye-3.*forward;
@@ -78,6 +130,7 @@ void main(){
   uv=(vec2(mod(kindF,4.),floor(kindF*.25))+mix(vec2(.004),vec2(.996),uv))*vec2(.25,.5);
   color=vec3(Y.z)*(vec3(1.)+vec3(.14,-.04,-.18)*(Y.w-.5));N=vec3(0.,1.,0.);local=pos;
  #else
+  if(mat==26)p.y+=.035*sin(time*2.72+pos.x*.34+pos.z*.21);
   local=p;world=p;N=n;
  #endif
  #ifdef SHADOW
@@ -89,7 +142,8 @@ void main(){
  const common=header+camera+`
 out vec4 pixel;
 uniform sampler2DArray albedoMap,normalMap;
-uniform sampler2D sheet,foliage,crowd,reflectionMap;
+uniform sampler2D sheet,foliage,crowd,reflectionMap,surfaceState;
+uniform float courseLength;
 uniform sampler2DShadow shadowMap;
 #ifdef CAR
 uniform samplerCube environmentMap;
@@ -264,7 +318,11 @@ void main(){
   float trail=1.-smoothstep(.002,.01+rad,abs(lane-.236-.006*sin(uv.y*.13)));
   C*=1.-.125*trail*smoothstep(.47,.79,noise(vec2(uv.y*.11,4.)));
   float pool=smoothstep(.515,.81,.66*noise(world.xz*.328)+.34*noise(world.xz*.91));
-  wet=rain*(.645+.299*pool+.088*groove);C*=1.-.33*wet;
+  vec4 cell=texture(surfaceState,vec2((clamp(uv.x,0.,1.)*6.+.5)/7.,fract(uv.y/max(1.,courseLength))));
+  wet=clamp(cell.g*1.89*(.612+.509*pool+.088*groove),0.,1.);
+  float marbles=smoothstep(.81,.92,noise(world.xz*49.))*cell.b;
+  C*=1.-.33*wet-.164*cell.r-.52*marbles;
+  bump+=marbles*.39;
   bump*=1.-.64*wet;
   AO*=1.-.10*smoothstep(.415,.5,lane);
  }else if(mat==2){
@@ -307,7 +365,10 @@ void main(){
  }else if(mat==7){
   glow=vec3(5.56,.055,.01)*lamp;C*=.64;mask=0.;coat=.7;
  }else if(mat==9){
-  vec2 p=vec2(uv.x,1.-uv.y);C=texture(crowd,p).rgb*(.7+.24*uv.y);
+  vec2 p=vec2(uv.x,1.-uv.y);
+  float group=hash(floor(p*vec2(21.,8.)));
+  p.y+=smoothstep(.41,.97,group)*.0023*sin(time*(2.+group*3.)+group*653.);
+  C=texture(crowd,p).rgb*(.7+.24*uv.y);
   mask=0.;AO=.85;
  }else if(mat==10){
   vec2 cell=floor(uv);vec2 p=fract(uv);
@@ -341,6 +402,8 @@ void main(){
  }else if(mat==18||mat==19){
   if(mat==19){float ink=poster(10,vec2(uv.x,uv.y)).r;if(ink<.349)discard;}
   mask=0.;rough=.61;
+ }else if(mat==25){
+  glow=vec3(3.79,.562,.042)*lamp;C*=.65;rough=.44;metal=.8;
  }else if(mat==24){
   layer=3.;st=local.xy*14.;bump=.63;C*=1.134;
  }else if(mat==20||mat==21){

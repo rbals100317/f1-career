@@ -367,3 +367,14 @@ nav .active{color:white}nav .active:after{content:"";height:3px;background:var(-
 @media(max-width:880px){.tracklist{grid-template-columns:repeat(3,minmax(0,1fr))}.gpIntro .stripStats{width:85%}.tiregrid button>span+span{display:inline}}
 @media(max-width:630px){.tracklist{grid-template-columns:repeat(2,minmax(0,1fr))}.calmeta{font-size:.7rem}.calmeta b{display:block;float:none;margin-top:4px}.gpIntro .stripStats{width:100%}.gpIntro .stat b{font-size:.95rem}.tiregrid{display:flex}.tiregrid button>span+span{display:none}.trackcard .stat b{font-size:1rem}}
 @media(max-height:540px){#elapsedGP{display:none}#status{top:calc(var(--g) + 8.6em)}.ruleLine{font-size:.76em}}
+
+.dialog.tuning{width:min(100%,62rem);background:#14171f}
+.tuneGrid{columns:2;column-gap:2rem;column-rule:1px solid #ffffff14}
+.tuneGrid h3{font-size:.93rem;letter-spacing:.035em;color:#66f7db;margin:1.1rem 0 .5rem;break-after:avoid}
+.tuneGrid h3:first-child{margin-top:0}
+.tuneGrid label{display:grid;grid-template-columns:7rem 1fr 6rem;align-items:center;break-inside:avoid;gap:.5rem;font-size:.86rem;height:2.3rem;border-bottom:1px solid #ffffff0e}
+.tuneGrid input[type=range]{width:100%;min-width:0;height:auto;accent-color:#5debd1;padding:0;cursor:pointer}
+.tuneGrid output{font:600 .84rem ui-monospace,monospace;text-align:right}
+.tuneGrid input:disabled{opacity:.34;cursor:default}
+.tuning .buttonrow{justify-content:flex-end}
+@media(max-width:790px){.tuneGrid{columns:1}.tuneGrid label{grid-template-columns:6.2rem 1fr 5rem}}

@@ -14,7 +14,7 @@ globalThis.RaceView=(()=>{
   if(!geometry[lod])geometry[lod]=new Float32Array(Model.formula(2,1,lod!==0,0,false,lod).data);
   return geometry[lod];
  }
- const attributes='eye right up forward lens rain night dusk time sunDir dash sheet ghost radius shadowMap albedoMap normalMap foliage crowd reflectionMap resolution shadowStep lightX lightY shadowOrigin forest desert mirrored mirrorY wetPlane studio camMode environmentMap useProbe lights[0]'.split(' ');
+ const attributes='eye right up forward lens rain night dusk time sunDir dash sheet ghost radius shadowMap albedoMap normalMap foliage crowd reflectionMap resolution shadowStep lightX lightY shadowOrigin forest desert mirrored mirrorY wetPlane studio camMode environmentMap chassis surfaceState courseLength useProbe lights[0]'.split(' ');
  function init(canvas,s,quality=2){
   if(!Number.isInteger(quality)||!presets[quality])quality=2;
   const cfg=presets[quality],studioOnly=!!s.garage;
@@ -48,7 +48,7 @@ globalThis.RaceView=(()=>{
    }
    G.deleteShader(u.a);G.deleteShader(u.b);G.useProgram(u.p);
    for(const id of attributes)u[id]=G.getUniformLocation(u.p,id);
-   for(const [index,id] of ['sheet','albedoMap','normalMap','shadowMap','foliage','crowd','reflectionMap','environmentMap'].entries())G.uniform1i(u[id],index);
+   for(const [index,id] of ['sheet','albedoMap','normalMap','shadowMap','foliage','crowd','reflectionMap','environmentMap','chassis','surfaceState'].entries())G.uniform1i(u[id],index);
    return u;
   }
   const L=Lighting,scene=link(L.vert,L.frag),car=link(L.vert,L.frag,'#define CAR'),
@@ -222,15 +222,15 @@ globalThis.RaceView=(()=>{
    G.uniform3fv(u.right,mirror?flip(right):right);G.uniform3fv(u.sunDir,sun);
    G.uniform3fv(u.eye,mirror?[eye[0],height*2-eye[1],eye[2]]:eye);
    G.uniform2f(u.lens,lx,ly);G.uniform1f(u.night,studioOnly?0:night);G.uniform1f(u.dusk,studioOnly?0:dusk);
-   G.uniform1f(u.rain,s.wet||0);G.uniform1f(u.time,s.time||0);
+   G.uniform1f(u.courseLength,s.t.length);G.uniform1f(u.rain,s.wet||0);G.uniform1f(u.time,s.time||0);
    G.uniform1f(u.studio,+studioOnly);G.uniform1f(u.forest,+(s.t.scene==='forest'));G.uniform1f(u.desert,+!!dusk);
    G.uniform1f(u.useProbe,+useProbe);G.uniform1f(u.camMode,camMode);G.uniform1f(u.radius,radius);
    G.uniform3fv(u.lightX,lightX);G.uniform3fv(u.lightY,lightY);G.uniform3fv(u.shadowOrigin,origin);
    G.uniform1f(u.shadowStep,canCast?1/dim:0);G.uniform1f(u.mirrored,+mirror);G.uniform1f(u.mirrorY,height||0);
    G.uniform1f(u.wetPlane,+reflect);G.uniform2f(u.resolution,W,H);G.uniform3fv(u['lights[0]'],closest);
    if(u.dash){
-    const v=s.me?.v||0,gear=v<.1?0:Racing.gear(v),thresholds=[0,0,22,32,42,51,62,73,85,99];
-    const rpm=gear?clamp((v-thresholds[gear])/(thresholds[gear+1]-thresholds[gear]),0,1):0;
+    const v=s.me?.v||0,gear=v<.1?0:s.me?.powertrain?.gear||Racing.gear(v),thresholds=[0,0,22,32,42,51,62,73,85,99];
+    const rpm=s.me?.powertrain?.rpm?clamp((s.me.powertrain.rpm-6200)/6100,0,1):gear?clamp((v-thresholds[gear])/(thresholds[gear+1]-thresholds[gear]),0,1):0;
     G.uniform4f(u.dash,gear,rpm,Math.round(v*3.6),Math.round(s.me?.ers||0));
    }
   }
@@ -239,8 +239,44 @@ globalThis.RaceView=(()=>{
   let last=-100,dt=0,visualDT=0;
   // The simulation runs at 60 Hz. Predict only the remaining fraction of
   // one tick for the camera and meshes. Never write this into the save state.
-  const distance=v=>(v.d||0)+(v.v||0)*visualDT;
-  const offset=v=>(v.x||0)+(v.lateral||0)*visualDT;
+  const interpolate=(a,b)=>Math.abs(a-b)<2.1?mix(a,b,Math.min(1,visualDT*120)):b;
+  const distance=v=>interpolate(v.prevD,v.d||0);
+  const offset=v=>interpolate(v.prevX,v.x||0);
+  // Twelve RGBA texels per car. Upload once for all LODs, mirrors and shadow passes.
+  stats.textureMiB+=(7*256*4+12*24*16)/1048576;
+  const states=new Float32Array(12*4*24),rigTex=sampler(8);
+  G.texImage2D(T,0,G.RGBA32F,12,24,0,G.RGBA,G.FLOAT,null);
+  param('TEXTURE_MIN_FILTER','NEAREST');param('TEXTURE_MAG_FILTER','NEAREST');
+  const roadMap=sampler(9),roadPixels=new Uint8Array(7*256*4);
+  G.texImage2D(T,0,G.RGBA8,7,256,0,G.RGBA,G.UNSIGNED_BYTE,roadPixels);filter(T,false);
+  let lastMap=-1;
+  function rig(v,row){
+   const d=Engineering.teams[v.team]||Engineering.teams[2],k=row*48,h=v.health,u=v.cfg,p=v.powertrain;
+   states.set([d[3],d[4],d[5],d[6],d[7],d[8],d[1],d[2],h?.wingL??1,h?.wingR??1,h?.rear??1,h?.body??1,
+    ((u?.fw??22)-22)/12,((u?.rw??22)-22)/12,p?.shift?p.up:0,0],k);
+   for(let j=0;j<4;j++){
+    const w=v.wheels?.[j],i=k+16+j*4;
+    states[i]=(w?.travel||0)-(w?.flex||0)+.005;
+    states[i+1]=(w?.camber||0)*-.0174533;
+    states[i+2]=(w?.flex||0)+(w?.puncture?.035:0);
+    states[i+3]=w?.spin??wrap(distance(v)/.36,Math.PI*2);
+    states[i+16]=(w?.toe||0)*.0174533;
+    states[i+17]=w?.disc??0;states[i+18]=w?1-w.wear:v.tread??1;
+    states[i+19]=(w?.shift||0)+(w?.arm<.16?.07:0);
+   }
+  }
+  function updateRig(){
+   bind(8,rigTex);G.texSubImage2D(T,0,0,0,12,24,G.RGBA,G.FLOAT,states);
+   if(s.cells&&(Math.abs(s.time-lastMap)>.15||s.time<lastMap)){
+    lastMap=s.time;
+    for(let i=0;i<s.cells.length;i++){
+     const cell=s.cells[i];
+     roadPixels[4*i]=255*cell.rubber;roadPixels[4*i+1]=Math.min(255,cell.water*85);
+     roadPixels[4*i+2]=255*cell.marbles;roadPixels[4*i+3]=255;
+    }
+    bind(9,roadMap);G.texSubImage2D(T,0,0,0,7,256,G.RGBA,G.UNSIGNED_BYTE,roadPixels);
+   }
+  }
   function record(data,n,vehicle,where,X,Y,Z,steer,drs){
    const v=vehicle,at=n*32,color=Model.palette(v.team,v.tire,v.player?s.opts.paint:0);
    data.set(X,at);data[at+3]=v.tire;
@@ -249,7 +285,9 @@ globalThis.RaceView=(()=>{
    data.set(where,at+12);data[at+15]=steer;
    data.set(color[0],at+16);data[at+19]=wrap(distance(v)/.36,Math.PI*2);
    data.set(color[1],at+20);data[at+23]=v.tread??1;
-   data.set(color[2],at+24);data[at+27]=+!!v.player;
+   data.set(color[2],at+24);const row=v.ghost?22:(v.start||1);
+   data[at+27]=(v.player?1:-1)*row;
+   if(data!==shadeData)rig(v,row);
    data.set(color[3],at+28);data[at+31]=+!!v.ghost;
   }
   function particle(p,w,h,rot,mode,r,g,b,a){
@@ -292,18 +330,17 @@ globalThis.RaceView=(()=>{
     if(!v.player&&Math.abs(Racing.delta(v.d,c.d,s.t.length))>470)continue;
     const a=s.t.sample(distance(v),offset(v)),dx=a.x-eye[0],dz=a.z-eye[2];
     if(!v.player&&!visible(dx,dz,4.82,quality===0?215:390))continue;
-    let dist=Math.hypot(dx,dz),yaw=clamp((v.lateral||0)/Math.max(v.v||32,22),-.133,.133);
+    let dist=Math.hypot(dx,dz),yaw=(v.body?.yaw||0)+clamp((v.lateral||0)/Math.max(v.v||32,22),-.133,.133);
     const Z=unit([a.dx-a.dz*yaw,a.slope,a.dz+a.dx*yaw]),X=unit(cross(Z,worldUp)),Y=cross(X,Z);
     let pos=xyz(a);
     const bend=s.t.at(distance(v)+1.74).bend,turn=clamp(bend*3.56+(v.steer||0)*.068,-.352,.352);
     let h=histories.get(v.id||'ghost');
     if(!h||last<0)h={flap:+!!v.drs,steer:turn,pitch:0,roll:0,rate:0};
     h.flap=mix(h.flap,+!!v.drs,1.-Math.exp(-dt*22));h.steer=mix(h.steer,turn,1.-Math.exp(-dt*18));
-    h.pitch=mix(h.pitch,(v.brake||0)*-.006+(v.throttle||0)*.002,1.-Math.exp(-dt*11));
-    h.roll=mix(h.roll,clamp(bend*(v.v||0)**2*.00038,-.012,.012),1.-Math.exp(-dt*10));
+    h.pitch=-(v.body?.pitch||0);h.roll=(a.bank||0)-(v.body?.roll||0);
     histories.set(v.id||'ghost',h);
     const attitudeZ=unit(add(Z,scale(Y,h.pitch))),attitudeX=unit(add(X,scale(Y,h.roll)));
-    pos[1]+=.009+Math.abs(h.pitch)*.58;
+    pos[1]+=.009-(v.body?.h||0);
     let lod=v.player?0:dist<(quality===3?24:quality===2?13:0)?0:dist<[26,44,62,87][quality]?1:2;
     const g=models[lod];
     if(v.ghost){
@@ -312,7 +349,7 @@ globalThis.RaceView=(()=>{
     count++;record(g.data,g.n++,v,pos,attitudeX,cross(attitudeX,attitudeZ),attitudeZ,h.steer,h.flap);
     if(dist<132)record(shadeData,contact++,v,xyz(a),X,Y,Z,0,0);
     if(dist<76&&v.v>6&&dt>0){
-     let kind=v.flash>.04?2:Math.abs(v.x)>s.t.width+.45?1:s.wet>.18?0:v.brake>.94&&v.v>52&&v.tread<.44?3:-1;
+     let kind=v.flash>.04||v.body?.bottom>680?2:Math.abs(v.x)>a.half+.45?1:s.wet>.18?0:v.wheels?.some(w=>w.slip<-.36)&&v.v>18?3:-1;
      if(kind>=0){
       h.rate+=dt*(kind===2?64:kind===1?23:kind===3?9:28*s.wet)*Math.min(1,v.v*.037);
       while(h.rate>=1){emit(v,pos,X,Z,kind);h.rate--}
@@ -340,7 +377,11 @@ globalThis.RaceView=(()=>{
     candidates.sort((a,b)=>a.d-b.d);
     for(let i=0;i<Math.min(candidates.length,8);i++)closest.set(candidates[i].p,i*3);
    }
-   particles();
+   for(const a of s.debris||[]){
+    const q=s.t.sample(a.d,a.x);
+    particle([q.x,q.y+a.y,q.z],.42,.19,a.spin,3,.08,.084,.094,.99);
+   }
+   updateRig();particles();
   }
   function blend(yes){
    if(yes){G.enable(G.BLEND);G.blendFuncSeparate(G.SRC_ALPHA,G.ONE_MINUS_SRC_ALPHA,G.ONE,G.ONE_MINUS_SRC_ALPHA)}
@@ -383,7 +424,7 @@ globalThis.RaceView=(()=>{
    if(disposed||G.isContextLost())return;
    resize();camMode=rear?0:cam;fxCount=0;stats.draws=0;stats.triangles=0;
    if(s.time+1/60<last||s.time-last>1){firstProbe=true;histories.clear();smoke.length=0;last=-100}
-   visualDT=s.lights<=0?clamp(remainder,0,1/60):0;
+   visualDT=s.lights<=0?clamp(remainder,0,1/120):0;
    const visualTime=s.time+visualDT;
    dt=last<0?0:clamp(visualTime-last,0,.09);
    const {me:c,t}=s;
@@ -392,9 +433,9 @@ globalThis.RaceView=(()=>{
    const dist=distance(c),x=offset(c);
    const at=t.sample(dist,x),a=t.sample(dist-back,x),f=t.sample(dist+(rear?-25:14),x*.91);
    height=at.y;eye=xyz(a);
-   let kerb=clamp((Math.abs(c.x)-t.width)/.45,0,1)*Math.min(1,c.v/36);
+   let kerb=clamp((Math.abs(c.x)-at.half)/.45,0,1)*Math.min(1,c.v/36);
    const impact=(c.flash||0)*.049;
-   eye[1]+=h+kerb*.009*Math.sin(dist*3.2)+impact*Math.sin(visualTime*61.4);
+   eye[1]+=h-(cam>0?(c.body?.h||0):0)+kerb*.009*Math.sin(dist*3.2)+impact*Math.sin(visualTime*61.4);
    const turn=rear?-1:1;
    const aim=add(xyz(at),[at.dx*17*turn,(rear?.86:cam===0?-.82:.14)+at.slope*17*turn,at.dz*17*turn]);
    forward=unit(sub([mix(aim[0],f.x,.25),aim[1],mix(aim[2],f.z,.25)],eye));
@@ -437,7 +478,7 @@ globalThis.RaceView=(()=>{
    right=unit(cross(forward,worldUp));up=cross(right,forward);
    lx=Math.min(3.21,6.68*H/W);ly=lx*W/H;
    const g=models[0];record(g.data,0,{team,tire:0,player:true},[0,.012,0],[1,0,0],[0,1,0],[0,0,1],0,0);
-   stream(g.mesh,g.data,1);stream(shadeMesh,g.data,1);uniforms(car);
+   updateRig();stream(g.mesh,g.data,1);stream(shadeMesh,g.data,1);uniforms(car);
    blend(true);drawInst(shadeMesh);blend(false);drawInst(g.mesh);G.bindVertexArray(null);
   }
   return {render,destroy,studio,adapt,stats,kind:'3D'};

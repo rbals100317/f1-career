@@ -1,0 +1,24 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><base href="../"><title>APEX SHIFT / 시뮬레이션 일치 검사</title><pre id="report">초기화</pre>
+<script src="venues.js?v=2023-4"></script>
+<script src="grid.js?v=2023-4"></script>
+<script src="engineering.js?v=2023-4"></script>
+<script src="road.js?v=2023-4"></script>
+<script src="power.js?v=2023-4"></script>
+<script src="suspension.js?v=2023-4"></script>
+<script src="tyres.js?v=2023-4"></script>
+<script src="vehicle.js?v=2023-4"></script>
+<script src="collision.js?v=2023-4"></script>
+<script src="race.js?v=2023-4"></script>
+<script src="career.js?v=2023-4"></script>
+<script>
+const report=document.getElementById('report'),R=Racing,C=Career;
+const opts={...C.options(C.begin({team:2,seed:2113,ai:2}),'race'),track:21,laps:1};
+const race=R.create(opts);race.lights=0;
+for(let n=0;n<240;n++)R.step(race,1/120,{auto:true});
+let worker=false;const cap=R.capture(race);
+R.forward(race,p=>{worker=worker||p.worker;report.textContent='LAP '+p.sorted[0].lap},sim=>{
+ const same=R.create(opts);R.restore(same,cap);same.closing=true;R.simulate(same);
+ const result=s=>JSON.stringify(R.capture(s));
+ report.textContent=(result(sim)===result(same)?'PASS':'FAIL')+' worker='+worker+' time='+sim.time+' cars='+sim.cars.length;
+},e=>report.textContent='ERROR '+e.message);
+</script></html>
