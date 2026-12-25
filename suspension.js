@@ -6,7 +6,7 @@ globalThis.Aerodynamics=(()=>{
   ['diffuser',0,-1.49,.13],['beam',0,-2,.46],['body',0,.1,.46],['wheels',0,.04,.35]];
  function init(c){c.aero=nodes.map(([id,x,z,y])=>({id,x,z,y,load:0,drag:0}))}
  function update(s,c,slip,dt){
-  const p=c.body,u=c.cfg,h=c.health,design=Engineering.teams[c.team],here=s.t.at(c.d);
+  const p=c.body,u=c.cfg,h=c.health,design=c.design.a,here=s.t.at(c.d);
   const v=Math.max(0,c.v-s.windX*here.dx-s.windZ*here.dz),cross=s.windZ*here.dx-s.windX*here.dz-c.lateral;
   const q=.6125*c.air*(v*v+cross*cross)*298/(s.ambient+273);
   const yaw=p.yaw+Math.atan2(cross,Math.max(12,v));
@@ -21,11 +21,11 @@ globalThis.Aerodynamics=(()=>{
   let down=0,drag=0,mx=0,mz=0,my=0;
   for(let i=0;i<8;i++){
    const a=c.aero[i];
-   let cl,cd,k=h[a.id];
+   let cl,cd,k=h[a.id];if(i<2)k*=.55+.3*h.wingC+.15*h.nose;if(i===3)k*=.46+.27*(h.floorL+h.floorR);
    switch(i){
     case 0:case 1:cl=(.485+.113*fw)*(1+(i?-1:1)*p.roll*3);cd=.082+.019*fw;break;
     case 2:cl=1.15+.265*rw-(wing?.665:0);cd=.309+.067*rw-(wing?.199+.021*rw:0);break;
-    case 3:cl=2.41*ground;cd=.112*ground;break;
+    case 3:cl=2.41*ground*(c.design.update.includes("·")?1.008:1);cd=.112*ground;break;
     case 4:cl=.72*ground;cd=.044;break;
     case 5:cl=.257*(wing?.86:1);cd=.039;break;
     case 6:cl=.088;cd=.119+.055*u.duct/100;break;
@@ -44,7 +44,7 @@ globalThis.Aerodynamics=(()=>{
 globalThis.SuspensionPhysics=(()=>{
  const {clamp}=Grid;
  function update(c,dt,fast){
-  const p=c.body,u=c.cfg,wh=c.wheels,team=Engineering.teams[c.team];
+  const p=c.body,u=c.cfg,wh=c.wheels,team=c.design.a;
   const mass=798+c.fuel,ms=mass-104;
   const steps=fast?1:Math.ceil(dt*360),h=dt/steps;
   let contact=0;
@@ -97,6 +97,11 @@ globalThis.SuspensionPhysics=(()=>{
     p.dr=clamp(p.dr+(p.aeroRoll-ms*p.ay*.291-roll)*h/318,-1.4,1.4);
     p.h=clamp(p.h+p.dh*h,-.049,.072);p.pitch=clamp(p.pitch+p.dp*h,-.036,.036);p.roll=clamp(p.roll+p.dr*h,-.06,.06);
    }
+  }
+  // Result mode has no damper strokes. Use static clearance to estimate skid load.
+  if(fast){
+   const low=Math.min(u.front*.001-p.h-1.98*p.pitch,u.rear*.001-p.h+1.62*p.pitch);
+   contact=clamp(-low*142000,0,15000);
   }
   p.bottom=contact;p.front=u.front*.001-p.h-1.98*p.pitch;p.rear=u.rear*.001-p.h+1.62*p.pitch;
   if(contact>0)c.health.floor=clamp(c.health.floor-contact*dt*1.8e-7,0,1);

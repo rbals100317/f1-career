@@ -1,4 +1,4 @@
-@import url("drive.css");
+@import url("drive.css?v=2023-6");
 :root{
  --bg:#0c0d12;--pane:#171921;--pane2:#20232e;--line:#ffffff18;--muted:#a0a4b1;--white:#f7f8fa;--brand:#ff392b;--green:#65e1b2;--team:#ff3b2c;
  --sans:"Segoe UI Variable","Segoe UI","Apple SD Gothic Neo","Malgun Gothic",Arial,sans-serif;
@@ -378,3 +378,32 @@ nav .active{color:white}nav .active:after{content:"";height:3px;background:var(-
 .tuneGrid input:disabled{opacity:.34;cursor:default}
 .tuning .buttonrow{justify-content:flex-end}
 @media(max-width:790px){.tuneGrid{columns:1}.tuneGrid label{grid-template-columns:6.2rem 1fr 5rem}}
+
+.dialog.opsDialog{width:min(100%,74rem)}
+.opsGrid{display:grid;grid-template-columns:1.3fr 1fr;gap:2rem}
+.opsGrid h3,.opLog h3{font-size:1.05rem;letter-spacing:-.02em;margin:.75em 0}
+.opLine,.opsGrid>section>div>span{display:flex;align-items:center;justify-content:space-between;margin:.56rem 0}
+.opsGrid span{color:#b9c2d4;font-size:.85rem}
+.opsGrid strong{color:#76eed4;margin-left:.42em}
+.opsGrid progress{accent-color:#75eed6;width:100%;height:.4rem}
+.opsGrid table{width:100%;text-align:left;border-collapse:collapse;font-size:.83rem}
+.opsGrid th{font:600 .73rem var(--sans);color:#9ba6bb}
+.opsGrid td{border-bottom:1px solid #ffffff18;padding:.24em 0}
+.opsGrid .btn.sm{min-height:1.86rem;padding:.3em .68em;margin:.18em}
+.opsGrid .btn span{color:white}
+.opLog{border-bottom:1px solid #ffffff22;padding-bottom:1em;font-size:.85rem}
+.opViews{display:flex;gap:.32em;margin:.6rem auto}
+.opViews button{flex:1;background:#ffffff11;color:#dbf1ff;font-size:.88em;border-radius:5px;padding:.52em}
+.opViews button:hover{background:#296756}
+@media(max-width:870px){.opsGrid{grid-template-columns:1fr}.opsGrid .btn.sm{padding:.2em}.opsGrid td{font-size:.77rem}}
+
+.labOpen{background:#18242f;color:#8ff9d9;padding:.76em 1.24em;border-radius:5px;font-weight:750;font-size:.88em;border:1px solid #74eec848}
+.labOpen:hover{background:#105b51}.dialog.labDialog{width:min(100%,78rem);background:#101722}
+.labForm{display:flex;gap:.6rem;flex-wrap:wrap}.labForm select{flex:1;min-width:8.2rem;background:#1d2939;color:#f0f8ff;border:1px solid #536377;font:inherit;border-radius:.4em;padding:.55em}
+.labView{position:relative;margin:1em 0;border-radius:.7rem;background:linear-gradient(90deg,#baccff08 1px,transparent 1px),linear-gradient(#baccff08 1px,transparent 1px),radial-gradient(ellipse at 47% 60%,#637083,#182431 82%);background-size:2.8rem 2.8rem,2.8rem 2.8rem,cover}
+#labCanvas{width:100%;height:clamp(16rem,52vh,44rem);display:block;touch-action:none;cursor:grab}
+#labStatus{position:absolute;right:1rem;top:1rem;pointer-events:none;width:7%}
+#labRead{margin:.9em 0;font-size:.96em;color:#b6c7d9;font-variant-numeric:tabular-nums}
+#labRead b{color:#87fbd8}.labDialog small{color:#99aabd;font-size:.82em}
+
+

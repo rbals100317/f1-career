@@ -4,7 +4,7 @@ globalThis.Engineering=(()=>{
  const {clamp}=Grid;
  const rb=['RB19',1,0,1.13,.088,.13,.83,.91,1.03,1.014];
  const teams=[
-  ['MCL60',1,1,1.02,.078,.074,.96,.82,1.008,1.003],
+  ['MCL60',1,0,1.02,.078,.074,.96,.82,1.008,1.003],
   ['SF-23',0,1,1.15,.022,.165,1.07,.87,1.005,1.002],
   rb,
   ['W14',0,1,.56,.046,.028,1.06,1.10,1.015,.997],
@@ -32,5 +32,32 @@ globalThis.Engineering=(()=>{
   for(const [k,,,l,h,,v]of ranges)a[k]=clamp(Number.isFinite(opts?.[k])?opts[k]:v+(k==='fw'||k==='rw'?base*6:0),l,h);
   return a;
  }
- return {ranges,teams,setup};
+ // Visual fits of the public photographs, in metres. These are NOT team measurements.
+ // wheelbase, half-track F/R, inlet height/width, shoulder, nose tip z, bridges, louvres, floor lips, diffuser rake, wheel cut
+ const forms=[
+ [3.57,.837,.796,.155,.30,.68,2.61,2,7,3,.08,.75],
+ [3.59,.841,.794,.160,.34,.69,2.74,1,9,4,.06,.91],
+ [3.58,.842,.795,.118,.36,.675,2.66,2,5,4,.10,.84],
+ [3.60,.839,.795,.268,.18,.71,2.70,1,11,3,.07,.79],
+ [3.58,.84,.797,.165,.32,.64,2.64,2,6,2,.06,.85],
+ [3.57,.841,.794,.132,.35,.70,2.62,2,8,4,.09,.78],
+ [3.58,.84,.795,.18,.33,.68,2.73,1,8,3,.065,.9],
+ [3.56,.841,.796,.176,.31,.655,2.68,1,6,3,.086,.82],
+ [3.58,.839,.796,.142,.34,.675,2.64,2,7,4,.09,.88],
+ [3.57,.837,.794,.156,.33,.665,2.60,2,5,3,.08,.76]];
+ const packNames=['저다운포스','중간 다운포스','고다운포스'];
+ function profile(id,t,cfg,force){
+  const a=teams[id].slice(),f=forms[id].slice(),i=t.i??0;
+  let update='기본 사양';
+  if(id===3&&i>=5){a.splice(3,3,1.01,.073,.076);f.splice(3,2,.157,.307);f[8]=7;update='MON · 와이드 포드'}
+  if(id===1&&i>=6){a.splice(3,3,1.10,.057,.09);f[8]=6;update='ESP · 다운워시'}
+  if(id===0&&i>=8){a.splice(3,3,1.112,.099,.122);f.splice(3,2,.123,.36);update='AUT · 인렛 / 플로어'}
+  if(id===2&&i>=10){f.splice(3,2,.101,.373);a[4]=.109;update='HUN · 슬림 인렛'}
+  if(id===6&&i>=17){a.splice(3,3,1.07,.083,.094);f[8]=5;update='USA · 사이드포드'}
+  const pack=force??(cfg.rw<19?-1:cfg.rw>25?1:0);
+  const [wb,tf,tr,ih,iw,shoulder,tip,posts,vents,lips,rake,cut]=f;
+  return {a,wb,tf,tr,ih,iw,shoulder,tip,posts,vents,lips,rake,cut,pack,update,name:a[0]};
+ }
+ const circuitPack=t=>['AZE','KSA','BEL','ITA','LVG','CAN'].includes(t.code)?-1:['MON','HUN','NED','SGP','MEX','ESP'].includes(t.code)?1:0;
+ return {ranges,teams,setup,forms,profile,circuitPack,packNames};
 })();

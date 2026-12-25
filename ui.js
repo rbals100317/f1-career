@@ -72,7 +72,7 @@ globalThis.UI=(()=>{
   <div class="actions">${button(g?'continue':'new',g?'커리어 이어하기':'새 커리어 시작','arrow','primary heroBtn')}
   ${g?`<div class="savetag">${esc(g.name)} <i></i> ${teams[g.team].en} <i></i> S${pad(g.year)} &nbsp; ${g.champ?'시즌 종료':'R'+pad(g.round+1)+' '+C.circuit(g).city}</div>`:''}
   ${button('quick','그랑프리','flag','glass')}${button('time','타임 트라이얼','clock','glass')}</div></div>
-  <footer><button data-act="slots" class="slot">${icon('save',17)}<span>저장 슬롯 <b>${pad(v.slot+1)}</b></span>${icon('down',16)}</button><span class="deskHint"><kbd>↑</kbd><kbd>↓</kbd> 이동 <kbd>Enter</kbd> 선택</span><div class="spacer"></div><span class="version">APEX SHIFT &nbsp; / &nbsp; 4.0</span></footer></div>`;
+  <footer><button data-act="slots" class="slot">${icon('save',17)}<span>저장 슬롯 <b>${pad(v.slot+1)}</b></span>${icon('down',16)}</button><button class="labOpen" data-act="lab">차량 분석실　↗</button><span class="deskHint"><kbd>↑</kbd><kbd>↓</kbd> 이동 <kbd>Enter</kbd> 선택</span><div class="spacer"></div><span class="version">APEX SHIFT &nbsp; / &nbsp; 6.0</span></footer></div>`;
  }
  function profile(v){
   const d=v.draft;
@@ -94,13 +94,13 @@ globalThis.UI=(()=>{
   let d=v.draft,t=teams[d.team],renew=v.page==='transfer',g=v.g,can=!renew||C.eligible(g,t.id);
   return `<div class="shell" style="--team:${t.color}">${top(v,renew?'계약 협상':'새 커리어')}<div class="wrap">
   ${entry(renew?'final':'profile',renew?'SEASON '+pad(g.year+1)+' &nbsp; / &nbsp; CONTRACTS':'02 &nbsp; / &nbsp; 02 &emsp; TEAM SELECTION',renew?'다음 시즌 계약':'첫 소속팀 선택',renew?`<b>평판 &nbsp;${g.rep}</b>`:'')}
-  <div class="split choose"><section class="teamlist">${teams.map((a,i)=>`<button class="teamitem ${i===t.id?'on':''}" data-act="draft:team:${i}" style="--team:${a.color}"><i></i><span>${a.en}<small>${renew&&g.team===i?'현 소속팀':renew&&!C.eligible(g,i)?'평판 '+C.reputationNeed(i)+' 필요':a.name}</small></span><b>${renew?g.teamPower[i]:a.power}</b></button>`).join('')}</section>
+  <div class="split choose"><section class="teamlist">${teams.map((a,i)=>`<button class="teamitem ${i===t.id?'on':''}" data-act="draft:team:${i}" style="--team:${a.color}"><i></i><span>${a.en}<small>${renew&&g.team===i?'현 소속팀':renew&&!C.eligible(g,i)?esc(g.diary?.terms?.find(x=>x.team===i)?.reason||'제안 없음'):a.name}</small></span><b>${renew?g.teamPower[i]:a.power}</b></button>`).join('')}</section>
   <div class="pane teamview">
   <div class="showroom"><div class="showname"><span class="en">RACING TEAM</span><h2>${t.en}</h2></div><canvas id="showcar" aria-label="${t.name} 경주차 미리보기"></canvas></div>
-  <div class="stripStats">${stat('차량 성능',renew?g.teamPower[t.id]:t.power)}${stat('결승 목표','P'+t.goal+' 이내')}${stat('계약 기간','1시즌')}</div>
+  <div class="stripStats">${stat('차량 성능',renew?g.teamPower[t.id]:t.power)}${stat('결승 목표','P'+t.goal+' 이내')}${stat('계약 기간',(renew?(g.diary?.terms?.find(x=>x.team===d.team)?.years||1):1)+'시즌')}</div>
   ${field('팀메이트',seg('draft:mate',t.drivers.map(a=>`${a.name} <small>${a.skill}</small>`),d.mate),'선택한 선수와 한 팀으로 출전')}
   ${renew?`<p class="dim">${g.team===d.team?'재계약 · 140 RP 지급 · 부품 단계별 1단계 감소':'이적 · 60 RP 지급 · 부품 단계별 2단계 감소'}</p>`:''}
-  ${button(renew?'sign':'start',can?`${t.name} 계약 체결`:'평판이 부족해요','arrow','primary wide',!can)}
+  ${button(renew?'sign':'start',can?`${t.name} 계약 체결`:(g?.diary?.terms?.find(a=>a.team===t.id)?.reason||'계약 조건 미충족'),'arrow','primary wide',!can)}
   </div></div></div></div>`;
  }
  function quick(v){
@@ -118,4 +118,6 @@ globalThis.UI=(()=>{
  }
  return {icon,esc,pad,sign,button,ib,logo,section,meter,stat,controls,top,field,seg,tyre,tirePick,numbers,map,entry,menu,profile,teamSelect,quick,teamLabel};
 })();
+
+
 

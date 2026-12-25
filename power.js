@@ -36,11 +36,13 @@ globalThis.PowerUnit=(()=>{
   p.turbo+=((31000+91500*exhaust)*h.turbo-p.turbo)*Math.min(1,dt/(gas?.23:.48));
   p.boost=clamp((p.turbo-21000)/98000,0,1)*245000;
   const heat=clamp(1-Math.max(0,p.coolant-115,p.oil-144)*.022,.32,1);
-  const restriction=(p.rpm>=15000?0:Math.min(100,.009*p.rpm+5.5))/3600;
   const torque=(528- .000004*(p.rpm-10600)**2)*(.56+.44*p.boost/245000)*gas*c.engine*heat*h.ice;
+  // Art 5.2.5 uses net ICE power. Overrun is modelled as fuel cut-off.
+  const loadLimit=Math.max(10,.257*(torque*omega*.001)+22.85);
+  const restriction=(p.rpm>=15000?0:Math.min(100,.009*p.rpm+5.5,loadLimit))/3600;
   // Consume only the injected mass, and cap delivered power at its available energy.
   const efficiency=.465+.028*clamp(1-Math.abs(10900-p.rpm)/6500,0,1);
-  p.flow=Math.max(0,Math.min(restriction,c.fuel/dt,torque*omega/(43.4e6*efficiency)+.00045*gas));
+  p.flow=Math.max(0,Math.min(restriction,c.fuel/dt,torque*omega/(43.4e6*efficiency)+.00045*gas+(c.v<2?.00023:0)));
   c.fuel=Math.max(0,c.fuel-p.flow*dt);
   p.torque=Math.max(0,Math.min(torque,p.flow*43.4e6*efficiency/omega));
   p.power=p.torque*omega;

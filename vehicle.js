@@ -2,22 +2,28 @@
 globalThis.VehicleDynamics=(()=>{
  const {clamp,spec}=Grid;
  function init(s,c,legacy=false){
-  c.cfg=Engineering.setup(c.player?s.opts.tune:null,c.setup);
+  const base=(c.player&&s.opts.setup!=null?c.setup:Engineering.circuitPack(s.t));
+  c.cfg=Engineering.setup(c.player?s.opts.tune:null,base);
+  c.design=Engineering.profile(c.team,s.t,c.cfg);
   if(!legacy&&c.cfg.fuel)c.startFuel=c.fuel=c.cfg.fuel;
   c.health={wingL:1,wingR:1,rear:1,drs:1,floor:1,diffuser:1,beam:1,body:1,wheels:1,steering:1,cooling:1,ice:1,gearbox:1,turbo:1,k:1,h:1};
   c.body={h:0,dh:0,pitch:0,dp:0,roll:0,dr:0,front:c.cfg.front*.001,rear:c.cfg.rear*.001,
    yaw:0,yawRate:0,ax:0,ay:0,flow:1,balance:.45,bottom:0,cop:0,aeroPitch:0,aeroRoll:0,aeroYaw:0,sideForce:0,totalLoad:0};
   c.prevD=c.d;c.prevX=c.x;c.prevV=c.v;
   PowerUnit.init(c);TirePhysics.mount(c);Aerodynamics.init(c);
+  DamageSystem.init(c);
+  if(c.puWear)for(const [id,key] of Object.entries({ICE:'ice',TC:'turbo',K:'k',H:'h',G:'gearbox'}))
+   c.health[key]=1-(c.puWear[id]||0)*.22;
  }
  function tick(s,c,dt,here,slip,boost,want,assist,fast){
   const p=c.body,w=c.wheels,t=s.t,v=c.v,mass=spec.dryMass+c.fuel;
   for(let i=0;i<4;i++)TrackSurface.read(s,c,w[i],dt);
   Aerodynamics.update(s,c,slip,dt);
   SuspensionPhysics.update(c,dt,fast);
+  if(c.specNew&&c.v>49){c.load*=1.016;if(w.some(a=>a.ground===1)){p.aeroYaw+=450*Math.sign(c.x);p.bottom+=200}}
   PowerUnit.update(s,c,dt,boost);
   BrakeSystem.update(c);
-  const avgT=Grid.tires[c.tire][4]*(1-.043*c.durability)*(c.tire>=3&&s.wet<.3?2.6:1);
+  const avgT=Grid.tires[c.tire][4]*(1-.043*c.durability)*(c.tire>=3&&(c.moist??s.wet)<.3?2.6:1);
   c.wearRate=avgT*(!s.race?.022:s.opts.mode==='sprint'?.017:s.laps>=t.laps*.2?1.31/s.laps:.149)/t.length;
   p.totalLoad=w[0].load+w[1].load+w[2].load+w[3].load;
   // Path-relative steering rack. Driver requests lateral velocity, contact patches provide the forces.
@@ -41,6 +47,7 @@ globalThis.VehicleDynamics=(()=>{
    c.ers=clamp(c.ers-missing*.95*dt/40000,0,100);
   }
   ThermalSimulation.unit(s,c,dt);
+  DamageSystem.advance(s,c,dt);
   c.tread=clamp(1-wear*.25,0,1);
   p.ax=clamp((fx-c.drag-.26*p.bottom)/mass-here.slope*9.81,-68,38);
   p.ay=(fy+p.sideForce)/mass+bank;
@@ -57,3 +64,5 @@ globalThis.VehicleDynamics=(()=>{
  }
  return {init,tick};
 })();
+
+

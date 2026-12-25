@@ -3,6 +3,10 @@ globalThis.ThermalSimulation=(()=>{
  const {clamp}=Grid;
  function unit(s,c,h){
   const p=c.powertrain,u=c.cfg,H=c.health,cooling=(.36+u.duct*.0098)*(.16+c.v/67)*H.cooling;
+  p.block=(p.block??p.coolant)+h*(p.coolant+.000043*p.power-(p.block??p.coolant))*.18;
+  H.es=Math.max(0,(H.es??1)-h*(p.mguk+p.regen)*7e-12);
+  H.ce=Math.max(0,(H.ce??1)-h*.00000063);
+  H.ex=Math.max(0,(H.ex??1)-h*p.power*2.3e-12);
   p.coolant+=(.28*p.power-(p.coolant-s.ambient)*2450*cooling)*h/111000;
   p.oil+=(.12*p.power-(p.oil-s.ambient)*790*cooling-350*(p.oil-p.coolant))*h/72000;
   p.battery+=((p.mguk+p.regen+p.mguh)*.044-(p.battery-s.ambient)*310*cooling)*h/26000;
@@ -20,7 +24,7 @@ globalThis.ThermalSimulation=(()=>{
   const heatIn=clamp(slipHeat*.28+w.rr*w.load*c.v*.81,0,54000);
   const conduction=196*(w.surface-w.core);
   w.core=clamp(w.core+(conduction+rimHeat-20*(w.core-s.ambient))*dt/11800,0,260);
-  const net=heatIn-conduction-(w.surface-w.trackTemp)*(24+c.v*.45+57*w.water);
+  const net=heatIn+(c.tire===3?Math.min(c.v*115,7200)*clamp(1-w.water*2,0,1):0)-conduction-(w.surface-w.trackTemp)*(24+c.v*.45+57*w.water);
   const offset=heatIn*w.camber*-.052,pressure=(w.pressure-w.nominal)*.037*heatIn;
   w.inner=clamp(w.inner+(net+offset-.5*pressure+(w.surface-w.inner)*285)*dt/2310,0,250);
   w.middle=clamp(w.middle+(net+pressure+(w.surface-w.middle)*285)*dt/2310,0,250);
@@ -31,7 +35,11 @@ globalThis.ThermalSimulation=(()=>{
   w.blister=clamp(w.blister+dt*Math.max(0,w.surface-opt-38)*.00024,0,1);
   if(w.slip<-.51&&c.v>9)w.flat=clamp(w.flat+dt*.087,0,1);
   const abrasion=1+w.grain*.5+w.blister*1.6+w.flat*.35+wearEnergy*.56+Math.abs(w.toe)*.36+Math.abs(w.camber+2.5)*.045;
-  w.wear=clamp(w.wear+dt*c.v*c.wearRate*abrasion*(w.load>100?1:.04),0,1);
+  const bias=clamp(.085*(-w.camber-2.5)+.7*(1-w.arm),-.8,.8);
+  const amount=dt*c.v*c.wearRate*abrasion*(1+2.2*(1-w.arm))*(w.load>100?1:.04);
+  w.edgeIn=clamp((w.edgeIn??w.wear)+amount*(1+bias),0,1);
+  w.edgeOut=clamp((w.edgeOut??w.wear)+amount*(1-bias),0,1);
+  w.wear=clamp(w.wear+dt*c.v*c.wearRate*abrasion*(1+2.2*(1-w.arm))*(w.load>100?1:.04),0,1);
   if(w.flat>.98||w.arm<.22)w.puncture=true;
   const ideal=(w.nominal+14.7)*(w.core+273)/(opt+273)-14.7;
   w.pressure=w.puncture?Math.max(0,w.pressure-dt*18):Math.max(1,ideal);
@@ -46,7 +54,7 @@ globalThis.TirePhysics=(()=>{
   const target=compounds[c.tire][0],old=c.wheels;
   c.wheels=Array.from({length:4},(_,i)=>{
    const f=i<2,nominal=f?c.cfg.psiF:c.cfg.psiR,t=c.v?target:Math.min(77,target);
-   return {x:(i%2?1:-1)*(f?.813:.791),z:f?1.98:-1.62,mass:f?24:28,inertia:f?1.51:1.81,u:0,du:0,
+   return {x:(i%2?1:-1)*(f?c.design.tf:c.design.tr),z:c.design.wb*(f?.55:-.45),mass:f?24:28,inertia:f?1.51:1.81,u:0,du:0,
     speed:0,load:2050,travel:0,pressure:nominal,nominal,flex:.006,camber:0,toe:0,shift:0,slip:0,angle:0,spin:0,omega:c.v/.357,
     inner:t,middle:t,outer:t,core:t,surface:t,disc:old?.[i]?.disc??(c.v?478:340),pad:old?.[i]?.pad||0,wear:1-c.tread,grain:0,blister:0,flat:0,puncture:false,
     arm:old?.[i]?.arm??1,pickup:0,demand:0,fx:0,fy:0,mu:0,water:0,hydro:0,road:0,ground:0,grip:1,rr:0,hydraulic:0,brakeShare:0,patch:0};
@@ -62,7 +70,7 @@ globalThis.TirePhysics=(()=>{
   const pressure=clamp(1-.0033*(w.pressure-(w.z>0?23:21))**2,.37,1);
   w.patch=load/(Math.max(w.pressure,8)*6894.76);
   w.mu=o[1]*tempFactor*condition*pressure*(1-.018*Math.abs(w.camber+(w.z>0?2.8:2)))*
-   clamp(1-(load-2200)*.000031,.73,1.13)*w.grip*c.grip*(1-hydro)*clamp(1-.115*w.water,.65,1)*(w.arm<.14?.24:1);
+   clamp(1-(load-2200)*.000031,.73,1.13)*w.grip*c.grip*(1-hydro)*clamp(1-.115*w.water,.65,1)*(w.arm<.14?.24:1)*(w.puncture?.27+.55*w.pressure/w.nominal:1);
   const max=Math.max(1,load*w.mu),ex=w.demand/max;
   const target=clamp(ex,-.98,.98)*(.052+.038*Math.min(1,ex*ex));
   // Relaxation-length slip state plus angular acceleration when torque exceeds static traction.
@@ -86,3 +94,5 @@ globalThis.TirePhysics=(()=>{
  }
  return {mount,forces,magic,compounds};
 })();
+
+

@@ -6,6 +6,7 @@ globalThis.WeatherSystem=(()=>{
   s.windX=2.4*Math.sin(m*.16+s.t.i)+1.05*Math.cos(m*.91);
   s.windZ=1.8*Math.sin(m*.37-.4)+.68*Math.cos(m*1.48);
   s.ambient=(s.t.scene==='night'?23:s.t.scene==='dusk'?30:25)-5*wet;
+  s.ambient-=s.t.code==='UAE'?s.night*5||0:0;
   s.asphalt=s.ambient+13-10*wet-2*Math.min(1,m/5400);
  }
  return {update};
@@ -25,10 +26,11 @@ globalThis.TrackSurface=(()=>{
   WeatherSystem.update(s);
   s.surfaceTick+=dt;if(s.surfaceTick<.5)return;
   const h=s.surfaceTick;s.surfaceTick=0;
-  for(const a of s.cells){
-   a.water=clamp(a.water+h*(s.wet*.066-a.water*(.04*a.drain+.013*(1-s.wet))),0,4);
+  let i=0;for(const a of s.cells){
+   const d=Math.floor(i++/lanes)*s.t.length/N,rain=s.skyState?.path?s.skyState.rates[Radar.region(s.t,d)]:s.wet;
+   a.water=clamp(a.water+h*(rain*.066-a.water*(.04*a.drain+.013*(1-rain)+.00038*Math.abs(s.windX)+.00029*Math.max(0,a.temp-23))),0,4);
    a.temp+=(s.asphalt-2*a.water-a.temp)*h*.024;
-   a.rubber*=1-.00066*s.wet*h;a.marbles*=1-.00037*h;
+   a.rubber*=1-.00066*rain*h;a.marbles*=1-.00037*h;
   }
  }
  function kerb(x){
@@ -55,3 +57,5 @@ globalThis.TrackSurface=(()=>{
  }
  return {build,read,update,kerb,N,lanes};
 })();
+
+

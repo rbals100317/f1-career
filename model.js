@@ -152,8 +152,9 @@ globalThis.Model=(()=>{
    tube([0,1.055,-.51],[0,.605,-1.985],.008,accent,4);
    articulate(10);
    // The centre stripe follows the curvature of the nose.
+   sectionMark=mesh.data.length;
    const nose=[[.57,.602,.038],[1.16,.559,.054],[1.67,.476,.039],[2.22,.343,.032],[2.63,.255,.064],[2.747,.238,.07],[2.761,.199,.063]];
-   surface(27,3,(u,v)=>{const [z,y,b]=spline(nose,u);return [(v*2-1)*b,y+.006-.005*(2*v-1)**2,z]},edge,4);
+   surface(27,3,(u,v)=>{const [z,y,b]=spline(nose,u);return [(v*2-1)*b,y+.006-.005*(2*v-1)**2,z]},edge,4);articulate(20);
   }
   shell([[-.48,0,.601,.154,.035],[-.29,0,.627,.277,.065],[.21,0,.63,.297,.05],[.49,0,.601,.212,.042],[.535,0,.59,.025,.01]],black,174,.72);
   ellipse(0,.712,.004,.15,.184,.187,edge,164);
@@ -425,6 +426,54 @@ globalThis.Model=(()=>{
      tube([x,.093,-2.415+.017*j],[x,.243,-2.415+.017*j],.011,dark,14,5);
     }
    }
+  }
+  // Service components stay visible when the outer shells separate.
+  if(!far){
+   for(const k of [-1,1]){
+    const X=x=>k*x;
+    sectionMark=mesh.data.length;
+    box(X(.433),.391,.037,.318,.242,.304,dark,15);
+    for(let j=0;j<(near?18:5);j++){
+     const z=.158-.26*j/(near?17:4);
+     tube([X(.574),.295,z],[X(.61),.488,z],.0048,alloy,15,4);
+    }
+    tube([X(.53),.488,.133],[X(.34),.401,-.624],.024,silver,15);
+    tube([X(.52),.268,.11],[X(.279),.276,-.557],.016,alloy,15);
+    tube([X(.315),.29,.201],[X(.621),.311,.188],.037,carbon);
+    articulate(17);
+    sectionMark=mesh.data.length;
+    for(let j=0;j<5;j++){
+     let z=.86-j*.225;
+     foil(u=>[X(.741+.107*u),.082+u*u*.041,z-.08*u,.169,.1+.17*u],carbon,14,.033,5);
+    }
+    articulate(21);sectionMark=mesh.data.length;
+    for(let j=0;j<3;j++){
+     const x=X(.245+j*.169);
+     surface(12,6,(u,v)=>[x+k*v*.16,.078+.071*Math.sin(Math.PI*v)*Math.sin(Math.PI*u)+.092*u**5,.89-3.11*u],carbon,14);
+    }
+    tube([X(.43),.103,-2.14],[X(.43),.206,-2.36],.011,alloy,15);
+    articulate(18);
+    sectionMark=mesh.data.length;
+    tube([X(.073),.195,2.59],[X(.117),.096,2.64],.021,carbon);
+    articulate(19);
+    if(near){
+     sectionMark=mesh.data.length;
+     for(let j=0;j<2;j++){
+      const z=j?-.955:-.352;
+      tube([X(j?.668:.822),j?.345:.39,z],[X(j?.648:.802),j?.433:.53,z+.01],.0024,black,14,4);
+     }
+     articulate(9);
+     for(let j=0;j<2;j++){
+      sectionMark=mesh.data.length;const z=j?-1.82:1.74;
+      box(X(.674),.369,z+.096,.059,.132,.106,carbon);
+      box(X(.678),.373,z+.153,.045,.092,.009,black);
+      for(let i=0;i<4;i++)box(X(.68),.34+.022*i,z+.16,.036,.004,.012,alloy,15);
+      articulate(15);
+     }
+    }
+   }
+   box(0,.032,-.165,.296,.01,3.14,'#aa8761',15);
+   for(const z of [1.11,.33,-.383,-1.348])for(const k of [-1,1])box(k*.09,.025,z,.075,.006,.102,silver,15);
   }
   return mesh;
  }

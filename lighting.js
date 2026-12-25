@@ -38,11 +38,11 @@ layout(location=11) in vec4 tire;
 out vec3 world,N,color,local;
 out vec2 uv;
 flat out int mat;
-out float lamp,wear,ghost,fade;
+out float lamp,wear,ghost,fade,visibleMesh;
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
 void main(){
  vec3 p=pos,n=nor;int kind=int(tag.x+.5);
- uv=tag.yz;mat=kind;lamp=0.;wear=0.;ghost=0.;color=col;fade=1.;
+ visibleMesh=1.;uv=tag.yz;mat=kind;lamp=0.;wear=0.;ghost=0.;color=col;fade=1.;
  #ifdef CAR
   mat=kind%32;int part=kind/32;
   mat3 basis=mat3(X.xyz,Y.xyz,Z.xyz);
@@ -53,6 +53,36 @@ void main(){
   vec4 layout2=texelFetch(chassis,ivec2(1,row),0);
   vec4 integrity=texelFetch(chassis,ivec2(2,row),0);
   vec4 config=texelFetch(chassis,ivec2(3,row),0);
+  vec4 dims=texelFetch(chassis,ivec2(12,row),0);
+  vec4 mouth=texelFetch(chassis,ivec2(13,row),0);
+  vec4 shell=texelFetch(chassis,ivec2(14,row),0);
+  vec4 under=texelFetch(chassis,ivec2(15,row),0);
+  vec4 trim=texelFetch(chassis,ivec2(16,row),0);
+  vec4 scar=texelFetch(chassis,ivec2(17,row),0);
+  vec4 spec=texelFetch(chassis,ivec2(18,row),0);
+  int team=int(dims.w+.5);
+  float wave=sin(scar.w*41.+p.x*4.);
+  float ax=abs(pos.x);
+  if(mat==4||mat==6)fade=dims.w;
+  if(part==9&&mat==4&&col.r== -1.){
+   if(team==6||team==9||team==7)color=vec3(.075,.093,.138);
+   if(team==8&&pos.y<.5)color=vec3(1.,.52,.72);
+   if(team==0&&pos.y<.483)color=vec3(.065,.08,.112);
+  }
+  if(part==20){color=team==3?stripe.rgb:team==6?vec3(.08,.08,.1):paint.rgb;}
+  if(part==11&&team==2&&p.z>2.28&&mat==4)color=vec3(1.,.756,.038);
+  if(part==11&&team==6&&p.z>1.8&&mat==4)color=vec3(.095,.1,.12);
+  if(part==10&&team==2)color=mix(color,vec3(.91,.053,.111),.61);
+  if(part==11&&team==1&&pos.z>1.88&&pos.y>.263&&pos.z<2.08)color=vec3(.994,.916,.14);
+  if(part==9&&team==3&&mat==4&&col.r== -2.)color=vec3(.016,.735,.667);
+  if(part==4||part==16){p.x*=.84+.18*spec.y;p.y=.657+(p.y-.657)*(.8+.25*spec.y);}
+  if(part==21&&pos.z<.79-trim.y*.225)visibleMesh=0.;
+  if(part==18||part==21){
+   p.y+=spec.x*smoothstep(1.47,2.34,-pos.z);
+  }
+  if(part==19){if(trim.w<1.5)p.x*=.48;p.z+=mouth.w-2.68;}
+  if(part==17)p.x*=min(shape.x,1.);
+
   if(part==1||part==2||part==6||part==8||part==12||part==15){
    bool front=pos.z>0.;
    int wi=(front?0:2)+(pos.x>0.?1:0);
@@ -73,6 +103,12 @@ void main(){
     mat2 camb=rot(wheel.y*side);
     p.xy=camb*p.xy;n.xy=camb*n.xy;
    }
+   if((part==1||part==2)&&mat==14&&abs(p.x)>.134){
+    float r=length(p.yz);
+    p.x+=side*.007*sin(r*61.+dims.w);
+    if(abs(r-.18+mod(dims.w,3.)*.014)<.009)color=mix(color,accent.rgb,.66);
+   }
+   if(part==15&&mat==14)p.y*=.91+.036*mod(dims.w,5.);
    if(mat==5){
     wear=upright.z;
     float contact=1.-smoothstep(-.35,-.22,p.y);
@@ -82,20 +118,39 @@ void main(){
    }
    p.y+=link*wheel.x;
    p.x+=link*side*upright.w;p+=hub;
+   p.x+=link*side*((front?dims.y:dims.z)-(front?.8475:.7975));
+   p.z+=link*(front?.5:-.5)*(dims.x-3.56);
+   if((part==6||part==12)&&upright.w>.16&&link>.54)p.y-=.125*link;
+   if((part==1||part==2)&&mat==5&&wheel.z>.035)p.x+=sin(pos.z*54.+wheel.w)*wheel.z*.33;
   }else if(part==9){
    float f=smoothstep(.20,.68,abs(p.x));
+   float lip=smoothstep(.303,.44,p.z)*(1.-smoothstep(.59,.642,p.y));
+   p.y=.496+(p.y-.496)*mix(1.,mouth.x/.152,lip);
+   p.x=sign(p.x)*(.53+(abs(p.x)-.53)*mix(1.,mouth.y/.407,lip));
+   p.y+=(mouth.z-.675)*smoothstep(.29,.635,p.y);
+   float hp=pos.x<0.?shell.x:shell.y;
+   float dent=(1.-hp)*exp(-3.8*pos.z*pos.z)*f;
+   p.x-=sign(p.x)*dent*(.108+.027*sin(p.y*52.+p.z*22.));
+   p.y-=dent*(.034+.019*wave);
+   if(pos.y>.56&&pos.z<-.128-.052*trim.x&&ax>.545&&mat!=4&&pos.z>-.74)visibleMesh=0.;
+   if(hp<.14&&pos.z>-.98&&pos.y<.649)visibleMesh=0.;
    float channel=sin(clamp((p.z+1.27)*1.98,0.,3.14159))*exp(-135.*(abs(p.x)-.515)*(abs(p.x)-.515));
    p.x=sign(p.x)*(.245+(abs(p.x)-.245)*shape.x-shape.y*f*(1.-smoothstep(.20,.472,p.y)));
    p.y-=channel*shape.z*smoothstep(.39,.60,p.y)*.67;
    n.x/=max(.52,shape.x);
   }else if(part==10){
    p.y+=clamp((-p.z-.51)*.54,0.,1.)*(layout2.x-1.)*.46;
-  }else if(part==11){
+  }else if(part==11||part==20){
    float scaleX=mix(1.,shape.w,smoothstep(.54,2.52,p.z));
    p.x*=scaleX;n.x/=scaleX;
+   p.z+=(mouth.w-2.77)*smoothstep(1.77,2.77,p.z);
+   p.z-=(1.-shell.z)*.397*smoothstep(1.55,2.66,p.z);
+   p.x+=.028*(1.-shell.z)*sin(42.*pos.z)*smoothstep(1.9,2.57,pos.z);
   }else if(part==13){
-   float hp=p.x<0.?integrity.x:integrity.y;
-   if(hp<.14)p=vec3(0.);
+   float hp=abs(p.x)<.15?shell.w:(p.x<0.?integrity.x:integrity.y);
+   p.y+=(1.-hp)*(.028*wave-.08)*smoothstep(.18,.82,abs(p.x));
+   p.z-=.112*(1.-hp)*smoothstep(.22,.98,abs(p.x));
+   if(hp<.14)visibleMesh=0.;
    else p.y+=(config.x*.025-(1.-hp)*.069)*smoothstep(0.,.94,abs(p.x))*(2.86-p.z)*2.;
   }else if(part==14){
    p.y-=.052*Z.w*smoothstep(2.43,2.54,-p.z);
@@ -112,13 +167,29 @@ void main(){
    p.yz=tilt*(p.yz-pin)+pin;n.yz=tilt*n.yz;
   }
   if(pos.z< -2.008&&pos.y>.56&&part!=2){
-   p.y+=.075*pos.x*(1.-integrity.z)+.05*config.y*(-pos.z-2.22);
-   if(integrity.z<.14)p=vec3(0.);
+   p.y+=(.19*pos.x+.035*wave)*(1.-integrity.z)+.14*config.y*(-pos.z-2.22);
+   p.z+=trim.z*.058*(p.z+2.54);p.y+=trim.z*.038*(1.-smoothstep(.3,.54,abs(p.x)));
+   p.z+=.13*(1.-spec.w);
+   if(part==3&&under.w<.14)visibleMesh=0.;
+   if(integrity.z<.14)visibleMesh=0.;
   }
   if(part==11&&p.z>1.54)p.z-=.13*(1.-integrity.w)*smoothstep(1.54,2.68,p.z);
+  if(pos.y<.215&&pos.z<1.1&&(part==0||part==18||part==21)){
+   float hf=pos.x<0.?under.x:under.y;
+   if(pos.z< -1.83){p.y-=(1.-under.z)*.09;if(under.z<.14&&pos.y>.09)visibleMesh=0.;}
+   else if(ax>.38){
+    p.y+=(1.-hf)*(.041+.054*sin(pos.z*14.+wave));if(hf<.14&&ax>.66)visibleMesh=0.;
+   }
+  }
+  if(mat==4&&scar.z>0.){
+   float radius=length(pos.xz-scar.xy);
+   if(radius<.66&&abs(sin(pos.y*125.+pos.z*21.+sin(pos.z*94.)*2.))<.32)color=vec3(.038,.041,.053);
+   float mark=distance(pos.xz,scar.xy);
+   if(mark<.72){color=mix(color,vec3(.094,.101,.113),smoothstep(.29,.91,sin(pos.z*74.+pos.y*120.))*clamp(scar.z*.052-mark,0.,1.));}
+  }
   local=p;
   world=B.xyz+basis*p;N=basis*n;
-  if(part==5&&accent.w>.5&&camMode>1.5)world=eye-3.*forward;
+  if((part==5||part==4||part==16)&&accent.w>.5&&camMode>1.5)world=eye-3.*forward;
  #elif defined(LEAVES)
   #ifdef SHADOW
   vec3 across=normalize(vec3(-sunDir.z,.001,sunDir.x));
@@ -142,7 +213,7 @@ void main(){
  const common=header+camera+`
 out vec4 pixel;
 uniform sampler2DArray albedoMap,normalMap;
-uniform sampler2D sheet,foliage,crowd,reflectionMap,surfaceState;
+uniform sampler2D liveries,sheet,foliage,crowd,reflectionMap,surfaceState;
 uniform float courseLength;
 uniform sampler2DShadow shadowMap;
 #ifdef CAR
@@ -253,10 +324,10 @@ void main(){
  pixel=vec4(grade(sky),1.);
 }`;
  const shadowFS=header+`
-in vec2 uv;flat in int mat;
+in vec2 uv;flat in int mat;in float visibleMesh;
 uniform sampler2D foliage;
 void main(){
- if(mat==13||mat==12||mat==8)discard;
+ if(visibleMesh<.52||mat==13||mat==12||mat==8)discard;
  #ifdef LEAVES
   if(textureLod(foliage,uv,1.6).a<.41)discard;
  #endif
@@ -266,15 +337,17 @@ void main(){
 in vec3 world,N,color,local;
 in vec2 uv;
 flat in int mat;
-in float lamp,wear,ghost,fade;
+in float lamp,wear,ghost,fade,visibleMesh;
 float stroke(float x,float width,float aa){return 1.-smoothstep(width-aa,width+aa,abs(x));}
 vec3 poster(int id,vec2 p){return texture(sheet,vec2(.004+p.x*.992,(float(id)+.014+.972*p.y)/16.)).rgb;}
 void main(){
+ if(visibleMesh<.52)discard;
  float depth=dot(world-eye,forward);
  if(mirrored>.5&&world.y<mirrorY+.025)discard;
  vec3 V=normalize(eye-world),n=normalize(N+vec3(.000001));
  if(dot(n,V)<0.)n=-n;
  float d=length(world-eye);
+ if(mat==31){pixel=vec4(min(color*1.62+.05,1.),1.);return;}
  if(mat==8){
   vec2 p=(uv-.5)*vec2(2.26,2.1);
   float a=.906*(1.-smoothstep(.5,1.13,max(abs(p.x),abs(p.y))))*(1.-.258*dot(p,p));
@@ -335,12 +408,12 @@ void main(){
   layer=6.;bump=.27;coat=.94;st=(local.xz+local.y*vec2(.21,.78))*2.2;
   vec3 p=local;
   // Fine sweep and a small racing medallion, following the actual surface.
-  if(p.z<-.52&&p.z> -1.69&&abs(p.x)>.32&&p.y>.235&&p.y<.625){
-   float arc=p.y-.347-(p.z+.8)*.192;
+  if(p.z<.11&&p.z> -1.69&&abs(p.x)>.32&&p.y>.235&&p.y<.625){
+   float arc=p.y-.238-(p.z+.8)*.124;
    C=mix(C,vec3(.93,.94,.95),stroke(arc+.049,.005,.005+fwidth(arc))*.68);
-   if(abs(p.z+.55)<.332&&abs(p.y-.388)<.054&&abs(p.x)>.56){
-    vec2 uv2=vec2(.5+sign(p.x)*(p.z+.55)*1.5,.5-(p.y-.388)*9.06);
-    C=mix(C,vec3(.96),smoothstep(.26,.73,poster(12,uv2).r)*.92);
+   if(abs(p.z+.34)<.423&&abs(p.y-.416)<.061&&abs(p.x)>.443){
+    vec2 uv2=vec2(.5+sign(p.x)*(p.z+.34)*1.178,(floor(fade+.5)*2.+.5-(p.y-.416)*8.1)/20.);
+    C=mix(C,vec3(.96),smoothstep(.21,.74,texture(liveries,uv2).r));
    }
   }
   if(p.z>1.12&&p.z<1.56&&abs(p.x)<.108&&p.y>.423){
@@ -361,7 +434,12 @@ void main(){
   }
   wet=rain*.54;
  }else if(mat==6){
-  C=texture(sheet,uv).rgb;mask=0.;rough=.46;glow=C*C*(night*.328+dusk*.154);
+  #ifdef CAR
+   C=mix(vec3(.049,.055,.083),vec3(.98),texture(liveries,vec2(uv.x,(floor(fade+.5)*2.+1.+fract(uv.y*16.))/20.)).r);
+   #else
+   C=texture(sheet,uv).rgb;
+   #endif
+   mask=0.;rough=.46;glow=C*C*(night*.328+dusk*.154);
  }else if(mat==7){
   glow=vec3(5.56,.055,.01)*lamp;C*=.64;mask=0.;coat=.7;
  }else if(mat==9){
@@ -492,6 +570,13 @@ void main(){
  if(mat==5||mat==22)light*=.612;
  if(mat==24)light=base*(.58*hemi+.58*direct*NoL)+.024*indirect;
  if(mat==14)light*=.542;
+ #ifdef CAR
+ if(studio>.5&&eye.y<-.3){
+  vec3 key=normalize(vec3(.52,-.65,.48));
+  float k=max(.0,dot(n,key));
+  light+=C*(.21+.66*k)+vec3(.012,.015,.021)*(.39+k);
+ }
+ #endif
  if(mat==10||mat==17)light*=1.-.21*night;
  vec3 result=grade(mix(light,fogLight(),fog*(1.-studio)));
  if(ghost>.5){result=mix(result,vec3(.11,.88,1.),.62);a=.38;}
@@ -523,3 +608,5 @@ void main(){
  }`;
  return {vert,frag,skyVS,skyFS,shadowFS,fxVS,fxFS};
 })();
+
+

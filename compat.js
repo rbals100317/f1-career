@@ -188,15 +188,15 @@ globalThis.CompatView=(()=>{
     gl.depthMask(true);if(!v.ghost)gl.disable(gl.BLEND);gl.uniform1f(prog.ghost,v.ghost?1:0);draw(getCar(v));gl.disable(gl.BLEND);
    }
   }
-  function studio(team,paint,angle=.96){
+  function studio(team,paint,angle=.96,elev=.245,design,cfg,vehicle,lens=1){
    const W=canvas.width=Math.max(1,Math.floor(canvas.clientWidth*1.5)),H=canvas.height=Math.max(1,Math.floor(canvas.clientHeight*1.5));
    gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
    gl.enable(gl.DEPTH_TEST);gl.useProgram(prog.p);
    for(let j=0;j<4;j++)gl.enableVertexAttribArray(j);
-   const pos=[Math.sin(angle)*11,3.24,Math.cos(angle)*11],dir=unit(sub([0,.44,0],pos)),right=unit(cross(dir,worldUp));
+   const pos=[Math.sin(angle)*11*Math.cos(elev),.44+11*Math.sin(elev),Math.cos(angle)*11*Math.cos(elev)],dir=unit(sub([0,.44,0],pos)),right=unit(cross(dir,worldUp));
    gl.uniform3fv(prog.eye,pos);gl.uniform3fv(prog.forward,dir);gl.uniform3fv(prog.up,cross(right,dir));gl.uniform3fv(prog.right,right);
    gl.uniform3fv(prog.sunDir,[.5,1,.44]);gl.uniform1f(prog.lamp,.3);
-   const zoom=Math.min(3.21,6.68*H/W);gl.uniform2f(prog.lens,zoom,zoom*W/H);
+   const zoom=lens*Math.min(3.21,6.68*H/W);gl.uniform2f(prog.lens,zoom,zoom*W/H);
    gl.uniform1i(prog.sheet,0);model();
    gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);draw(shadow);gl.depthMask(true);gl.disable(gl.BLEND);
    draw(getCar({team,tire:0,player:true}));
