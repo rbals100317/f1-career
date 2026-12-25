@@ -15,17 +15,29 @@ globalThis.Paddock=(()=>{
  }
  function sessions(v,b){
   const g=v.g,w=g.week,t=C.circuit(g),mate=C.teamMate(g),q=w.qual?.findIndex(c=>c.id==='me')+1,p=w.practice;
-  const phase=w.qual?2:p?1:0,done=g.results.length,challenge=C.challenges[w.challenge];
+  const done=g.results.length,challenge=C.challenges[w.challenge],cp=g.checkpoint;
+  const rows=[
+   ['practice','연습 주행','FP',p?fmt(p.lap)+' · +'+p.rp+' RP':C.lock(g)?'건너뜀':'1랩 · 개발 포인트',!!p||C.lock(g),false],
+   ['qual','예선','Q',q?'결승 그리드 P'+q:'Q'+C.stage(g,'qual')+' · 상위 15명 → 10명',!!q,false]
+  ];
+  if(w.sprintLaps){
+   const sq=w.shootout?.findIndex(d=>d.id==='me')+1;
+   rows.push(['shootout','스프린트 슛아웃','SQ',sq?'스프린트 P'+sq:'SQ'+C.stage(g,'shootout')+' · 별도 예선',!!sq,!q],
+    ['sprint','스프린트','SPR',w.sprint?'P'+w.sprint.rank+' · +'+w.sprint.pts+' PT':w.sprintLaps+'랩 · 1~8위 득점',!!w.sprint,!sq]);
+  }
+  rows.push(['race','결승','GP',q?'P'+q+' 출발 · '+g.laps+'랩':'예선 이후 진행',false,!q||C.activeSprint(g)]);
+  const next=rows.findIndex(r=>!r[4]&&!r[5]);
   return `<div class="dashboard">
-  <section class="nextgp pane"><div class="gpIntro"><div><div class="kicker"><i></i> ROUND ${pad(g.round+1)} <em>/ ${pad(g.calendar.length)}</em></div>
+  <section class="nextgp pane"><div class="gpIntro"><div><div class="kicker"><i></i> 2023 &nbsp; / &nbsp; ROUND ${pad(g.round+1)} <em>/ ${pad(g.calendar.length)}</em></div>
   <h1>${t.country} <span>그랑프리</span></h1><p>${t.city} &nbsp; · &nbsp; ${t.en}</p></div><div class="gpMap">${map(t.i)}</div>
-  <div class="stripStats">${stat('주말 예보',`${icon(w.sky==='dry'?'sun':'rain',16)} ${C.weather[w.sky]}`)}${stat('코스 길이',(t.length/1000).toFixed(2)+' km')}${stat('레이스',g.laps+' LAPS')}</div></div>
-  <div class="sessionlist">${section('레이스 주말',`<small>${numbers[g.ai]} AI</small>`)}
-  ${[['practice','연습 주행','FP',p?fmt(p.lap)+' &nbsp; +'+p.rp+' RP':w.qual?'건너뜀':'1랩 · 개발 포인트 획득'],['qual','예선','Q',q?'그리드 P'+q:'플라잉 랩 · 출발 순위 결정'],['race','결승','GP',w.qual?`P${q} 출발 · ${g.laps}랩`:'예선 이후 진행']].map(([m,title,sym,sub],i)=>{
-   const completed=i===0?(p||w.qual):i===1?w.qual:false,lock=i===2&&!w.qual;
-   return `<div class="session ${phase===i?'next':''} ${completed?'complete':''}"><div class="sessionid">${completed?icon('check',18):sym}</div>
-   <div class="sessiontitle"><b>${title}</b><small>${sub}</small></div>
-   ${completed?(i===1?button('qualResult','결과 보기',null,'sm subtle'):''):lock?'<small class="locked">대기 중</small>':`<div class="sessionbtn">${button('sim:'+m,'시뮬레이션',null,'sm subtle')}${button('brief:'+m,i===2?'전략 설정':'직접 주행','arrow','sm '+(phase===i?'primary':'secondary'))}</div>`}</div>`;
+  <div class="stripStats">${stat('주말 예보',`${icon(w.sky==='dry'?'sun':'rain',16)} ${C.weather[w.sky]}`)}${stat('1랩 거리',(t.length/1000).toFixed(3)+' km')}${stat(g.percent===100?'정규 거리':'결승 거리',g.laps+'랩 · '+C.totalDistance(t,g.laps)+' km')}</div></div>
+  <div class="sessionlist">${section(w.sprintLaps?'스프린트 주말':'레이스 주말',`<small>${numbers[g.ai]} AI</small>`)}
+  ${rows.map(([m,title,sym,sub,completed,locked],i)=>{
+   const resume=cp?.mode===m;
+   const result=m==='qual'?'qualResult':m==='shootout'?'sqResult':m==='sprint'?'sprintResult':'';
+   return `<div class="session ${next===i?'next':''} ${completed?'complete':''}"><div class="sessionid">${completed?icon('check',18):sym}</div>
+   <div class="sessiontitle"><b>${title}</b><small>${resume?'저장됨 · '+cp.lap+'랩 · '+fmt(cp.time):sub}</small></div>
+   ${completed?(result?button(result,'결과 보기',null,'sm subtle'):''):locked?'<small class="locked">대기 중</small>':`<div class="sessionbtn">${button('sim:'+m,'시뮬레이션',null,'sm subtle')}${button(resume?'resumeRun:'+m:'brief:'+m,resume?'이어 달리기':Racing.field(m)?'전략 설정':'직접 주행','arrow','sm '+(next===i?'primary':'secondary'))}</div>`}</div>`;
   }).join('')}</div></section>
   <aside class="sideStack"><div class="driverbox photo"><div class="driverTag"><small>${teams[g.team].en} &nbsp; / &nbsp; #${pad(g.number)}</small><h2>${esc(g.name)}</h2></div>
   <div class="stripStats">${stat('드라이버',done?'P'+b.rank:'—')}${stat('시즌 포인트',b.me.score)}${stat('OVR',C.ovr(g))}</div></div>
@@ -38,19 +50,20 @@ globalThis.Paddock=(()=>{
  }
  function rnd(g){
   return `<div class="split splitR"><section class="pane">${section('차량 개발',badge(g.rp+' RP','bright'))}
-   ${upgrade.map(([l,sub],i)=>`<div class="uprow"><div><h3>${l}</h3><small>${sub}</small><div class="levels">${[0,1,2,3,4].map(k=>`<i class="${g.parts[i]>k?'on':''}"></i>`).join('')}<b>Lv. ${g.parts[i]}</b></div></div>${button('install:'+i,g.parts[i]>=5?'최고 단계':C.cost(g,i)+' RP','plus','sm secondary',g.champ||g.parts[i]>=5||g.rp<C.cost(g,i)||g.week.qual)}</div>`).join('')}
-   <p class="dim">${g.week.qual?'예선이 끝나서 이번 주말의 개발이 마감됐어.':'예선 전까지 개발할 수 있어. 팀 신뢰도가 높을수록 비용이 낮아져.'}</p>
+   ${upgrade.map(([l,sub],i)=>`<div class="uprow"><div><h3>${l}</h3><small>${sub}</small><div class="levels">${[0,1,2,3,4].map(k=>`<i class="${g.parts[i]>k?'on':''}"></i>`).join('')}<b>Lv. ${g.parts[i]}</b></div></div>${button('install:'+i,g.parts[i]>=5?'최고 단계':C.cost(g,i)+' RP','plus','sm secondary',g.champ||g.parts[i]>=5||g.rp<C.cost(g,i)||C.lock(g))}</div>`).join('')}
+   <p class="dim">${C.lock(g)?'예선이 시작돼 이번 주말의 개발이 마감됐어.':'예선 전까지 개발할 수 있어. 팀 신뢰도가 높을수록 비용이 낮아져.'}</p>
    </section><div class="pane teamview"><div class="showroom"><div class="showname"><span class="en">SEASON ${pad(g.year)} &nbsp; / &nbsp; ${esc(g.code)}</span><h2>${teams[g.team].en}</h2></div><canvas id="showcar" aria-label="차량 미리보기"></canvas></div>
    <div class="stripStats">${stat('기본 성능',g.teamPower[g.team])}${stat('팀 신뢰',g.trust+'%')}${stat('누적 개발',g.parts.reduce((a,b)=>a+b,0)+' / 20')}</div>
-   ${field('윙 세팅',seg('week:setup',[[-1,'최고 속도'],[0,'균형'],[1,'다운포스']],g.week.setup))}
+   ${wing(g,false)}
+   <div class="stripStats techStats">${stat('최저 중량',Grid.spec.dryMass+' kg')}${stat('플로어 가장자리','+'+Grid.spec.floorRaise+' mm')}${stat('디퓨저 목','+'+Grid.spec.throatRaise+' mm')}</div>
    <p class="dim">${['직선 속도가 올라가지만 코너에서 더 일찍 감속해야 해.','직선과 코너에서 고르게 성능을 내는 기본 세팅이야.','최고 속도가 줄어드는 대신 코너를 빠르게 돌아.'][g.week.setup+1]}</p>
    </div></div>`;
  }
  function driver(g){
   const m=C.teamMate(g);
   return `<div class="split"><section class="pane">${section('드라이버 훈련',badge('OVR '+C.ovr(g),'bright'))}
-  ${C.skills.map((l,i)=>`<div class="training"><div>${subhead(l,Math.floor(g.stats[i]))}${meter(g.stats[i],'var(--team)')}</div>${button('train:'+i,'훈련','plus','sm secondary',g.training||g.week.qual||g.champ||g.stats[i]>=99)}</div>`).join('')}
-  <p class="dim">${g.training?'이번 주말 훈련을 마쳤어.':g.week.qual?'다음 주말에 훈련할 수 있어.':'라운드마다 예선 전 한 번, 원하는 능력치를 1.2 올릴 수 있어.'}</p>
+  ${C.skills.map((l,i)=>`<div class="training"><div>${subhead(l,Math.floor(g.stats[i]))}${meter(g.stats[i],'var(--team)')}</div>${button('train:'+i,'훈련','plus','sm secondary',g.training||C.lock(g)||g.champ||g.stats[i]>=99)}</div>`).join('')}
+  <p class="dim">${g.training?'이번 주말 훈련을 마쳤어.':C.lock(g)?'다음 주말에 훈련할 수 있어.':'라운드마다 예선 전 한 번, 원하는 능력치를 1.2 올릴 수 있어.'}</p>
   ${section('팀메이트 대결',badge(m.name))}${subhead('결승 상대 전적',`${g.garageWins} 승 &nbsp; ${g.results.length-g.garageWins} 패`)}${meter(g.results.length?g.garageWins/g.results.length*100:50,'var(--team)')}
   ${subhead('팀 신뢰도',g.trust+' / 100')}${meter(g.trust)}
   ${subhead('드라이버 평판',g.rep+' / 100')}${meter(g.rep)}</section>
@@ -64,7 +77,7 @@ globalThis.Paddock=(()=>{
  function calendar(g){
   return `<div class="calendar">${g.calendar.map((n,i)=>{
    const c=circuits[n],done=g.results[i],now=g.round===i;
-   return `<button class="pane cal ${now?'today':''}" data-act="${done?'archive:'+i:now?'page:hub':'preview:'+n}"><div class="line"><small class="en">R${pad(i+1)}</small>${done?badge(done.out?'DNF':`P${done.rank} · ${done.pts} PT`,'good'):now?badge('진행 중','bright'):badge(c.code)}</div>${map(n)}<div class="line"><b>${c.city}</b><small>${(c.length/1000).toFixed(2)} km</small></div></button>`;
+   return `<button class="pane cal ${now?'today':''}" data-act="${done?'archive:'+i:now?'page:hub':'preview:'+n}"><div class="line"><small class="en">R${pad(i+1)}</small>${done?badge(done.out?'DNF':`P${done.rank} · ${done.pts} PT`,'good'):now?badge('진행 중','bright'):badge(c.code)}</div>${map(n)}<div class="line"><b>${c.city}</b><small>${(c.length/1000).toFixed(3)} km</small></div><div class="calmeta">${C.lapsFor(g,c)} LAPS &nbsp; / &nbsp; ${C.totalDistance(c,C.lapsFor(g,c))} km ${c.sprint&&!g.legacy?'<b>SPRINT</b>':''}</div></button>`;
   }).join('')}</div>`;
  }
  function hub(v){
@@ -74,36 +87,56 @@ globalThis.Paddock=(()=>{
   ${v.page==='rnd'?rnd(g):v.page==='calendar'?calendar(g):v.page==='standings'?standings(v):v.page==='driver'?driver(g):g.champ?standings(v):sessions(v,b)}
   </div></div>`;
  }
+ function wing(g,quick){
+  const setting=g.week.setup;
+  return field('윙 세팅',C.lock(g)&&!quick?'<div class="lockedWing">'+['저항 최소','균형','다운포스'][setting+1]+' · 파르크 페르메 적용</div>':seg('week:setup',[[-1,'저항 최소'],[0,'균형'],[1,'다운포스']],setting),'2023 그라운드 이펙트');
+ }
  function briefing(v){
-  const g=v.g,w=g.week,t=C.circuit(g),r=v.mode==='race',q=v.mode==='qual',sky=r?w.sky:C.options(g,v.mode).sky;
+  const g=v.g,w=g.week,t=C.circuit(g),m=v.mode,r=Racing.field(m),sprint=m==='sprint',q=m==='qual'||m==='shootout',opt=C.options(g,m),laps=opt.laps;
+  const tag=q?(m==='qual'?'Q':'SQ')+C.stage(g,m):sprint?'SPRINT':r?'RACE':'FREE PRACTICE';
+  const rank=opt.grid.findIndex(d=>d.id==='me')+1;
+  const pitLimit=Racing.stintLimit(t,m,laps);
+  const mandatory=m==='race'&&laps>=5;
+  const rule=mandatory?'건조 결승은 서로 다른 슬릭 2종을 사용해야 해. 인터미디엇이나 웨트를 사용하면 면제돼. 미준수 시 실격이야.':sprint?'스프린트는 타이어 교체 의무가 없어. 8위까지 점수를 받아.':'이 거리에서는 피트스톱이 선택 사항이야.';
+  const pitPlan=`<select id="boxLap" aria-label="첫 피트스톱 랩"><option value="0" ${!w.autoPit?'selected':''}>직접 요청 · P</option>${Array.from({length:Math.min(laps-1,pitLimit)},(_,i)=>`<option value="${i+1}" ${w.autoPit&&w.boxLap===i+1?'selected':''}>${i+1}랩 종료 · ${tires[w.nextTire][1]}</option>`).join('')}</select>`;
   return `<div class="shell">${top(v,'레이스 주말')}<div class="wrap">
-  ${entry(v.quick?'quick':'page:hub',`${t.code} &nbsp; / &nbsp; ${r?'RACE STRATEGY':q?'QUALIFYING':'FREE PRACTICE'}`,r?'결승 전략':q?'예선 브리핑':'연습 주행')}
+  ${entry(v.quick?'quick':'page:hub',`2023 &nbsp; / &nbsp; ${t.code} &nbsp; / &nbsp; ${tag}`,sprint?'스프린트 전략':r?'결승 전략':q?tag+' 브리핑':'연습 주행')}
   <div class="split"><div class="pane">${section('차량 세팅',teamLabel(g.team))}
-  ${field('윙 밸런스',seg('week:setup',[[-1,'최고 속도'],[0,'균형'],[1,'다운포스']],w.setup))}
-  ${r?field('출발 타이어',tirePick('week:tire',w.tire),C.weather[sky])+`<p class="dim">소프트는 단거리, 하드는 장거리에 유리해. 비가 오면 인터미디엇으로 교체해.</p>`+
-  (g.laps>1?field('교체 타이어',tirePick('week:nextTire',w.nextTire))+field('피트 예약',seg('box',[[0,'수동'],...Array.from({length:g.laps-1},(_,i)=>[i+1,`${i+1}랩`])],w.autoPit?w.boxLap:0),g.laps>=5?'무정차 시 15초 가산':'선택 사항'):''):`<div class="stripStats">${stat('랩 수','1 LAP')}${stat('출발 타이어',tyre(sky==='wet'?3:0)+' '+(sky==='wet'?'인터미디엇':'소프트'))}${stat('예보',C.weather[sky])}</div><p class="dim">${q?'플라잉 랩 한 번으로 출발 순위를 정해. 기록에 트랙 이탈 페널티가 더해져.':'팀메이트 기준 기록에 도전해. 완료하면 55 RP, 목표 달성 시 총 95 RP를 받아.'}</p>`}
+  ${wing(g,v.quick)}
+  ${r?field('출발 타이어',tirePick('week:tire',w.tire),C.weather[opt.sky])+
+   (laps>1?field('교체 타이어',tirePick('week:nextTire',w.nextTire))+(sprint?'<p class="dim">주행 중 P로 피트 요청 · T로 타이어 변경</p>':field('첫 피트스톱',pitPlan,w.autoPit?'이후 마모·날씨 자동 대응':'직접 관리')):'')+
+   `<p class="dim">${rule}</p>
+    ${Number.isFinite(pitLimit)?'<p class="raceAlert">카타르 특별 규정 · 세트당 최대 18랩. 자동 전략은 후속 정차도 예약해.</p>':''}
+    ${w.tire===w.nextTire&&w.tire<3&&mandatory&&w.autoPit?'<p class="raceAlert">같은 슬릭을 장착하면 추가 정차가 필요해.</p>':''}`:
+   `<div class="stripStats">${stat('기록 도전','1 LAP')}${stat('지정 타이어',tyre(opt.tire)+' '+tires[opt.tire][1])}${stat('예보',C.weather[opt.sky])}</div>
+   <p class="dim">${q?'각 세션에서 한 번의 플라잉 랩을 달려. 1차는 15명, 2차는 10명이 통과해. 이탈하면 랩 기록이 무효가 돼.':'팀메이트 기준 기록에 도전해. 완료하면 55 RP, 목표 달성 시 총 95 RP를 받아.'}</p>
+   <p class="dim">${q&&m==='qual'?'Q1을 마치면 이번 주말 윙과 차량 개발 설정이 고정돼.':m==='shootout'?'슛아웃은 스프린트 순위만 결정해. 결승 출발 위치는 그대로야.':'마른 노면에서는 지정된 구간에서 DRS가 자동으로 열려.'}</p>`}
   ${field('주행 보조',seg('assist',['수동','약하게','강하게'],v.pref.assist))}
-  <div class="buttonrow">${button('launch','직접 주행','wheel','primary')}${button('simulate','시뮬레이션','skip','secondary')}</div>
-  </div><div class="pane trackcard">${section(`${t.country} · ${t.city}`,badge(r?`P${w.qual.findIndex(d=>d.id==='me')+1} 출발`:'플라잉 랩','bright'))}${map(t.i)}
+  <div class="buttonrow">${button('launch','직접 주행','wheel','primary')}${button('simulate',q?'남은 예선 시뮬레이션':'시뮬레이션','skip','secondary')}</div>
+  </div><div class="pane trackcard">${section(`${t.country} · ${t.city}`,badge(r?`P${rank} 출발`:'플라잉 랩','bright'))}
+  <div class="stripStats">${stat('세션',laps+' LAPS')}${stat('거리',(r?C.totalDistance(t,laps):(t.length/1000).toFixed(3))+' km')}${stat('피트 제한',t.pitLimit+' km/h')}</div>
+   ${map(t.i)}<div class="mapKey">${t.turns}개 코너 &nbsp; ○ 섹터 &nbsp; <b>━ DRS ${t.drs.length}곳</b> ${r?' · '+(sprint?2:3)+'랩부터':''}</div>
   <p class="tip">${icon('info',18)}${t.tip}</p><div class="keygrid">${keys(true)}</div></div></div></div></div>`;
  }
  function keys(short=false){
   return [['W / ↑','가속'],['S / ↓','브레이크'],['A D / ← →','좌우 조향'],['Shift','ERS 추월'],['P','피트 요청 · 취소'],['T','다음 타이어'],['C','시점 전환'],['Esc','일시 정지'],['R','후방 보기'],['F','자동 주행 전환'],['V','주행선 표시'],['M','음향 켜기 · 끄기']].slice(0,short?8:12).map(([k,l])=>`<div><kbd>${k}</kbd><span>${l}</span></div>`).join('');
  }
  function results(v){
-  const g=v.g,rep=v.archive??g.report,t=circuits[rep?.track??C.circuit(g).i],q=v.page==='qualResult',rows=q?g.week.qual:rep.grid,me=rows.find(c=>c.id==='me'),pos=rows.indexOf(me)+1;
-  const title=q?'예선 결과':me.out?'리타이어':pos===1?'그랑프리 우승':pos<=3?'포디움 피니시':'결승 결과';
-  let best=q?rows[0].time:Math.min(...rows.map(c=>c.best||Infinity));
+  const g=v.g,sq=v.page==='sqResult',rep=v.archive??(v.page==='sprintResult'?g.week.sprint:g.report),t=circuits[rep?.track??C.circuit(g).i],q=sq||v.page==='qualResult',rows=q?(sq?g.week.shootout:g.week.qual):rep.grid,me=rows.find(c=>c.id==='me'),pos=rows.indexOf(me)+1;
+  const title=q?(sq?'슛아웃 결과':'예선 결과'):me.dsq?'실격':me.out?'리타이어':rep.isSprint?'스프린트 결과':pos===1?'그랑프리 우승':pos<=3?'포디움 피니시':'결승 결과';
+  const best=q?rows[0].time:Math.min(...rows.map(c=>c.dsq?Infinity:c.best||Infinity));
+  const stamp=c=>c.time>=999?'무효':fmt(c.time);
+  const result=c=>c.dsq?'DSQ':c.out?'DNF':q?(c.stage?(sq?'SQ':'Q')+c.stage+' · ':'')+stamp(c):c===rows[0]?fmt(c.time):c.completed<rows[0].completed?'+'+(rows[0].completed-c.completed)+' LAP':'+'+Math.max(0,c.time-rows[0].time).toFixed(3);
   return `<div class="shell">${top(v,`${t.country} 그랑프리`)}<div class="wrap finish">
-  <div class="resultTop"><div class="flagStrip"></div><div class="finishPos">${me.out?'DNF':'P'+pos}</div><div><small class="en">${t.en} &nbsp; / &nbsp; ${q?'QUALIFYING':'RACE'}</small><h1>${title}</h1></div><div class="spacer"></div>${button(v.archive?'page:calendar':q?'page:hub':v.quick?'quick':'advance',v.archive?'일정으로':q?'패독으로':v.quick?'그랑프리로':'계속하기','arrow','primary')}</div>
+  <div class="resultTop"><div class="flagStrip"></div><div class="finishPos">${me.dsq?'DSQ':me.out?'DNF':'P'+pos}</div><div><small class="en">${t.en} &nbsp; / &nbsp; ${sq?'SPRINT SHOOTOUT':q?'QUALIFYING':rep.isSprint?'SPRINT':'RACE'}</small><h1>${title}</h1></div><div class="spacer"></div>${button(v.archive?'page:calendar':q||rep.isSprint?'page:hub':v.quick?'quick':'advance',v.archive?'일정으로':q||rep.isSprint?'패독으로':v.quick?'그랑프리로':'계속하기','arrow','primary')}</div>
   <div class="split finishSplit"><div class="pane sheet"><div class="listrow head"><span>순위</span><i></i><span>드라이버</span><span class="squad">팀</span>${q?'':'<span class="col">점수</span>'}<span class="end">${q?'랩 타임':'격차'}</span></div>
-  ${rows.map((c,i)=>gridRow(c,i,c.out?'DNF':q||i===0?fmt(c.time):'+'+Math.max(0,c.time-rows[0].time).toFixed(3),q?'':`<span class="col">${c.pts}</span>`)).join('')}</div>
+  ${rows.map((c,i)=>gridRow(c,i,result(c),q?'':`<span class="col">${c.pts}${c.bonus?' <b class="fl">FL</b>':''}</span>`)).join('')}</div>
   <div class="sideStack"><div class="pane">${section('세션 요약',icon(q?'clock':'flag'))}
-  ${q?`${subhead('나의 기록',fmt(me.time))}${subhead('폴 포지션',fmt(best))}${subhead('선두와 격차','+'+(me.time-best).toFixed(3))}`:
-  `${subhead('출발 위치','P'+me.start)}${subhead('포인트','+'+me.pts)}${subhead('베스트 랩',fmt(me.best))}${subhead('전체 최고 기록',fmt(best))}${subhead('피트 스톱',me.stops+'회')}${subhead('시간 페널티',me.pen+'초')}`}
-  </div>${!q&&!v.quick?`<div class="pane">${section('팀 평가',badge('+'+rep.rp+' RP','good'))}
+  ${q?`${(sq?g.week.sqRuns:g.week.qRuns).map((run,i)=>subhead((sq?'SQ':'Q')+(i+1),stamp(run.find(c=>c.id==='me')||{}))).join('')}${subhead('폴 포지션',fmt(best))}`:
+  `${subhead('출발 위치','P'+me.start)}${subhead('완료한 랩',(me.completed??rep.splits.length)+'랩')}${me.dsq?subhead('실격 사유',me.dsq===2?'18랩 제한 초과':'슬릭 2종 미사용'):''}${me.bonus?subhead('패스티스트 랩','+1 PT 포함'):''}${rep.sprint?subhead('스프린트','P'+rep.sprint.rank+' · +'+rep.sprint.pts+' PT'):''}${subhead('포인트','+'+me.pts)}${subhead('베스트 랩',fmt(me.best))}${subhead('전체 최고 기록',fmt(best))}${subhead('피트 스톱',me.stops+'회')}${subhead('시간 페널티',me.pen+'초')}`}
+  </div>${!q&&!rep.isSprint&&!v.quick?`<div class="pane">${section('팀 평가',badge('+'+rep.rp+' RP','good'))}
   ${subhead('팀메이트',`P${rep.mate} · ${rep.beat?'승리':'패배'}`)}${subhead('팀 목표',rep.hit?'달성':'미달성')}${subhead('보너스 목표',rep.extra?'달성':'미달성')}${subhead('팀 신뢰',sign(rep.trust))}${subhead('평판',sign(rep.rep))}</div>`:''}
-  ${!q&&rep.splits.length?`<div class="pane">${section('랩 기록')}${rep.splits.map((lap,i)=>subhead('LAP '+pad(i+1),fmt(lap))).join('')}</div>`:''}</div></div></div></div>`;
+  ${!q&&rep.splits.length?`<div class="pane">${section('랩 기록')}<div class="lapLog">${rep.splits.map((lap,i)=>subhead('LAP '+pad(i+1),fmt(lap))).join('')}</div></div>`:''}</div></div></div></div>`;
  }
  function story(v){
   const g=v.g,a=C.conversations[g.story];

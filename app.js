@@ -8,12 +8,18 @@
  let toastTimer,garage,redraw=null;
  function notify(t){$('toast').textContent=t;$('toast').classList.add('open');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('open'),2600)}
  function store(k,d){try{localStorage.setItem(base+k,JSON.stringify(d));return true}catch{notify('브라우저 저장 공간을 확인해 줘. 현재 탭에서만 플레이할 수 있어.');return false}}
- const draft=()=>({name:'Rookie',code:'YOU',number:27,team:4,mate:0,trait:1,paint:0,ai:2,laps:3,rounds:12,track:11,sky:'dry'});
- const v={page:'menu',pref:{sound:true,assist:2,cam:0,quality:1,guide:true,...read('settings',{})},g:null,slot:read('slot',0),slots:[0,1,2].map(i=>read('save'+i,null)),
-  records:read('records',{}),quick:false,teamBoard:0,archive:null,draft:draft(),modal:null,mode:null};
+ const draft=()=>({name:'Rookie',code:'YOU',number:27,team:4,mate:0,trait:1,paint:0,ai:2,laps:1,percent:100,rounds:22,track:21,sky:'dry'});
+ const v={page:'menu',pref:{sound:true,assist:2,cam:0,quality:1,guide:true,...read('settings',{})},g:null,slot:read('slot',0),slots:[0,1,2].map(i=>C.migrate(read('save'+i,null))),
+  records:read('records-2023',{}),quick:false,teamBoard:0,archive:null,draft:draft(),modal:null,mode:null};
  if(!v.pref.sound)AudioFX.enable(false);
  const savePrefs=()=>store('settings',v.pref);
- function save(){if(!v.quick&&v.g){v.slots[v.slot]=v.g;store('save'+v.slot,v.g)}}
+ function save(){if(!v.quick&&v.g){v.slots[v.slot]=v.g;return store('save'+v.slot,v.g)}}
+ function saveRun(cp){
+  if(v.mode==='time'||!Racing.field(v.mode))return false;
+  v.g.checkpoint=cp;
+  if(v.quick)return store('gp23',cp?{g:v.g,draft:v.draft}:null);
+  return save();
+ }
  function clearGarage(){
   if(garage){garage.destroy();garage=null}
   if(redraw){window.removeEventListener('resize',redraw);redraw=null}
@@ -37,8 +43,9 @@
   hide();clearGarage();v.page=page;
   if(page!=='archive')v.archive=null;
   const render={menu:U.menu,profile:U.profile,choose:U.teamSelect,transfer:U.teamSelect,quick:U.quick,time:U.quick,
-   brief:P.briefing,qualResult:P.results,report:P.results,archive:P.results,story:P.story,final:P.final};
+   brief:P.briefing,qualResult:P.results,sqResult:P.results,sprintResult:P.results,report:P.results,archive:P.results,story:P.story,final:P.final};
   host.innerHTML=(render[page]??P.hub)(v);showroom();
+  const active=host.querySelector('.tracklist .on');if(active)active.parentElement.scrollTop=active.offsetTop-75;
   document.body.classList.remove('playing');window.scrollTo(0,keep?scroll:0);
  }
  function change(){screen(v.page,true)}
@@ -57,20 +64,24 @@
    ${field('그래픽',seg('pref:quality',['성능 우선','균형','고화질'],v.pref.quality))}
    ${field('레이싱 라인',seg('pref:guide',['끔','켬'],+v.pref.guide))}
    ${field('엔진음 · 효과음',seg('pref:sound',['끔','켬'],+v.pref.sound))}${field('프레임 표시',seg('pref:fps',['끔','켬'],+!!v.pref.fps))}
-   ${v.g&&!v.quick&&!v.g.champ?field('커리어 AI 난이도',seg('difficulty',U.numbers,v.g.ai)):''}
+   ${v.g&&!v.quick&&!v.g.champ&&!v.g.checkpoint?field('커리어 AI 난이도',seg('difficulty',U.numbers,v.g.ai)):''}
+   ${v.g&&!v.quick&&C.distanceUnlocked(v.g)?field('현재 라운드부터 경기 거리',seg('distance',[[25,'25%'],[50,'50%'],[100,'100%']],v.g.percent),v.g.laps+'랩 · '+C.totalDistance(C.circuit(v.g),v.g.laps)+' km')+'<p class="dim">거리를 바꾸면 첫 정차 시점이 자동 조정돼. 완료한 경기는 그대로 남아.</p>':''}
    ${button('hide','완료','check','primary wide')}`,'환경 설정');
  }
  function help(){
-  modal('help',`<div class="keygrid">${P.keys()}</div><p class="dim">초록색 주행선을 따라 가속하고, 빨간 선에서 감속해. 2랩부터 앞차와 약 1초 이내로 직선에 진입하면 DRS가 자동으로 열려.</p><p class="dim">제동하면 ERS 배터리가 충전돼. 트랙을 세 번 벗어나면 3초가 가산돼. 큰 충돌로 VSC가 발동하면 잠시 자동 감속해.</p>
-    <p class="dim">피트인하려면 마지막 랩 전에 P를 누르고 T로 교체 타이어를 정해. 5랩 이상에서는 정차하지 않으면 15초가 가산돼. B로 세션당 최대 3회 되감기가 가능해.</p>
-    <p class="dim">모바일은 가로 화면을 권장해. 코스와 경기 규정, 팀과 선수의 능력치는 이 게임에 맞게 각색했어.</p>
-    ${button('hide','확인','check','primary wide')}`,'주행 가이드');
+  modal('help',`<div class="keygrid">${P.keys()}</div>
+   <p class="dim">2023 결승은 3랩, 스프린트는 2랩부터 DRS가 허용돼. 감지선을 앞차보다 1초 미만 늦게 통과하면 민트색 구간에서 자동으로 열려. 브레이크를 밟거나 노면이 젖으면 닫혀.</p>
+   <p class="dim">제동으로 ERS를 회수하고 Shift로 사용해. 트랙 이탈 3회에 흑백기, 4회에 5초, 5회에 10초가 추가돼. 큰 접촉은 VSC를 부를 수 있어.</p>
+   <p class="dim">P로 피트를 요청하고 T로 타이어를 골라. 마른 결승은 서로 다른 슬릭 2종이 필수야. 인터미디엇 또는 웨트 사용 시 면제돼. 카타르 100% 결승에서는 세트당 최대 18랩이야.</p>
+   <p class="dim">B로 최대 3회 되감기 가능해. 결승과 스프린트는 매 랩과 일시 정지 때 자동 저장돼. F로 자동 주행할 수 있어. 타임 트라이얼은 자동 주행과 트랙 이탈 시 기록되지 않아.</p>
+   <p class="dim">FIA 이벤트 지도와 F1의 예정 거리 기준. 평면 경로는 Tomislav Bacinger의 GeoJSON을 가공했고 고저차, 노면, 공력은 게임용 근사치야.</p>
+   ${button('hide','확인','check','primary wide')}`,'2023 주행 가이드');
  }
  function newGame(slot){
   v.draft=draft();v.quick=false;v.slot=slot;store('slot',slot);screen('profile');
  }
  function quick(mode){
-  v.quick=true;v.draft={...draft(),team:2,track:11,ai:2};screen(mode);
+  v.quick=true;v.draft={...draft(),team:2,track:21,ai:2};screen(mode);
  }
  function readFields(){
   if(!$('name'))return;
@@ -78,7 +89,7 @@
  }
  function options(){
   let opt=C.options(v.g,v.mode,v.pref);
-  if(v.mode==='time'){opt.personalBest=v.records[v.draft.track];opt.ghost=read('ghost-'+v.draft.track,null)}
+  if(v.mode==='time'){opt.personalBest=v.records[v.draft.track];opt.ghost=read('ghost23-'+v.draft.track,null)}
   return opt;
  }
  function done(s){
@@ -86,39 +97,46 @@
   document.body.classList.remove('playing');
   if(m==='time'){
    let key=v.draft.track,best=v.records[key],ok=!s.usedAuto&&!c.out&&!c.warnings&&(!best||lap<best);
-   if(ok){v.records[key]=lap;store('records',v.records);store('ghost-'+key,{team:c.team,trace:s.trace,lap})}
+   if(ok){v.records[key]=lap;store('records-2023',v.records);store('ghost23-'+key,{team:c.team,trace:s.trace,lap})}
    screen('time');
    modal('lap',`<div class="stripStats">${stat('이번 랩',c.out?'DNF':Racing.fmt(lap))}${stat('개인 최고',Racing.fmt(v.records[key]))}</div>
     ${c.sectorTimes.map((n,k)=>`<div class="line"><span>SECTOR ${k+1}</span><b>${Racing.fmt(n)}</b></div>`).join('')}
     <p class="dim">${s.usedAuto?'자동 주행을 사용해서 기록을 저장하지 않았어.':c.warnings?'트랙을 벗어난 랩은 기록에서 제외돼.':'개인 최고 기록과 고스트는 이 브라우저에 저장돼.'}</p>
     <div class="buttonrow">${button('launch','다시 도전','arrow','primary')}${button('hide','서킷 선택',null,'secondary')}</div>`,ok?'개인 최고 기록':'타임 트라이얼');return;
   }
-  if(m==='race'){
-   C.raceResult(g,s);save();screen('report');
+  if(Racing.field(m)){
+   C.raceResult(g,s);if(v.quick)store('gp23',null);save();screen(m==='sprint'?'sprintResult':'report');
   }else{
-   C.timeTrial(g,m,lap);save();
-   if(m==='qual')screen('qualResult');
+   const passed=C.timeTrial(g,m,c.badLap||c.out?999:lap);save();
+   if(passed){
+    screen('hub');
+    const type=m==='qual'?'Q':'SQ';
+    modal('step',`<div class="stripStats">${stat('순위','P'+passed.rank)}${stat('랩 타임',Racing.fmt(passed.time))}</div>
+     <div class="buttonrow">${button('brief:'+m,type+(passed.stage+1)+' 준비','arrow','primary')}${button('hide','패독으로',null,'secondary')}</div>`,type+passed.stage+' 통과');
+   }else if(m!=='practice')screen(m==='qual'?'qualResult':'sqResult');
    else{screen('hub');let p=g.week.practice;
-    modal('practice',`<div class="stripStats">${stat('내 랩 타임',Racing.fmt(p.lap))}${stat('목표 기록',Racing.fmt(p.target))}</div>
-    <p class="dim">주행 데이터를 분석해서 ${p.rp} RP를 얻었어. 이번 주말 예선과 결승에 보너스가 적용돼.</p>${button('hide','패독으로','arrow','primary wide')}`,'연습 주행 완료')}
+    modal('practice',`<div class="stripStats">${stat('내 랩 타임',p.lap>=999?'무효':Racing.fmt(p.lap))}${stat('목표 기록',Racing.fmt(p.target))}</div>
+    <p class="dim">연습 데이터로 ${p.rp} RP를 얻었어.</p>${button('hide','패독으로','arrow','primary wide')}`,'연습 주행 완료')}
   }
  }
  function launch(){
   hide();clearGarage();v.page='race';document.body.classList.add('playing');window.scrollTo(0,0);
-  try{Pilot.mount(host,options(),v.pref,done,()=>screen(v.mode==='time'?'time':'brief'),savePrefs)}
+  try{Pilot.mount(host,options(),v.pref,done,(saved)=>screen(v.mode==='time'?'time':saved?(v.quick?'menu':'hub'):'brief'),savePrefs,v.g.checkpoint,saveRun)}
   catch(e){console.error(e);AudioFX.stop();screen(v.mode==='time'?'time':'brief');notify('주행 화면을 열 수 없어. 설정에서 그래픽을 낮춰 봐.')}
  }
  function simulate(){
   if(v.busy)return;
   const g=v.g,m=v.mode;
-  if(m==='race'){
-   v.busy=true;modal('busy',`<div class="loading">${U.map(C.circuit(g).i)}<p>${C.circuit(g).city} · ${g.laps} LAPS</p></div>`,'레이스 진행 중');
-   requestAnimationFrame(()=>setTimeout(()=>{
-    try{let s=Racing.create(options());Racing.simulate(s);done(s)}finally{v.busy=false}
-   },30));
+  if(Racing.field(m)){
+   const race=Racing.create(options());
+   if(g.checkpoint&&!Racing.restore(race,g.checkpoint)){notify('저장된 경기와 현재 설정이 일치하지 않아.');return}
+   v.busy=true;
+   modal('busy',`<div class="loading">${U.map(C.circuit(g).i)}<p id="progressGP">${C.circuit(g).city} · ${race.laps} LAPS</p></div>`,'레이스 진행 중');
+   Racing.forward(race,s=>{$('progressGP').textContent=s.t.city+' · LAP '+s.sorted[0].lap+' / '+s.laps+' · '+Racing.fmt(s.time)},
+    s=>{v.busy=false;done(s)},e=>{v.busy=false;hide();console.error(e);notify('결과를 계산하지 못했어. 주행 설정을 확인해 줘.')});
   }else{
-   C.timeTrial(g,m);save();screen(m==='qual'?'qualResult':'hub');
-   if(m==='practice')notify(`연습 주행 완료 · +${g.week.practice.rp} RP`);
+   C.timeTrial(g,m);save();screen(m==='qual'?'qualResult':m==='shootout'?'sqResult':'hub');
+   if(m==='practice')notify('연습 주행 완료 · +'+g.week.practice.rp+' RP');
   }
  }
  function backup(){
@@ -138,8 +156,11 @@
     const valid=(v,k)=>{if(k>12)throw Error();if(typeof v==='string'&&!/^[\p{L}\p{M}\p{N}\p{Zs}._'’\-]{0,48}$/u.test(v))throw Error();
      if(v&&typeof v==='object')for(let [k1,val] of Object.entries(v)){if(!/^[a-zA-Z0-9]+$/.test(k1)||k1==='constructor')throw Error();valid(val,k+1)}};
     valid(g,0);
-    if(g.version!==1||!numbers(g.team)||!teams[g.team]||!numbers(g.round)||!numbers(g.year)||!g.week||!Array.isArray(g.calendar)||!g.calendar.every(n=>numbers(n)&&circuits[n])||g.round>g.calendar.length||!g.stats.every(Number.isFinite)||!g.parts.every(Number.isFinite))throw Error();
-    C.board(g);C.options(g,'race');let test={...v,g,page:'hub'};P.hub(test);
+    if(![1,2].includes(g.version)||!numbers(g.team)||!teams[g.team]||!numbers(g.round)||!numbers(g.year)||!g.week||!Array.isArray(g.calendar)||!g.calendar.every(n=>numbers(n)&&circuits[n])||g.round>g.calendar.length||!g.stats.every(Number.isFinite)||!g.parts.every(Number.isFinite))throw Error();
+    C.migrate(g);C.board(g);C.options(g,'race');
+    if(![0,25,50,100].includes(g.percent)||!numbers(g.laps)||g.laps<1||g.laps>78||!g.calendar.length||g.calendar.length>22||!Grid.tires[g.week.tire]||!Grid.tires[g.week.nextTire]||!Number.isInteger(g.mate)||!teams[g.team].drivers[g.mate])throw Error();
+    if(g.checkpoint&&(!Racing.field(g.checkpoint.mode)||!Racing.restore(Racing.create(C.options(g,g.checkpoint.mode)),g.checkpoint)))throw Error();
+    let test={...v,g,page:'hub'};P.hub(test);
     v.slots[id]=g;v.slot=id;store('save'+id,g);store('slot',id);goHome();notify(`슬롯 ${id+1}에 불러왔어.`);
    }catch{notify('호환되는 APEX SHIFT 세이브 파일을 선택해 줘.')}
   };input.click();
@@ -155,8 +176,9 @@
    case 'help':help();break;
    case 'settings':readFields();settings();break;
    case 'pref':v.pref[b]=['guide','sound','fps'].includes(b)?!!value:value;if(b==='sound')AudioFX.enable(value);savePrefs();settings();break;
+   case 'distance':if(!v.quick&&C.distance(g,n)){save();settings()}break;
    case 'difficulty':g.ai=n;save();settings();break;
-   case 'hide':if(v.modal==='settings'){hide();change()}else hide();break;
+   case 'hide':if(v.modal==='settings'){hide();if(v.page==='brief'&&v.mode==='race'&&C.activeSprint(g))screen('hub');else change()}else hide();break;
    case 'slots':slots();break;
    case 'export':backup();break;
    case 'import':restore();break;
@@ -178,27 +200,41 @@
     d.number=+d.number;screen('choose');break;
    }
    case 'start':v.g=C.begin(v.draft);v.g.phase='hub';save();screen('hub');notify('계약 체결 · 첫 레이스 주말이 시작됐어.');break;
-   case 'quick':case 'time':quick(a);break;
+   case 'quick':{
+    const last=read('gp23',null);
+    if(!last?.g?.checkpoint){quick(a);break}
+    const cp=last.g.checkpoint;
+    modal('gp',`<p>${circuits[cp.track].city} · ${cp.lap} / ${cp.laps}랩 · ${Racing.fmt(cp.time)}</p>
+     <div class="buttonrow">${button('resumeGP','이어 달리기','play','primary')}${button('newGP','새 경기 설정',null,'secondary')}</div><p class="dim">새 그랑프리를 주행하고 저장하면 이 기록이 교체돼.</p>`,'진행 중인 그랑프리');break;
+   }
+   case 'resumeGP':{let r=read('gp23',null);v.g=r.g;v.draft=r.draft;v.quick=true;v.mode='race';launch();break}
+   case 'newGP':quick('quick');break;
+   case 'time':quick(a);break;
    case 'goQuick':{
-    const d=v.draft;v.g=C.begin(d);v.g.calendar=[d.track];v.g.week.sky=d.sky;
-    v.g.week.tire=d.sky==='wet'||d.sky==='drying'?3:1;v.g.week.nextTire=d.sky==='rain'||d.sky==='wet'?3:d.laps>5?2:0;
+    const d=v.draft;v.g=C.begin(d);v.g.calendar=[d.track];v.g.single=true;C.weekend(v.g,d.sky);
     if(v.page==='time'){v.g.week.sky='dry';v.mode='time';launch()}
     else{C.timeTrial(v.g,'qual');v.mode='race';screen('brief')}break;
    }
    case 'page':v.teamBoard=0;screen(b);break;
    case 'board':v.teamBoard=n;change();break;
-   case 'week':g.week[b]=value;save();change();break;
+   case 'week':
+    if(b==='setup'&&!v.quick&&C.lock(g))break;
+    g.week[b]=value;save();change();break;
    case 'box':g.week.autoPit=!!n;g.week.boxLap=n;save();change();break;
    case 'assist':v.pref.assist=n;savePrefs();change();break;
    case 'brief':v.mode=b;screen('brief');break;
    case 'launch':launch();break;
+   case 'resumeRun':v.mode=b;launch();break;
    case 'sim':v.mode=b;
-    if(b==='race')modal('sim',`<p>현재 설정으로 결승을 끝까지 진행하고 결과를 저장해. 출발 타이어는 ${Grid.tires[g.week.tire][1]}, 피트는 ${g.week.autoPit?g.week.boxLap+'랩 예정':'수동'}이야.</p><div class="buttonrow">${button('simulate','결과 계산','skip','primary')}${button('brief:race','전략 설정',null,'secondary')}</div>`,'결승 시뮬레이션');
+    if(Racing.field(b)){
+     const cp=g.checkpoint;
+     modal('sim',`<p>${cp?cp.lap+'랩에 저장한 지점부터':C.sessionLaps(g,b)+'랩 경기를'} 끝까지 진행하고 결과를 저장해.</p><div class="buttonrow">${button('simulate','결과 계산','skip','primary')}${button(cp?'hide':'brief:'+b,cp?'취소':'전략 설정',null,'secondary')}</div>`,b==='race'?'결승 시뮬레이션':'스프린트 시뮬레이션');
+    }
     else simulate();break;
    case 'simulate':simulate();break;
-   case 'qualResult':screen('qualResult');break;
+   case 'qualResult':case 'sqResult':case 'sprintResult':screen(a);break;
    case 'archive':v.archive=g.results[n];screen('archive');break;
-   case 'preview':modal('preview',`${U.map(n)}<p>${circuits[n].tip}</p>`,circuits[n].city+' · '+circuits[n].en);break;
+   case 'preview':modal('preview',`${U.map(n)}<p>${circuits[n].turns}개 코너 · DRS ${circuits[n].drs.length}곳 · ${C.lapsFor(g,circuits[n])}랩</p><p>${circuits[n].tip}</p>`,circuits[n].city+' · '+circuits[n].en);break;
    case 'install':if(C.install(g,n)){save();change();notify(Grid.upgrade[n][0]+' 개발 완료')}break;
    case 'train':if(C.train(g,n)){save();change();notify(C.skills[n]+' 훈련 완료')}break;
    case 'advance':C.advance(g);save();screen(g.phase);break;
@@ -216,12 +252,12 @@
  document.addEventListener('input',e=>{
   if(v.page==='profile'){readFields();$('nameView').textContent=v.draft.name||'Rookie';$('numberView').textContent=pad(v.draft.number)}
  });
- document.addEventListener('change',e=>{if(e.target.id==='team'){v.draft.team=+e.target.value;change()}});
+ document.addEventListener('change',e=>{if(e.target.id==='boxLap'){act('box:'+e.target.value);return}if(e.target.id==='team'){v.draft.team=+e.target.value;change()}});
  document.addEventListener('keydown',e=>{
   if(v.page==='race'||v.busy||e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.key==='Escape'){e.preventDefault();if(v.modal){act('hide');return}
    if(['INPUT','SELECT'].includes(e.target.tagName)){e.target.blur();return}
-   let back={choose:'profile',profile:'home',transfer:'final',quick:'home',time:'home',hub:'home',brief:v.quick?'quick':'page:hub',driver:'page:hub',standings:v.g?.champ?'final':'page:hub',calendar:'page:hub',rnd:'page:hub',archive:'page:calendar',qualResult:'page:hub'};
+   let back={choose:'profile',profile:'home',transfer:'final',quick:'home',time:'home',hub:'home',brief:v.quick?'quick':'page:hub',driver:'page:hub',standings:v.g?.champ?'final':'page:hub',calendar:'page:hub',rnd:'page:hub',archive:'page:calendar',qualResult:'page:hub',sqResult:'page:hub',sprintResult:'page:hub'};
    if(back[v.page])act(back[v.page]);return}
   if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;
   if(e.key==='Enter'&&v.page==='menu'&&!v.modal&&e.target.tagName!=='BUTTON'){e.preventDefault();host.querySelector('.actions button').click();return}

@@ -6,13 +6,14 @@ globalThis.World=(()=>{
  function makeTrack(t){
   const {path,step,width:w,scene,length:L}=t,mesh=new Mesh(),detail=new Mesh(),trees=new Mesh(),line=new Mesh(),horizon=new Mesh(),r=seeded(4520+t.i*340);
   const night=scene==='night',desert=scene==='desert'||scene==='dusk',city=scene==='city'||night,park=!desert&&!city;
-  const verge=city?3.1:6.7,barrier=w+verge;
+  const verge=city?4.1:6.7,barrier=w+verge;
   const grass=desert?'#b79b72':city?'#626571':scene==='field'?'#859646':'#587c45';
-  const trim=t.i===11?'#05bad3':t.i===1?'#3d996a':night?'#8247ed':t.i===2?'#d2b174':'#249b7b';
+  const trim=t.code==='UAE'?'#05bad3':t.code==='JPN'?'#3d996a':night?'#8247ed':t.code==='BHR'?'#d2b174':'#249b7b';
   const simple=(p,x=0,y=0,z=0)=>[p.x-p.dz*x+p.dx*z,p.y+y+p.slope*z,p.z+p.dx*x+p.dz*z];
   function booth(p,side,type){
    const factor=side>0?0:1;
    let u=barrier+(city?1:3),v=u+11;
+   if(!free(simple(p,side*(u+5)),w+9)||Math.abs(p.bend)>.009)return;
    const loc=(x,y,z)=>simple(p,x*side,y,z);
    function plane(x1,y1,x2,y2,color,m=0,l=12){
     detail.quad(loc(x1,y1,-l),loc(x1,y1,l),loc(x2,y2,l),loc(x2,y2,-l),color,m);
@@ -42,6 +43,7 @@ globalThis.World=(()=>{
    if(night||desert)trees.box(x,y+height+.25,z,size*2.04,.41,size*2.04,['#e99c71','#f995d5','#68e0ff','#fff2dc'][index%4],3);
   }
   function tree(pos,size){
+   if(!free(pos,w+5))return;
    let [x,y,z]=pos;
    trees.rod([x,y-1,z],[x,y+size*.935,z],size*.044,'#624936',0,4,size*.025);
    if(desert){
@@ -69,6 +71,23 @@ globalThis.World=(()=>{
    }
   }
   const ranges=[];
+  // Avoid placing scenery in a nearby section of track, especially at hairpins.
+  const cells=new Map(),cell=(x,z)=>Math.floor(x/38)*1000+Math.floor(z/38);
+  for(let j=0;j<path.length;j+=2){
+   const p=path[j],key=cell(p.x,p.z);
+   if(!cells.has(key))cells.set(key,[]);
+   cells.get(key).push(p);
+  }
+  function free([x,y,z],margin){
+   const k=cell(x,z);
+   for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++){
+    const group=cells.get(k+u*1000+v);if(!group)continue;
+    for(let a of group)if((a.x-x)**2+(a.z-z)**2<margin**2)return false;
+   }
+   return true;
+  }
+  const radius=Math.max(...path.map(a=>Math.hypot(a.x,a.z)))+480;
+
   const batches=[mesh,detail,trees,line];
   for(const b of batches)b.sections=[];
   const group=28;
@@ -80,13 +99,15 @@ globalThis.World=(()=>{
    }
    const a=(x,y=0)=>simple(p,x,y),b=(x,y=0)=>simple(q,x,y);
    const strip=(x1,x2,col,h=0,h2=h,m=0,obj=mesh)=>obj.quad(a(x1,h),a(x2,h2),b(x2,h2),b(x1,h),col,m);
-   const pit=dist>-155&&dist<105;
+   const pit=dist>-215&&dist<170;
+   const grid=Grid.wrap(t.offset-d+L/2,L)-L/2;
    strip(-w,w,'#49494d',0,0,1);
    if(i===0){
     mesh.quad(a(-w,.022),a(w,.022),simple(p,w,.022,.92),simple(p,-w,.022,.92),'#ffffff',11);
    }
-   if(dist>-134&&dist<0&&i%2===0){
-    let x=i%4===0?-2.65:2.65;
+   if(t.offset>0&&Math.abs(grid)<step/2)mesh.quad(a(-w,.024),a(w,.024),simple(p,w,.024,.45),simple(p,-w,.024,.45),'#fff');
+   if(grid>=0&&grid<160&&grid%8<step){
+    let x=Math.floor(grid/8)%2===0?-2.65:2.65;
     mesh.quad(a(x-1.24,.018),a(x+1.24,.018),simple(p,x+1.24,.018,.122),simple(p,x-1.24,.018,.122),'#dbd9d2');
     for(let h of [-1,1])mesh.quad(a(x+1.24*h,.018),a(x+1.13*h,.018),simple(p,x+1.13*h,.018,-1.6),simple(p,x+1.24*h,.018,-1.6),'#dddddc');
    }
@@ -103,6 +124,7 @@ globalThis.World=(()=>{
     strip(k*(w+1.19),k*(w+1.5),curbed?'#fcfcf6':apron?'#696971':trim,.003);
     strip(k*(w+1.5),wall,apron?'#5d5c63':city?'#666771':curbed?'#63656a':grass,.002,0,apron?1:2);
     strip(wall,k*(barrier+26),grass,-.13,-1.9,2);
+    if(p.zone>=0)strip(k*(w+.26),k*(w+.48),'#36e5b2',.081,.081,3);
     let railHeight=city?1.45:1.08;
     strip(wall,wall,city?'#b8bfca':'#9ea4a8',-.11,railHeight);
     strip(wall-k*.035,wall-k*.035,'#424856',.18,.356);strip(wall-k*.04,wall-k*.04,'#e5e6dc',railHeight-.105,railHeight);
@@ -122,9 +144,9 @@ globalThis.World=(()=>{
     }else if(!pit&&desert&&i%8===0)tree(a(k*(barrier+4+r()*6),-1),6+r()*5);
     if(!pit&&(city||desert)&&i%16===0&&r()<(city?.89:.23)){
      const [x,y,z]=a(k*(barrier+32+r()*43));
-     tower(x,z,y,pick(4,12,r),pick(10,city?77:41,r),i%7);
+     if(free([x,y,z],w+19))tower(x,z,y,pick(4,12,r),pick(10,city?77:41,r),i%7);
     }
-    if(i%(night||desert?11:42)===0){
+    if(i%(night||desert?11:42)===0&&free(a(wall+k*.48),w+2)&&!(t.code==='JPN'&&Math.abs(d-2418)<58)){
      const x=wall+k*.48,y=12+r()*2;
      detail.rod(a(x,-.15),a(x,y),.148,'#595963',0,6,.089);
      detail.rod(a(x,y),a(x-k*3,y+.32),.078,'#424957',0,5);
@@ -136,7 +158,7 @@ globalThis.World=(()=>{
    }
   }
   detail.sections.push({start:detail.data.length/12,permanent:true});
-  gantry(t.at(5),0);
+  gantry(t.at(t.offset+5),0);
   for(let i=1;i<=4;i++)gantry(t.at(L*i/5),i);
   for(let i=0;i<path.length;i++){
    const p=path[i],prev=path[(i+path.length-1)%path.length];
@@ -148,22 +170,32 @@ globalThis.World=(()=>{
     }
    }
   }
+  for(const [,start] of t.drs){
+   const p=t.at(start),q=(x,y)=>simple(p,x+barrier-1.5,y);
+   detail.label(q(-1.22,2.4),q(1.22,2.4),q(1.22,1.3),q(-1.22,1.3),9);
+  }
+  if(t.code==='JPN'){
+   for(let i=-9;i<10;i++){
+    const a=t.at(4788+i*step),b=t.at(4788+(i+1)*step);
+    detail.quad(simple(a,-barrier,-.45),simple(a,barrier,-.45),simple(b,barrier,-.45),simple(b,-barrier,-.45),'#424853');
+   }
+  }
   const colors=desert?['#aa8271','#987463']:['#647479','#465d59'];
   for(let i=0;i<96;i++){
    const a=i*Math.PI/48;
-   let x=Math.cos(a)*740,z=Math.sin(a)*740;
+   let x=Math.cos(a)*radius,z=Math.sin(a)*radius;
    horizon.rod([x,-78,z],[x,33+r()*(scene==='forest'?228:83),z],65+r()*104,colors[i%2],0,6,4);
   }
-  horizon.quad([-1700,-24,-1700],[-1700,-24,1700],[1700,-24,1700],[1700,-24,-1700],grass,2);
+  horizon.quad([-2800,-24,-2800],[-2800,-24,2800],[2800,-24,2800],[2800,-24,-2800],grass,2);
   return {mesh,detail,trees,line,horizon};
  }
  function atlas(){
   let canvas=document.createElement('canvas');canvas.width=1024;canvas.height=2048;
   const ctx=canvas.getContext('2d');
-  const words=['A P E X    /    S H I F T','///  APEX   SHIFT','VELOCITY','P U L S E    +','VERTEX    MOTORSPORT','50','100','150','A P E X   S H I F T'];
+  const words=['A P E X    /    S H I F T','///  APEX   SHIFT','VELOCITY','P U L S E    +','VERTEX    MOTORSPORT','50','100','150','A P E X   S H I F T','D R S'];
   for(let i=0;i<words.length;i++){
    const col=['#141620','#e5331e','#f5f5f6','#113d39','#242766','#fff','#fff','#fff','#101019'];
-   ctx.fillStyle=col[i];ctx.fillRect(0,i*128,1024,128);
+   ctx.fillStyle=col[i]||'#00785f';ctx.fillRect(0,i*128,1024,128);
    ctx.fillStyle=i===2||(i>=5&&i<=7)?'#12131a':'#fff';
    ctx.font='italic 1000 96px Arial, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
    ctx.save();ctx.translate(512,i*128+68);ctx.scale((i===0?680:820)/ctx.measureText(words[i]).width,1);ctx.fillText(words[i],0,0);ctx.restore();

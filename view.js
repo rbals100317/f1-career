@@ -193,8 +193,8 @@ globalThis.RaceView=(()=>{
   let shadow=upload(sm.data);
   const cars=new Map();
   const getCar=c=>{
-   let id=`${c.team}-${c.tire}-${+c.player}`;
-   if(!cars.has(id))cars.set(id,upload(Model.formula(c.team,c.tire,!c.player,c.player?s.opts.paint:0).data));
+   let id=`${c.team}-${c.tire}-${+c.player}-${+!!c.drs}`;
+   if(!cars.has(id))cars.set(id,upload(Model.formula(c.team,c.tire,!c.player,c.player?s.opts.paint:0,c.drs).data));
    return cars.get(id);
   };
   s.cars.forEach(getCar);

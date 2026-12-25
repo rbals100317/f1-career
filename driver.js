@@ -3,12 +3,21 @@
 globalThis.Pilot=(()=>{
  const {esc,icon,button,ib,tyre,pad}=UI,{fmt,gear}=Racing,{clamp,teams,tires}=Grid;
  const camera=['추격','온보드','콕핏'],assists=['수동','약하게','강하게'];
- function mount(host,opt,pref,finish,leave,persist){
+ function mount(host,opt,pref,finish,leave,persist,checkpoint,saveRun){
   let race=Racing.create(opt),g=race.me,keys={},auto=false,rear=false,stepTime=0,
       paused=true,ready=true,raf=0,lastTime=0,prevLights=-1,lastHUD=0,dead=false,rewinds=opt.mode==='time'?0:3;
   let timer=0,history=[],lastSave=-1,mode=opt.mode,track=race.t,frameRate=60,perfFrames=0,perfElapsed=0;
   const trace=opt.ghost?.trace;race.trace=[];
-  let labels={practice:'연습 주행',qual:'예선',race:'결승',time:'타임 트라이얼'};
+  const restored=Racing.restore(race,checkpoint);
+  if(restored){auto=!!checkpoint.auto;rewinds=checkpoint.rewinds??3;ready=false}
+  let savedLap=g.lap,busy=false,stored=restored;
+  function savePoint(){
+   if(!race.race||race.done||!saveRun||race.lights>0)return false;
+   savedLap=g.lap;
+   stored=saveRun({...Racing.capture(race),auto,rewinds,lap:g.lap});
+   return stored;
+  }
+  let labels={practice:'연습 주행',qual:'예선',shootout:'스프린트 슛아웃',sprint:'스프린트',race:'결승',time:'타임 트라이얼'};
   const $=id=>document.getElementById(id);
   host.innerHTML=`<div id="game" class="game">
     <canvas id="circuit"></canvas><canvas id="spray"></canvas><div class="vignette"></div>
@@ -17,7 +26,7 @@ globalThis.Pilot=(()=>{
      <div class="loc">${track.code} &nbsp; / &nbsp; ${labels[mode]}</div></div>
      <div id="radio"></div>
      <div class="chrono"><div class="clock"><span id="now">0:00.000</span>${ib('pause','일시 정지','pause')}</div>
-     <div class="times"><span>BEST</span><span id="best">—</span></div><div class="times"><span>LAST</span><span id="last">—</span></div><div id="sectors"></div></div></div>
+     <div class="times"><span>BEST</span><span id="best">—</span></div><div class="times"><span>LAST</span><span id="last">—</span></div><div id="sectors"></div><div id="elapsedGP"></div></div></div>
      <div id="lights"></div><div id="perf"></div><div id="ghostDelta"></div><div id="mapBox"><canvas id="mini" width="440" height="300"></canvas></div>
      <div class="driveInfo"><div id="rpm"><i></i></div>
       <div class="speedStrip"><b id="gear"></b><div><strong id="speed"></strong><small>KM/H</small></div><div id="energy"></div></div>
@@ -37,6 +46,11 @@ globalThis.Pilot=(()=>{
   const mapPoint=p=>[220+(p.x-minX-w*.5)*scale,150+(p.z-minZ-h*.5)*scale];
   let base=document.createElement('canvas');base.width=440;base.height=300;let ctx=base.getContext('2d');
   ctx.beginPath();track.path.forEach(p=>ctx.lineTo(...mapPoint(p)));ctx.closePath();ctx.lineJoin='round';ctx.lineWidth=16;ctx.strokeStyle='#0a0d14ce';ctx.stroke();ctx.lineWidth=8;ctx.strokeStyle='#f5f7f9c7';ctx.stroke();
+  ctx.lineWidth=8;ctx.strokeStyle='#40ecb5';
+  for(let [,start,stop] of track.drs){
+   ctx.beginPath();for(let m=0;m<Grid.wrap(stop-start,track.length);m+=6)ctx.lineTo(...mapPoint(track.at(start+m)));
+   ctx.stroke();
+  }
   let [sx,sy]=mapPoint(track.at(0));ctx.fillStyle='#fff';ctx.fillRect(sx-6,sy-6,12,12);
   function drawMap(){
    mini.clearRect(0,0,440,300);mini.drawImage(base,0,0);
@@ -84,7 +98,7 @@ globalThis.Pilot=(()=>{
    $('ers').firstChild.style.width=g.ers+'%';$('rpm').firstChild.style.width=clamp(100*(g.v-[0,0,22,32,42,51,62,73,85][shift])/(shift===1?22:shift===8?17:11),0,100)+'%';
    let pedals=screen.querySelector('.pedals').children;pedals[0].style.transform=`scaleX(${g.brake})`;pedals[1].style.transform=`scaleX(${g.throttle})`;
    set('place',race.race?`P${rank} <em>/ ${race.cars.length}</em>`:labels[mode]);
-   set('lap',`LAP &nbsp;${g.lap} / ${laps}`);
+   set('lap',`LAP &nbsp;${g.lap} / ${race.lastLap||laps}`);
    if(race.race){
     let i=clamp(rank-3,0,15);
     set('tower',race.sorted.slice(i,i+5).map(c=>{
@@ -93,11 +107,13 @@ globalThis.Pilot=(()=>{
      return `<div class="${c===g?'you':''}" style="--color:${teams[c.team].color}"><b>${c.rank}</b><i></i>${esc(c.code)}<span>${text}</span>${tyre(c.tire)}</div>`;
     }).join(''));
    }
+   if(race.race)set('elapsedGP','TOTAL &nbsp; '+fmt(t)+'<br>'+g.fuel.toFixed(1)+' kg &nbsp; · &nbsp; '+(g.load/1000).toFixed(1)+' kN'+(g.wake>.35?' &nbsp; · &nbsp; DIRTY AIR':''));
    set('now',fmt(Math.max(.001,t-g.lapStart)));set('best',fmt(g.best||opt.personalBest));set('last',fmt(g.last));
    set('sectors',[1,2,3].map((n,i)=>`<i class="${i<g.sector?'filled':''}"></i>`).join(''));
    set('status',`<div class="tyreStat">${tyre(g.tire)} <b>${Math.ceil(g.tread*100)}%</b><span>손상 <b>${Math.floor(g.damage)}%</b></span></div>
     <div class="pitPlan">${g.pit?'PIT LANE':g.pitTire>=0?'BOX · '+tires[g.pitTire][1]:g.plan?'L'+g.plan+' BOX · '+tires[race.pitTarget][1]:race.race?'다음 타이어 · '+tires[race.pitTarget][1]:race.t.city}</div>
-    <div class="assistLabel">${auto?'자동 주행':['수동 주행','약한 보조','강한 보조'][opt.assist]} ${g.penalty?' · +'+g.penalty+'초':''} ${g.warnings?' · 경고 '+(g.warnings%3)+'/3':''}</div>`);
+    <div class="ruleLine">${race.race?'타이어 '+(g.lap-g.stint)+(Number.isFinite(race.maxStint)?'/18':'')+'랩'+(race.requireTwo?' &nbsp; · &nbsp; '+(Racing.legal(race,g)?'규정 충족':'다른 슬릭 필요'):''):''}</div>
+    <div class="assistLabel">${auto?'자동 주행':['수동 주행','약한 보조','강한 보조'][opt.assist]} ${g.penalty?' · +'+g.penalty+'초':''} ${g.warnings?' · 이탈 '+g.warnings+'회':''}</div>`);
    let warning=g.pit?'PIT · '+(g.pit===2?Math.max(g.pitClock,0).toFixed(1)+' s':'자동 주행'):race.flag==='vsc'?'VSC · 감속':g.off>.3?'트랙 복귀':g.v>target.limit*(1-race.wet*.13)+3&&pref.guide?'BRAKE':g.boost?'OVERTAKE':g.drs?'DRS OPEN':'';
    set('nextTurn',warning);
    $('nextTurn').className=warning==='BRAKE'||g.off>.3?'red':'';
@@ -118,36 +134,42 @@ globalThis.Pilot=(()=>{
   }
   function snapshot(){
    if(race.lights>0||race.time-lastSave<.45||mode==='time')return;
-   lastSave=race.time;history.push({time:race.time,cars:race.cars.map(c=>({...c,splits:[...c.splits],sectorTimes:[...c.sectorTimes]})),flag:race.flag,flagTime:race.flagTime,
-   wet:race.wet,winner:race.winner?.id,fastest:race.fastest,incident:race.lastIncident,order:race.sorted.map(c=>c.id),pitTarget:race.pitTarget});
+   lastSave=race.time;history.push(Racing.capture(race));
    if(history.length>10)history.shift();
   }
   function rewind(){
    if(!rewinds||!history.length||race.time<1){Racing.tell(race,mode==='time'?'타임 트라이얼에서는 되감기 불가':'사용 가능한 되감기 없음','warn');return}
-   let h=history[0];rewinds--;race.time=h.time;race.wet=h.wet;race.flag=h.flag;race.flagTime=h.flagTime;race.pitTarget=h.pitTarget;
-   race.fastest=h.fastest;race.lastIncident=h.incident;
-   race.cars.forEach((c,i)=>Object.assign(c,h.cars[i]));
-   race.sorted=h.order.map(id=>race.cars.find(c=>c.id===id));race.winner=race.cars.find(c=>c.id===h.winner);
-   lastSave=race.time-1;history=[];keys={};Racing.tell(race,`되감기 완료 · ${rewinds}회 남음`,'good');
+   const h=history[0];if(!Racing.restore(race,h))return;
+   rewinds--;lastSave=race.time-1;history=[];keys={};savePoint();Racing.tell(race,'되감기 완료 · '+rewinds+'회 남음','good');
   }
   function panel(){
    $('raceMenu').hidden=!paused;if(!paused)return;
    $('raceMenu').innerHTML=`<div class="pausePane"><div class="eyebrow"><i></i> ${track.code} &nbsp; / &nbsp; ${labels[mode]} &nbsp; / &nbsp; ${view.kind}</div><h2>${ready?track.city:'일시 정지'}</h2>
-    ${ready?`<p>${race.race?`P${g.rank} 출발 · ${race.laps}랩 · ${Career.weather[opt.sky]}`:'1랩 · 출발선을 통과한 속도로 시작해.'}</p><div class="keygrid">${Paddock.keys(true)}</div><p class="dim">${race.laps>=5?'피트 1회 필수 · ':''}신호등이 꺼질 때 가속해. <b>F</b> 자동 주행${mode==='time'?' 시 기록 미반영':''}.</p>`:`<p>${fmt(race.time)} &nbsp; / &nbsp; ${camera[pref.cam]} 시점 &nbsp; / &nbsp; ${['수동 주행','약한 보조','강한 보조'][opt.assist]}</p>`}
+    ${ready?`<p>${race.race?`P${g.rank} 출발 · ${race.laps}랩 · ${Career.weather[opt.sky]}`:'1랩 · 출발선을 통과한 속도로 시작해.'}</p><div class="keygrid">${Paddock.keys(true)}</div><p class="dim">${race.requireTwo?'건조 결승 슬릭 2종 · ':''}신호등이 꺼질 때 가속해. <b>F</b> 자동 주행${mode==='time'?' 시 기록 미반영':''}.</p>`:`<p>${race.race?'L'+g.lap+' · ':''}${fmt(race.time)}${stored?' · 저장됨':''} &nbsp; / &nbsp; ${camera[pref.cam]} 시점 &nbsp; / &nbsp; ${['수동 주행','약한 보조','강한 보조'][opt.assist]}</p>`}
     ${button('resume',ready?'주행 시작':'계속 주행','play','primary wide')}
     <div class="buttonrow">${button('auto',auto?'직접 조작':'자동 주행','wheel',auto?'selected secondary':'secondary')}${button('assist','보조 · '+assists[opt.assist],null,'secondary')}</div>
     ${!ready?`<div class="buttonrow">${button('restart','재시작',null,'secondary')}${button('rewind','되감기 '+rewinds+'회',null,'secondary',!history.length||!rewinds)}</div>`:''}
-    <div class="buttonrow">${mode==='time'?'':button('fast','결과 시뮬레이션','skip','secondary')}${button('leave',ready?'돌아가기':'세션 나가기','left','subtle')}</div>
+    <div class="buttonrow">${mode==='time'?'':button('fast','결과 시뮬레이션','skip','secondary')}${button('leave',ready?'돌아가기':race.race?'저장하고 나가기':'세션 나가기','left','subtle')}</div>
     <div class="buttonrow">${ib('camera','시점 변경','camera')}${ib('audio','소리 켜기 또는 끄기',pref.sound?'sound':'mute')}${ib('full','전체 화면','expand')}</div></div>`;
   }
   function stop(){
    dead=true;cancelAnimationFrame(raf);clearTimeout(timer);AudioFX.stop();view.destroy();
    document.removeEventListener('keydown',down);document.removeEventListener('keyup',up);window.removeEventListener('blur',blur);document.removeEventListener('visibilitychange',visibility);
-   window.removeEventListener('resize',resize);
+   window.removeEventListener('pagehide',savePoint);window.removeEventListener('resize',resize);
   }
   function end(){
    if(dead)return;
+   if(race.race&&!race.settled&&race.cars.some(c=>!c.finish&&!c.out)){skip();return}
    stop();Racing.settle(race);finish(race);
+  }
+  function skip(){
+   if(busy||dead)return;
+   pause();busy=true;race.usedAuto=true;race.silent=true;AudioFX.stop();
+   $('raceMenu').hidden=false;
+   $('raceMenu').innerHTML='<div class="pausePane"><div class="eyebrow">2023 · '+track.code+'</div><h2>결과 계산 중</h2><p id="simProgress">남은 차량의 도착 순서를 계산하고 있어.</p></div>';
+   Racing.forward(race,s=>{$('simProgress').textContent='LAP '+s.sorted[0].lap+' / '+s.laps+' · '+fmt(s.time)},()=>{busy=false;end()},err=>{
+    console.error(err);busy=false;stop();leave(stored);
+   });
   }
   function frame(ms){
    if(dead||paused)return;
@@ -161,6 +183,7 @@ globalThis.Pilot=(()=>{
    keys.auto=auto;
    while(stepTime>=1/60&&!race.done){Racing.step(race,1/60,keys);if(mode==='time'&&race.trace.length<=race.time*10&&race.trace.length<3000)race.trace.push([Math.round(g.d*10),Math.round(g.x*100)]);stepTime-=1/60}
    if(race.done){end();return}
+   if(g.lap!==savedLap&&race.race)savePoint();
    snapshot();render();
    if(ms-lastHUD>=33){hud();lastHUD=ms;AudioFX.update(g,race.lights>0?+!!keys.gas:g.throttle,race.wet)}
    schedule();
@@ -172,14 +195,14 @@ globalThis.Pilot=(()=>{
   }
   function pause(){
    if(paused||dead)return;
-   paused=true;keys={};rear=false;cancelAnimationFrame(raf);clearTimeout(timer);AudioFX.stop();panel();
+   paused=true;keys={};rear=false;cancelAnimationFrame(raf);clearTimeout(timer);AudioFX.stop();savePoint();panel();
   }
   function resume(){
-   if(!paused||dead)return;
+   if(!paused||dead||busy)return;
    paused=false;ready=false;panel();lastTime=performance.now();stepTime=0;AudioFX.init();schedule();
   }
   function action(a){
-   if(dead)return;
+   if(dead||busy)return;
    switch(a){
     case 'resume':resume();break;
     case 'pause':paused?resume():pause();break;
@@ -187,18 +210,22 @@ globalThis.Pilot=(()=>{
     case 'pit':Racing.pitOrder(race,race.pitTarget);break;
     case 'tyre':
      if(g.pit)break;
-     race.pitTarget=(race.pitTarget+1)%4;if(g.pitTire>=0)g.pitTire=race.pitTarget;
+     race.pitTarget=(race.pitTarget+1)%tires.length;if(g.pitTire>=0)g.pitTire=race.pitTarget;
      Racing.tell(race,'다음 타이어 · '+tires[race.pitTarget][1],'pit');break;
     case 'camera':pref.cam=(pref.cam+1)%3;persist();Racing.tell(race,camera[pref.cam]+' 시점');render();if(paused)panel();break;
     case 'guide':pref.guide=!pref.guide;persist();break;
     case 'rewind':rewind();if(paused){render();hud();resume()}break;
-    case 'restart':stop();mount(host,opt,pref,finish,leave,persist);break;
+    case 'restart':if(race.race&&stored)saveRun(null);
+     stop();mount(host,opt,pref,finish,leave,persist,null,saveRun);break;
     case 'assist':pref.assist=(pref.assist+1)%3;opt.assist=pref.assist;persist();panel();break;
     case 'audio':pref.sound=!pref.sound;AudioFX.enable(pref.sound);if(!paused)AudioFX.init();persist();if(paused)panel();break;
     case 'full':if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.().catch(()=>{});break;
     case 'fast':
-     pause();race.usedAuto=true;race.silent=true;Racing.simulate(race);end();break;
-    case 'leave':stop();leave();break;
+     skip();break;
+    case 'leave':{
+     if(!ready&&race.race&&race.lights<=0&&!savePoint())break;
+     stop();leave(!ready&&stored);break;
+    }
    }
   }
   const held={KeyW:'gas',ArrowUp:'gas',KeyS:'brake',ArrowDown:'brake',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',ShiftLeft:'boost',ShiftRight:'boost',Space:'boost',KeyR:'rear'};
@@ -223,7 +250,7 @@ globalThis.Pilot=(()=>{
    b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{keys[key]=false;b.classList.remove('held')};
   }
   document.addEventListener('keydown',down);document.addEventListener('keyup',up);
-  window.addEventListener('blur',blur);document.addEventListener('visibilitychange',visibility);window.addEventListener('resize',resize);
+  window.addEventListener('pagehide',savePoint);window.addEventListener('blur',blur);document.addEventListener('visibilitychange',visibility);window.addEventListener('resize',resize);
   render();hud();panel();
  }
  return {mount};
