@@ -9,7 +9,7 @@
  function notify(t){$('toast').textContent=t;$('toast').classList.add('open');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('open'),2600)}
  function store(k,d){try{localStorage.setItem(base+k,JSON.stringify(d));return true}catch{notify('브라우저 저장 공간을 확인해 줘. 현재 탭에서만 플레이할 수 있어.');return false}}
  const draft=()=>({name:'Rookie',code:'YOU',number:27,team:4,mate:0,trait:1,paint:0,ai:2,laps:1,percent:100,rounds:22,track:21,sky:'dry'});
- const v={page:'menu',pref:{sound:true,assist:2,cam:0,quality:1,guide:true,...read('settings',{})},g:null,slot:read('slot',0),slots:[0,1,2].map(i=>C.migrate(read('save'+i,null))),
+ const v={page:'menu',pref:{sound:true,assist:2,cam:0,quality:2,guide:true,...read('settings',{})},g:null,slot:read('slot',0),slots:[0,1,2].map(i=>C.migrate(read('save'+i,null))),
   records:read('records-2023',{}),quick:false,teamBoard:0,archive:null,draft:draft(),modal:null,mode:null};
  if(!v.pref.sound)AudioFX.enable(false);
  const savePrefs=()=>store('settings',v.pref);
@@ -28,7 +28,7 @@
   const cv=$('showcar');if(!cv)return;
   const t=v.page==='rnd'?v.g:v.draft;
   try{
-   garage=RaceView.init(cv,{garage:true,t:{scene:'park'},opts:{paint:t.paint},cars:[]},1);
+   garage=RaceView.init(cv,{garage:true,t:{scene:'park'},opts:{paint:t.paint,number:t.number},cars:[]},v.pref.quality);
    if(!garage){cv.outerHTML='<div class="carFallback"></div>';return}
    let a=.994;
    redraw=()=>garage?.studio(t.team,t.paint,a);
@@ -61,7 +61,8 @@
  function settings(){
   modal('settings',`${field('주행 보조',seg('pref:assist',['수동','약하게','강하게'],v.pref.assist))}<p class="dim">강한 보조는 과속 시 자동으로 제동하고, 조향 입력이 없을 때 주행선에 접근해.</p>
    ${field('기본 카메라',seg('pref:cam',['추격','온보드','콕핏'],v.pref.cam))}
-   ${field('그래픽',seg('pref:quality',['성능 우선','균형','고화질'],v.pref.quality))}
+   ${field('그래픽',seg('pref:quality',['LOW','MEDIUM','HIGH','ULTRA'],v.pref.quality))}
+   <p class="dim">${['저사양용 · 최대 폭 1280px · 접촉 그림자','최대 폭 1600px · 실시간 그림자','최대 폭 1920px · 노면 반사와 정밀 그림자','최대 폭 3200px · 고해상도 반사와 원거리 디테일'][v.pref.quality]}</p>
    ${field('레이싱 라인',seg('pref:guide',['끔','켬'],+v.pref.guide))}
    ${field('엔진음 · 효과음',seg('pref:sound',['끔','켬'],+v.pref.sound))}${field('프레임 표시',seg('pref:fps',['끔','켬'],+!!v.pref.fps))}
    ${v.g&&!v.quick&&!v.g.champ&&!v.g.checkpoint?field('커리어 AI 난이도',seg('difficulty',U.numbers,v.g.ai)):''}
@@ -88,7 +89,7 @@
   Object.assign(v.draft,{name:$('name').value,code:$('code').value.toUpperCase(),number:$('number').value});
  }
  function options(){
-  let opt=C.options(v.g,v.mode,v.pref);
+  let opt=C.options(v.g,v.mode,v.pref);opt.number=v.g.number;
   if(v.mode==='time'){opt.personalBest=v.records[v.draft.track];opt.ghost=read('ghost23-'+v.draft.track,null)}
   return opt;
  }

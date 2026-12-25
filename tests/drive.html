@@ -1,0 +1,58 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><base href="../"><title>APEX SHIFT / 주행 벤치마크</title>
+<link rel="stylesheet" href="style.css?v=2023-3">
+<style>#game{width:1920px!important;height:1080px!important;transform-origin:0 0}#perfOverlay{position:fixed;left:16%;right:16%;bottom:0;z-index:120;background:#07090de6;color:#99ffdd;font:16px/1.35 monospace;white-space:pre-line;padding:.5em;pointer-events:none}</style>
+<body class="playing"><main id="app"></main><aside id="perfOverlay">Loading</aside>
+<script src="venues.js?v=2023-3"></script>
+<script src="grid.js?v=2023-3"></script>
+<script src="race.js?v=2023-3"></script>
+<script src="model.js?v=2023-3"></script>
+<script src="world.js?v=2023-3"></script>
+<script src="surface.js?v=2023-3"></script>
+<script src="lighting.js?v=2023-3"></script>
+<script src="compat.js?v=2023-3"></script>
+<script src="view.js?v=2023-3"></script>
+<script src="career.js?v=2023-3"></script>
+<script src="sound.js?v=2023-3"></script>
+<script src="ui.js?v=2023-3"></script>
+<script src="paddock.js?v=2023-3"></script>
+<script src="driver.js?v=2023-3"></script>
+<script>
+const qs=new URLSearchParams(location.search),mount=document.getElementById('app'),panel=document.getElementById('perfOverlay'),N=Math.max(60,Math.min(3600,Math.floor(+qs.get('n')||600))),track=Grid.clamp(Math.floor(Number(qs.get('t')??21)||0),0,21),wet=qs.has('wet'),q=Number(qs.get('q')??2);
+let pulse=0,fallback=0,animation=0;const check=()=>{pulse++;requestAnimationFrame(check)};requestAnimationFrame(check);let prev=0;let shown=0,drawInfo,frames=[],last=0,hidden=0,blurred=0,running=false;
+window.onerror=(m,_,l,c,e)=>panel.innerText='ERROR '+m+' '+e?.stack;
+const name=Grid.course(track).code+' '+(wet?'WET':'DRY')+' Q'+q,grid=Grid.teams.flatMap(t=>t.drivers.map(d=>({...d,id:d.code,power:t.power,team:t.id})));
+grid[12].id='me';grid[12].team=2;
+AudioFX.enable(false);
+const base=RaceView.init;
+RaceView.init=function(cv,s,q){
+ const view=base(cv,s,q),draw=view.render;drawInfo=view.stats;
+ view.render=(...args)=>{
+  draw(...args);
+  if(!running)return;
+  const now=performance.now();
+  if(shown>=75){
+   frames.push(now-last); if(prev===pulse)fallback++;else animation++;
+   if(document.hidden)hidden++;if(!document.hasFocus())blurred++;
+  }
+  prev=pulse;shown++;last=now;
+  if(shown%40===1)panel.innerText=name+'  '+cv.width+'×'+cv.height+'   '+document.visibilityState+' focus='+document.hasFocus()+'  '+frames.length+'/'+N+' RAF '+animation+' fallback '+fallback+'   '+Math.round(s.me.v*3.6)+' km/h';
+  if(frames.length>=N){
+   running=false;
+   const mean=frames.reduce((a,b)=>a+b,0)/N;
+   frames.sort((a,b)=>a-b);
+   const summary=name+'   '+cv.width+'×'+cv.height+'    n='+N+'  FPS '+(1000/mean).toFixed(2)+'   p50 '+frames[Math.floor(.5*N)].toFixed(2)+'   p95 '+frames[Math.floor(.95*N)].toFixed(2)+'   p99 '+frames[Math.floor(.99*N)].toFixed(2)+' ms   RAF '+animation+' timer '+fallback+' hidden '+hidden+' blur '+blurred+'    '+Math.round(s.me.v*3.6)+' km/h   '+JSON.stringify(drawInfo);
+   panel.innerText=summary+'   DONE';
+   setTimeout(()=>document.querySelector('[data-act=pause]')?.click(),0);
+  }
+ };
+ return view;
+};
+const opt={mode:'race',grid,sky:wet?'wet':'dry',track,laps:Grid.circuits[track].laps,setup:0,tire:wet?4:1,paint:0,seed:42,ai:2,assist:2};
+let state=Racing.create(opt);state.lights=0;
+for(let i=0;i<Math.min(3600,Number(qs.get('offset'))||350);i++)Racing.step(state,1/60,{auto:true});
+Pilot.mount(mount,opt,{quality:q,sound:false,guide:true,fps:true,cam:0,assist:2},()=>location.reload(),()=>location.reload(),()=>{},{...Racing.capture(state),auto:true,rewinds:3},()=>true);
+const game=document.getElementById('game');function resize(){game.style.transform='scale('+Math.min(innerWidth/1920,innerHeight/1080)+')'}resize();window.onresize=resize;
+panel.innerText=name+' ready • '+document.visibilityState+' • focus='+document.hasFocus();
+document.addEventListener('click',e=>{if(e.target.closest('[data-act=resume]')){animation=0;fallback=0;running=true;shown=0;frames=[];hidden=0;blurred=0}},true);
+if(qs.has('go'))document.querySelector('[data-act=resume]').click();
+</script></body></html>

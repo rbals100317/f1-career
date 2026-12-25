@@ -72,7 +72,7 @@ globalThis.UI=(()=>{
   <div class="actions">${button(g?'continue':'new',g?'커리어 이어하기':'새 커리어 시작','arrow','primary heroBtn')}
   ${g?`<div class="savetag">${esc(g.name)} <i></i> ${teams[g.team].en} <i></i> S${pad(g.year)} &nbsp; ${g.champ?'시즌 종료':'R'+pad(g.round+1)+' '+C.circuit(g).city}</div>`:''}
   ${button('quick','그랑프리','flag','glass')}${button('time','타임 트라이얼','clock','glass')}</div></div>
-  <footer><button data-act="slots" class="slot">${icon('save',17)}<span>저장 슬롯 <b>${pad(v.slot+1)}</b></span>${icon('down',16)}</button><span class="deskHint"><kbd>↑</kbd><kbd>↓</kbd> 이동 <kbd>Enter</kbd> 선택</span><div class="spacer"></div><span class="version">APEX SHIFT &nbsp; / &nbsp; 2.0</span></footer></div>`;
+  <footer><button data-act="slots" class="slot">${icon('save',17)}<span>저장 슬롯 <b>${pad(v.slot+1)}</b></span>${icon('down',16)}</button><span class="deskHint"><kbd>↑</kbd><kbd>↓</kbd> 이동 <kbd>Enter</kbd> 선택</span><div class="spacer"></div><span class="version">APEX SHIFT &nbsp; / &nbsp; 3.0</span></footer></div>`;
  }
  function profile(v){
   const d=v.draft;

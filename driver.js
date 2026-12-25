@@ -60,17 +60,41 @@ globalThis.Pilot=(()=>{
     mini.beginPath();mini.arc(...p,c.player?11:6.3,0,Math.PI*2);mini.strokeStyle=c.player?'#ff3022':'#101115';mini.lineWidth=c.player?6:2;mini.stroke();mini.fill();
    }
   }
+  // Lens-space rain supplements the depth-tested tyre spray in the scene.
+  const rainSeed=Grid.seeded(67243);
+  const droplets=Array.from({length:46},()=>[rainSeed(),rainSeed(),rainSeed(),rainSeed()]);
+  let prevRain=0,distRain=0;
   function spray(){
-   let wet=race.wet;
-   if(!wet&&rainCanvas.width===1)return;
-   if(!wet){rainCanvas.width=1;return}
-   if(rainCanvas.width!==1024){rainCanvas.width=1024;rainCanvas.height=576}
-   rainCtx.clearRect(0,0,1024,576);rainCtx.strokeStyle=`rgba(214,231,255,${wet*.42})`;rainCtx.lineWidth=1.2;rainCtx.beginPath();
-   for(let i=1;i<=180;i++){
-    let x=(i*479.23+race.time*47)%1024,y=(i*137.64+race.time*(400+(i%7)*110))%576;
-    rainCtx.moveTo(x,y);rainCtx.lineTo(x+2+(x-512)*g.v*.00027,y+7+g.v*.052);
+   const wet=race.wet;
+   if(!wet){if(rainCanvas.width!==1)rainCanvas.width=1;prevRain=race.time;return}
+   const w=pref.quality>=2?1536:1024,h=Math.round(w*screen.clientHeight/Math.max(1,screen.clientWidth));
+   if(rainCanvas.width!==w||rainCanvas.height!==h){rainCanvas.width=w;rainCanvas.height=h}
+   const ctx=rainCtx,now=race.time,speed=clamp(g.v/89,0,1),centre=w*.5;
+   distRain+=clamp(now-prevRain,0,.08)*(.458+speed*.713);prevRain=now;
+   ctx.clearRect(0,0,w,h);
+   for(let layer=0;layer<3;layer++){
+    let intensity=(.126+.065*layer)*wet;
+    ctx.strokeStyle='rgba(221,235,250,'+intensity+')';ctx.lineWidth=(.59+.31*layer)*w/1270;ctx.beginPath();
+    const n=(pref.quality===0?42:83)*wet;
+    for(let i=0;i<n;i++){
+     const seed=layer*90+i;
+     const x=(seed*479.23+now*(24+layer*18))%w,t=(seed*.63261+distRain*(.36+layer*.166))%1;
+     const y=t*h,offset=(x-centre)*(1.+speed*.67*t);
+     ctx.moveTo(centre+offset,y);
+     ctx.lineTo(centre+offset+1.7+offset*speed*.031,y+4+layer*2.6+speed*(6+.023*(y-h*.41)));
+    }
+    ctx.stroke();
    }
-   rainCtx.stroke();
+   if(pref.quality<2||pref.cam===0||rear)return;
+   for(let [x,y,size,age] of droplets){
+    let t=(distRain*(.14+.27*size)+age)%1;
+    const r=1.1+size*4.5,px=x*w+(x-.5)*t*speed*83,py=y*h+(.36-speed)*t*t*59;
+    if(Math.abs(x-.5)<.183&&Math.abs(y-.48)<.22)continue;
+    ctx.globalAlpha=wet*Math.sin(t*Math.PI)*.57;ctx.lineWidth=r*.31;
+    ctx.strokeStyle='#0a152565';ctx.beginPath();ctx.arc(px,py,r,.04,3.23);ctx.stroke();
+    ctx.strokeStyle='#f3faffae';ctx.beginPath();ctx.arc(px,py,r*.83,3.49,5.34);ctx.stroke();
+   }
+   ctx.globalAlpha=1;
   }
   function ghost(){
    if(!trace?.length)return;
@@ -80,7 +104,7 @@ globalThis.Pilot=(()=>{
    race.ghost={d,x,team:opt.ghost.team,tire:0,lateral:0,player:false,ghost:true};
   }
   function render(){
-   ghost();view.render(pref.cam,pref.guide,rear);spray();
+   ghost();view.render(pref.cam,pref.guide,rear,stepTime);spray();
    screen.classList.toggle('push',g.boost===true);screen.classList.toggle('hit',g.flash>.025);
   }
   function set(id,html){const n=$(id);if(n._val!==html){n.innerHTML=html;n._val=html}}

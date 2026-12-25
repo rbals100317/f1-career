@@ -1,8 +1,23 @@
-# APEX SHIFT 2023 · 2.0
+# APEX SHIFT 2023 · 3.0
 
 한국어로 즐기는 3D 포뮬러 레이싱과 드라이버 커리어입니다. 브라우저에서 [게임을 시작](https://rbals100317.github.io/f1-career/)하거나 [서킷별 공식 자료와 구현 범위](CIRCUITS.md)를 확인하세요.
 
 ![APEX SHIFT](art/lights.webp)
+
+## 그래픽
+
+환경 설정에서 품질을 선택한 뒤 주행을 시작하세요. 처음 실행하면 HIGH로 시작합니다. 저장된 그래픽 설정과 커리어 슬롯은 유지됩니다.
+
+| 설정 | 렌더링 폭 상한 | 방향성 그림자 | 젖은 노면의 추가 렌더링 |
+|---|---:|---:|---|
+| LOW | 1280px | 접촉 그림자 | 재질 변화만 |
+| MEDIUM | 1600px | 1024px | 재질 변화만 |
+| HIGH | 1920px | 2048px | 가로·세로 50% |
+| ULTRA | 3200px | 4096px | 가로·세로 75% |
+
+- 실제 해상도는 창 크기, 픽셀 비율과 기기 제한에 따라 달라집니다. LOW와 MEDIUM은 프레임이 낮을 때 해상도를 조정합니다. HIGH와 ULTRA는 주행 중 자동으로 해상도를 바꾸지 않습니다.
+- Chrome 등 WebGL 2를 지원하는 브라우저를 권장합니다. WebGL 1에서는 경량 3D 모드로, WebGL을 사용할 수 없는 경우에는 2D 주행 화면으로 전환합니다.
+- [그래픽 변경 사항과 시험 방법](GRAPHICS.md)에서 모델, 조명, 검증 범위와 한계를 확인할 수 있습니다.
 
 ## 커리어
 
@@ -41,6 +56,7 @@
 설치 없이 저장소의 `index.html`을 열 수 있습니다. 테스트는 Node.js에서 아래 명령으로 실행합니다.
 
 ```sh
+node tests/graphics.cjs
 node tests/rules.cjs
 node tests/season.cjs
 node tests/season.cjs --full
