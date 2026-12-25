@@ -1,0 +1,10 @@
+{"level":0,"tri":92378,"unique":64172,"wasBytes":13302432,"nowBytes":3634524}
+LOD 0 92378 triangles [ '0.999', '-2.611', '2.891' ]
+{"level":1,"tri":16108,"unique":11561,"wasBytes":2319552,"nowBytes":651576}
+LOD 1 16108 triangles [ '0.999', '-2.611', '2.891' ]
+{"level":2,"tri":2364,"unique":1770,"wasBytes":340416,"nowBytes":99144}
+LOD 2 2364 triangles [ '0.995', '-2.611', '2.891' ]
+PASS 22 courses, 95552 vegetation placements. Minimum projected clearance 2.95 m
+
+
+Exit 0

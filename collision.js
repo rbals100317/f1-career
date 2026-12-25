@@ -19,10 +19,11 @@ globalThis.DamageSystem=(()=>{
  }
  function hit(s,c,side,where,speed,angle=0,material='wall',offset=side*.66,otherMass=Infinity){
   if(!c.scars)init(c);
-  const h=c.health,m=798+c.fuel,[e,transfer]=materials[material],z=where>0?2.43:where<0?-2.16:0;
-  const arm=offset*Math.cos(angle)-z*Math.sin(angle),mu=1/(1/m+1/otherMass+arm*arm/1210);
+  const h=c.health,m=c.body.mass||798+c.fuel,[e,transfer]=materials[material],z=where>0?2.43:where<0?-2.16:0;
+  const inertia=c.body.iy||1210;
+  const arm=(offset-(c.body.cgX||0))*Math.cos(angle)-(z-(c.body.cgZ||0))*Math.sin(angle),mu=1/(1/m+1/otherMass+arm*arm/inertia);
   const vn=Math.max(0,speed),impulse=(1+e)*mu*vn,energy=.5*mu*vn*vn*(1-e*e)*transfer;
-  const k=Math.sqrt(Math.max(0,energy-2800)/139000)/(1+.05*c.durability);
+  const k=Math.sqrt(Math.max(0,energy-(material==="car"||material==="rubber"?4100:3300))/139000)/(1+.05*c.durability);
   c.lastHit={x:offset,z,angle,normal:vn,impulse,energy,material,time:s.time};
   if(!k)return;
   const S=side<0?'L':'R',opp=side<0?'R':'L',i=(side<0?0:1)+(where<0?2:0),w=c.wheels[i];
@@ -58,7 +59,7 @@ globalThis.DamageSystem=(()=>{
   if(centre)c.wheels[i^1].arm=Math.max(0,c.wheels[i^1].arm-.75*strain);
   if(strain>.69||w.arm<.28){w.puncture=true;w.tear=Math.min(1,strain)}
   c.damage=clamp(c.damage+31*k,0,100);
-  c.cool=.36;c.flash=.24;c.body.yawRate=clamp(c.body.yawRate-impulse*arm/1210*.22,-1.5,1.5);
+  c.cool=.36;c.flash=.24;c.body.yawRate=clamp(c.body.yawRate-impulse*arm/inertia*(vn<6?.105:.22),-1.5,1.5);
   if(w.arm<.09){w.tether=true;c.danger=true}
   if(w.tether&&tyre&&speed>10)c.pendingOut=true;
   if(h.ice<.09||h.gearbox<.08||h.crushF<.06||h.crushR<.06||h.cell<.88||w.tether&&!c.pendingOut||c.damage>=100)c.out=1;
@@ -75,7 +76,10 @@ globalThis.DamageSystem=(()=>{
   }
   const rim=w.find(a=>a.puncture&&a.pressure<5);
   if(rim)f.side=Math.sign(rim.x);
-  f.spark=Math.max(f.spark-dt,((rim||scrape>500||edge)&&c.v>10)?.14:0);
+  if(scrape>640||rim){
+   f.x=rim?rim.x:b.skidX;f.z=rim?rim.z-.18:b.skidZ;f.intensity=rim?.5:clamp(scrape/7200,.16,1)
+  }
+  f.spark=Math.max(f.spark-dt,((rim||scrape>640)&&c.v>13)?.074:0);
   f.steam=clamp((1-h.cooling)*Math.max(0,c.powertrain.coolant-73)/24,0,1);
   f.smoke=clamp(Math.max(0,(c.powertrain.oil-148)/35,(c.powertrain.coolant-133)/41,.45-h.ice),0,1);
   if(c.powertrain.coolant>170||h.ice<.06||h.gearbox<.05)c.out=1;
@@ -113,8 +117,10 @@ globalThis.CollisionSystem=(()=>{
  const near=(x,L)=>x-Math.round(x/L)*L;
  function wall(s,c,limit){
   if(Math.abs(c.x)<=limit)return false;
-  const side=Math.sign(c.x),lv=Math.abs(c.lateral);
-  c.x=side*(limit-.025);c.lateral=-side*Math.max(1,lv*.36);
+  const side=Math.sign(c.x),lv=side*c.lateral;
+  c.x=side*(limit-.025);
+  if(lv<=0)return false;
+  c.lateral=-side*lv*.36;
   if(c.cool>0)return false;
   const normal=lv+Math.abs(Math.sin(c.body.yaw))*c.v;
   const soft=s.t.at(c.d).wall>13;
@@ -138,27 +144,37 @@ globalThis.CollisionSystem=(()=>{
     const lead=d0>=0?u:v,back=lead===u?v:u;
     const side=x0>=0?1:-1,along=Math.abs(d0)>3.47&&Math.abs(x0)<1.77;
     const impact=along?Math.max(0,back.v-lead.v):Math.max(0,(v.lateral-u.lateral)*side);
+    const m1=u.body.mass||798+u.fuel,m2=v.body.mass||798+v.fuel,eff=1/(1/m1+1/m2);
+    // Apply equal and opposite impulses to both cars. Tangential impulse cannot
+    // reverse the relative sliding direction or exceed the friction budget.
+    const normalImpulse=impact*1.18*eff;
     if(along){
-     const j=impact*1.18/(1/(798+lead.fuel)+1/(798+back.fuel));
-     lead.v+=j/(798+lead.fuel);back.v=Math.max(0,back.v-j/(798+back.fuel));
+     const friction=clamp(eff*(v.lateral-u.lateral),-.21*normalImpulse,.21*normalImpulse);
+     u.lateral+=friction/m1;v.lateral-=friction/m2;
+     lead.v+=normalImpulse/(lead===u?m1:m2);back.v=Math.max(0,back.v-normalImpulse/(back===u?m1:m2));
      back.d-=Math.max(0,4.92-near(lead.d-back.d,L));
     }else{
-     const push=Math.max(0,2.05-side*x)/2;
-     u.x+=side*push;v.x-=side*push;
-     u.lateral+=side*impact*.64;v.lateral-=side*impact*.64;
+     const push=Math.max(0,2.05-side*x)*eff;
+     u.x+=side*push/m1;v.x-=side*push/m2;
+     u.lateral+=side*normalImpulse/m1;v.lateral-=side*normalImpulse/m2;
+     const friction=clamp(eff*(v.v-u.v),-.145*normalImpulse,.145*normalImpulse);
+     u.v+=friction/m1;v.v-=friction/m2;
     }
     if(!u.cool&&!v.cool&&impact>3.5){
      s.collisions++;
      const tyres=!along&&(Math.abs(d0)<.76||Math.abs(Math.abs(d0)-3.55)<.68);
      const kind=tyres?'rubber':'car',n=along?0:1.48;
      const off=along?Math.min(.88,Math.abs(x0)*.5):.85;
-     DamageSystem.hit(s,u,-side,along||tyres?u===back?1:-1:0,impact,n,kind,-side*off,798+v.fuel);
-     DamageSystem.hit(s,v,side,along||tyres?v===back?1:-1:0,impact,n,kind,side*off,798+u.fuel);
+     DamageSystem.hit(s,u,-side,along||tyres?u===back?1:-1:0,impact,n,kind,-side*off,m2);
+     DamageSystem.hit(s,v,side,along||tyres?v===back?1:-1:0,impact,n,kind,side*off,m1);
      if(tyres){
       const a=back.wheels[(back===u?-side:side)>0?1:0],b=lead.wheels[2+((lead===u?-side:side)<0?0:1)];
       const shear=clamp((a.omega-b.omega)*.34,-impact*2,impact*2);
       a.omega-=shear;b.omega+=shear*a.inertia/b.inertia;
-      const lift=Math.max(0,impact+.23*Math.abs(back.v-lead.v)-6);
+      // A rear tyre already moving away cannot ramp the trailing front wheel into the air.
+      // Restrict longitudinal lift to a closing front/rear pair. Lateral impacts still carry energy.
+      const closing=Math.abs(d0)>2.8?Math.max(0,back.v-lead.v):0;
+      const lift=Math.max(0,impact+.23*closing-6);
       if(lift>0)Object.assign(back.airborne,{v:Math.min(8,lift*.52),omega:(back===u?-side:side)*Math.min(8,lift*410/318),spin:lift*.095});
      }
      if(s.control)Officials.contact(s,back,lead,along,impact,Math.abs(d0));
@@ -185,7 +201,7 @@ globalThis.CollisionSystem=(()=>{
      if(Math.abs(near(v.d-a.d,s.t.length))<2.5+Math.abs(v.d-v.prevD-a.d+prev)){
       const k=clamp(.5*a.mass*(v.v-a.v)**2/38000,.015,.5);
       v.health.floor=Math.max(0,v.health.floor-k);a.hit.push(v.id);
-      if(k>.12&&Math.abs(a.x-v.x)>.48)v.wheels[a.x<v.x?0:1].puncture=true;
+      if(k>.175&&Math.abs(Math.abs(a.x-v.x)-.8)<.26)v.wheels[a.x<v.x?0:1].puncture=true;
       a.v=v.v*.46;a.vy=2;a.u+=(a.x<v.x?-1:1)*3;
      }
     }

@@ -1,0 +1,17 @@
+{ player: true, pursuit: false, seconds: 0, detail: undefined }
+{
+  player: true,
+  pursuit: true,
+  seconds: 5,
+  detail: 'NOR 후방 9.0m · 직선에서 재차 진로 차단'
+}
+{ player: false, pursuit: false, seconds: 0, detail: undefined }
+{
+  player: false,
+  pursuit: true,
+  seconds: 5,
+  detail: 'NOR 후방 9.0m · 직선에서 재차 진로 차단'
+}
+
+
+Exit 0

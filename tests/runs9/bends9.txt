@@ -1,0 +1,5 @@
+332 sectors completed, 0 retirements. Actual 120 Hz autopilot, dry.
+PASS isolated trial sectors, ghost validation and best lap
+
+
+Exit 0

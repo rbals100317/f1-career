@@ -1,5 +1,6 @@
 // APEX SHIFT  •  ui.js
 "use strict";
+if(typeof require==='function'&&typeof document==='undefined'&&!globalThis.Director)require('./director.js');
 globalThis.UI=(()=>{
  const {teams,circuits,clamp,tires,upgrade}=Grid, C=Career;
  const icons={
@@ -65,18 +66,11 @@ globalThis.UI=(()=>{
  }
  const entry=(back,kicker,title,extra='')=>`<div class="entry">${ib(back,'이전으로','left')}<div><small class="en">${kicker}</small><h1>${title}</h1></div><div class="spacer"></div>${extra}</div>`;
  function menu(v){
-  const g=v.slots[v.slot];
-  return `<div class="titleScreen"><div class="heroImage"></div>${top(v)}
-  <div class="titleMain"><div class="eyebrow"><i></i> FORMULA 1 <b></b> 2023 &nbsp; / &nbsp; DRIVER SERIES</div>
-  <h1 class="bigTitle">DRIVER<br>CAREER<span>.</span></h1>
-  <div class="actions">${button(g?'continue':'new',g?'커리어 이어하기':'새 커리어 시작','arrow','primary heroBtn')}
-  ${g?`<div class="savetag">${esc(g.name)} <i></i> ${teams[g.team].en} <i></i> S${pad(g.year)} &nbsp; ${g.champ?'시즌 종료':'R'+pad(g.round+1)+' '+C.circuit(g).city}</div>`:''}
-  ${button('quick','그랑프리','flag','glass')}${button('time','타임 트라이얼','clock','glass')}</div></div>
-  <footer><button data-act="slots" class="slot">${icon('save',17)}<span>저장 슬롯 <b>${pad(v.slot+1)}</b></span>${icon('down',16)}</button><button class="labOpen" data-act="lab">차량 분석실　↗</button><span class="deskHint"><kbd>↑</kbd><kbd>↓</kbd> 이동 <kbd>Enter</kbd> 선택</span><div class="spacer"></div><span class="version">APEX SHIFT &nbsp; / &nbsp; 6.0</span></footer></div>`;
+  return Director.home(v);
  }
  function profile(v){
   const d=v.draft;
-  return `<div class="shell">${top(v,'새 커리어')}<div class="wrap">${entry('home','01 &nbsp; / &nbsp; 02 &emsp; DRIVER PROFILE','드라이버 등록')}
+  return `<div class="shell">${top(v,'새 커리어')}<div class="wrap">${entry('home','01 &nbsp; / &nbsp; 03 &emsp; DRIVER PROFILE','드라이버 등록')}
   <div class="split create"><section class="pane">
   <div class="profileForm"><label>드라이버 이름<input id="name" type="text" value="${esc(d.name)}" maxlength="16" autocomplete="off" placeholder="이름 입력"></label>
   <label>약칭<input id="code" value="${esc(d.code)}" maxlength="3" autocomplete="off" style="text-transform:uppercase"></label><label>번호<input id="number" type="number" value="${d.number}" min="1" max="99"></label></div>
@@ -93,25 +87,26 @@ globalThis.UI=(()=>{
  function teamSelect(v){
   let d=v.draft,t=teams[d.team],renew=v.page==='transfer',g=v.g,can=!renew||C.eligible(g,t.id);
   return `<div class="shell" style="--team:${t.color}">${top(v,renew?'계약 협상':'새 커리어')}<div class="wrap">
-  ${entry(renew?'final':'profile',renew?'SEASON '+pad(g.year+1)+' &nbsp; / &nbsp; CONTRACTS':'02 &nbsp; / &nbsp; 02 &emsp; TEAM SELECTION',renew?'다음 시즌 계약':'첫 소속팀 선택',renew?`<b>평판 &nbsp;${g.rep}</b>`:'')}
+  ${entry(renew?'final':'profile',renew?'SEASON '+pad(g.year+1)+' &nbsp; / &nbsp; CONTRACTS':'02 &nbsp; / &nbsp; 03 &emsp; TEAM SELECTION',renew?'다음 시즌 계약':'첫 소속팀 선택',renew?`<b>평판 &nbsp;${g.rep}</b>`:'')}
   <div class="split choose"><section class="teamlist">${teams.map((a,i)=>`<button class="teamitem ${i===t.id?'on':''}" data-act="draft:team:${i}" style="--team:${a.color}"><i></i><span>${a.en}<small>${renew&&g.team===i?'현 소속팀':renew&&!C.eligible(g,i)?esc(g.diary?.terms?.find(x=>x.team===i)?.reason||'제안 없음'):a.name}</small></span><b>${renew?g.teamPower[i]:a.power}</b></button>`).join('')}</section>
   <div class="pane teamview">
   <div class="showroom"><div class="showname"><span class="en">RACING TEAM</span><h2>${t.en}</h2></div><canvas id="showcar" aria-label="${t.name} 경주차 미리보기"></canvas></div>
   <div class="stripStats">${stat('차량 성능',renew?g.teamPower[t.id]:t.power)}${stat('결승 목표','P'+t.goal+' 이내')}${stat('계약 기간',(renew?(g.diary?.terms?.find(x=>x.team===d.team)?.years||1):1)+'시즌')}</div>
-  ${field('팀메이트',seg('draft:mate',t.drivers.map(a=>`${a.name} <small>${a.skill}</small>`),d.mate),'선택한 선수와 한 팀으로 출전')}
+  ${field('팀메이트',seg('draft:mate',(renew?C.succession(g).grid[t.id]:t.drivers).map(a=>`${esc(a.name)} <small>${a.skill}</small>`),d.mate),'선택한 선수와 한 팀으로 출전')}
   ${renew?`<p class="dim">${g.team===d.team?'재계약 · 140 RP 지급 · 부품 단계별 1단계 감소':'이적 · 60 RP 지급 · 부품 단계별 2단계 감소'}</p>`:''}
-  ${button(renew?'sign':'start',can?`${t.name} 계약 체결`:(g?.diary?.terms?.find(a=>a.team===t.id)?.reason||'계약 조건 미충족'),'arrow','primary wide',!can)}
+  ${button(renew?'sign':'start',can?(renew?`${t.name} 계약 체결`:`${t.name} · 개러지 설정`):(g?.diary?.terms?.find(a=>a.team===t.id)?.reason||'계약 조건 미충족'),'arrow','primary wide',!can)}
   </div></div></div></div>`;
  }
  function quick(v){
-  let d=v.draft,t=circuits[d.track],trial=v.page==='time',best=v.records[d.track];
-  const laps=d.percent?Math.ceil(t.laps*d.percent/100):1;
+  let d=v.draft,t=circuits[d.track],trial=v.page==='time',best=v.trials?.[Director.key(d)]?.lap;
+  const laps=d.percent?Math.ceil(t.laps*d.percent/100):d.laps||1;
   return `<div class="shell">${top(v,'싱글 플레이')}<div class="wrap">${entry('home',trial?'TIME TRIAL':'GRAND PRIX',trial?'타임 트라이얼':'그랑프리')}
   <div class="split quickGrid"><section class="pane">
    ${field('2023 시즌 · 서킷',`<div class="tracklist">${circuits.map(c=>`<button class="${d.track===c.i?'on':''}" data-act="draft:track:${c.i}"><small>${c.code}</small>${c.city}</button>`).join('')}</div>`)}
    ${field('팀',`<select aria-label="팀" id="team">${teams.map(x=>`<option value="${x.id}" ${d.team===x.id?'selected':''}>${x.en} · ${x.name}</option>`).join('')}</select>`)}
    ${trial?'':`${field('레이스 거리',seg('draft:percent',[[0,'1랩'],[25,'25%'],[50,'50%'],[100,'100%']],d.percent),laps+'랩 · '+C.totalDistance(t,laps)+' km')}${field('날씨',seg('draft:sky',Object.entries(C.weather),d.sky))}${field('AI 난이도',seg('draft:ai',numbers,d.ai))}`}
-   ${trial?button('tune',d.tune?'차량 세팅 · 사용자 지정':'상세 차량 세팅','gear','secondary wide'):''}
+   ${trial?Director.trialPanel(v):Director.gridPanel(d)}
+   ${trial?button('tune',d.tune?'차량 세팅 · 사용자 지정':'차량 세팅','gear','secondary wide'):''}
    ${button('goQuick',trial?'플라잉 랩 시작':'그리드로 이동','arrow','primary wide')}</section>
    <div class="pane trackcard">${section(t.country+' 그랑프리',`<span class="en">${t.code}</span>`)}${map(t.i)}<h2>${t.city}</h2><span class="en">${t.en}</span>
    <div class="stripStats">${stat('1랩',(t.length/1000).toFixed(3)+' km')}${stat('코너',t.turns+'개')}${stat('DRS 구간',t.drs.length+'곳')}</div><div class="stripStats">${stat('결승 기준',t.laps+' LAPS')}${stat('공식 거리',(t.distance/1000).toFixed(3)+' km')}${trial?stat('개인 최고',Racing.fmt(best)):stat('피트 제한',t.pitLimit+' km/h')}</div><div class="mapKey">● 계측선 &nbsp; ○ 섹터 &nbsp; <b>━ DRS</b></div><p class="dim">${t.tip}</p></div></div></div></div>`;

@@ -1,0 +1,105 @@
+#hud[data-variant="1"] :is(#tower,#mfd,#nextTurn,#status,.times,.loc),#hud[data-variant="2"] :is(#mapBox,.loc,#nextTurn),#hud[data-variant="3"].cock9 :is(.driveInfo,#status,#nextTurn){display:none!important}
+#hud[data-variant="2"] .chrono{font-variant-numeric:tabular-nums}
+/* Keep the modeled steering wheel clear. Retain working controls in the lower strip. */
+.game.physical9 #inCar .rim{width:auto;background:none;border:0;box-shadow:none;transform:none!important;padding:0}
+.game.physical9 #inCar .wheelLed,.game.physical9 #inCar .dash{display:none}
+.game.physical9 #inCar #wheel{bottom:1.5%;width:auto}
+.game.physical9 #wheel .rim,.game.physical9 #wheel .rim>div:not(.wheelLed){display:flex;align-items:center;gap:5px}
+.game.physical9 #wheel .rim button{border-radius:3px;border:1px solid #8796ab5c;background:#111721db;width:auto;min-width:2.6em;height:2.1em;padding:2px 7px;font-size:12px}
+.game.physical9 #inCar canvas{border-width:3px;border-radius:10px}
+.game.extended9 #inCar #rear-1{left:clamp(249px,25%,395px);width:14%;top:29%}
+@media(max-width:940px){.game.extended9 #inCar #rear-1{top:69%;left:6%}}
+/* Homepage and track sessions. Keep the full width of the pit bay visible on widescreens. */
+body{font-variant-numeric:tabular-nums}
+button,input,select{transition:background-color .12s,color .12s,border-color .12s}
+.shell .pane,.shell .btn,.dialog,.shell .tracklist button,.shell .seg,.shell .seg button,.shell .teamitem{border-radius:3px}
+.shell .pane{box-shadow:none}
+.dialogHead h2,.shell h1{letter-spacing:-.05em}
+#app .season9{--pad:clamp(28px,4.1vw,100px);background:#0b0d10;--brand:#ff3030;--nav:clamp(342px,32.4vw,690px)}
+#app .season9 header{min-height:clamp(58px,9vh,115px);padding-top:0}
+#app .season9 header:after{display:none}
+#app .season9 .homeBay{inset:0 0 0 calc(var(--nav) - 5vw);height:100%;mask-image:linear-gradient(90deg,transparent,#000 15%);background-color:#0b0d10}
+#app .season9 .homeBay:after{background:linear-gradient(#05070a99,transparent 20%,transparent 67%,#070a0ed9 95%,#07090c)}
+#app .season9 .titleMain{width:var(--nav);padding:2vh 2vw 2vh var(--pad);pointer-events:auto;justify-content:center}
+.season9 .kicker9{margin-bottom:1.3vh;display:flex;align-items:center;gap:12px;font:700 clamp(10px,.76vw,17px) var(--num);letter-spacing:.15em;color:#aab0ba}
+.season9 .kicker9:before{content:'';height:2px;width:36px;background:#ff3030}
+.season9 .seasonTitle{font:italic 950 clamp(47px,min(5.1vw,9.1vh),120px)/.88 var(--wide);letter-spacing:-.074em;margin:0 0 3.6vh;color:#f2f4f7;white-space:nowrap}
+.season9 .seasonTitle span{color:#ff3030}
+#app .season9 .actions{display:grid;gap:0;width:100%}
+#app .season9 .actions button{width:100%;text-align:left;display:flex;align-items:center;justify-content:space-between;color:#d8dce3;gap:7px;padding:0 1.1vw 0 .72vw;background:transparent;min-height:clamp(37px,5.62vh,85px);border-bottom:1px solid #ffffff1b;font-weight:650;font-size:clamp(14px,1.09vw,24px)}
+#app .season9 .actions button svg{color:#929eac;width:1.11em}
+#app .season9 .actions button:hover,#app .season9 .actions button:focus-visible{background:#21252c;color:white}
+#app .season9 .actions button:focus-visible svg,#app .season9 .actions button:hover svg{color:white}
+#app .season9 .actions button:first-child{font-size:clamp(16px,1.22vw,28px);font-weight:800;border:0;background:#f23132;padding:0 1.1vw;min-height:clamp(48px,6.9vh,96px);margin-bottom:.65vh;color:#fff}
+#app .season9 .actions button:first-child svg{color:white}
+#app .season9 .actions button:first-child:hover{background:#d21e25}
+.season9 .slotInfo{font-size:.88rem;line-height:1.63;padding:.56rem .7rem;margin-bottom:.6rem;color:#bec6d2;border-left:2px solid var(--team)}
+.season9 .slotInfo strong{color:#fff}
+.season9 .homeID{position:absolute;bottom:12.65vh;left:calc(var(--nav) + 4.9vw);display:grid;padding:0 0 0 1.1vw;gap:.3rem;border-left:.27rem solid var(--team);pointer-events:none;text-shadow:0 2px 5px #000}
+.season9 .homeID strong{font:900 italic clamp(18px,2.08vw,50px) / 1 var(--wide);letter-spacing:-.045em}
+.season9 .homeID span,.season9 .version{font:700 clamp(11px,.79vw,16px) var(--num);color:#c2cbd6;letter-spacing:.1em}
+.season9 .homeBay .cameraBar,.fullBay .cameraBar{box-shadow:none;align-items:stretch}
+.season9 .cameraBar button,.season9 .cameraBar select,.fullBay .cameraBar button{border-radius:0;background:#0b0d10c4}
+.season9 .cameraBar button:hover{background:#282e36}
+.season9 footer{height:clamp(52px,8.5vh,120px);color:var(--muted);gap:1.85rem;font-size:.9rem}
+.season9 footer button{color:var(--white);font-weight:600}
+.season9 footer .go9{display:flex;align-items:center;gap:9px}
+#app .season9 footer button:hover{color:#ff665d}
+.season9 .go9 svg{color:#fa413e}
+.scenarioList{display:grid;gap:0}
+.scenarioList button{display:flex;gap:16px;align-items:center;text-align:left;padding:14px 6px;border-bottom:1px solid #ffffff23}
+.scenarioList button:hover,.scenarioList button:focus-visible{background:#292f37}
+.scenarioList b{min-width:35px;color:var(--muted);font:italic 900 1.3rem var(--num)}
+.scenarioList strong{display:block;font-size:1.1rem}
+.scenarioList small,.tag9{display:block;margin-top:4px;color:#b5bdc8;font-size:.86rem}
+.scenarioList svg{margin-left:auto}
+.h9grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:.9em 0}
+.h9grid label{min-width:0;display:grid;gap:6px;font-size:.92rem}
+.h9grid select,.h9grid input{width:100%;padding:.5rem;min-height:38px;background:#141820;border:1px solid #394350}
+#photodesk{position:fixed;inset:0;background:#07080b;display:grid;grid-template-columns:minmax(0,1fr) minmax(275px,21vw);z-index:999;pointer-events:auto}
+#photodesk .stage9{display:flex;align-items:center;overflow:hidden;position:relative}
+#photodesk .stage9 canvas{display:block;width:100%;aspect-ratio:16/9;touch-action:none;cursor:grab}
+ #photodesk section{min-width:0;overflow-x:hidden;background:var(--pane);padding:22px;overflow:auto}
+#photodesk h2{margin:.1em 0 1.3em}
+#photodesk label{display:flex;justify-content:space-between;margin:18px 0 6px;font-weight:600}
+#photodesk input{width:100%;accent-color:var(--brand)}
+#photodesk output{color:#bcc5ce;font:1rem var(--num)}
+#photodesk button{margin-top:12px}
+.null9{color:var(--muted);padding:.8rem 0}
+#film [data-review]{margin:2px}
+#film .filmScreen>canvas:first-child{touch-action:none}
+.dialog:has(#film){max-width:1150px;width:min(96vw,1150px)}
+#app .shell .tracklist .on{border-left:3px solid var(--brand)}
+#app .shell .tracklist button:focus-visible{outline-offset:-2px}
+#app .season9 .actions button:active,.shell .btn:active{transform:scale(.988)}
+@media(min-width:800px) and (max-width:1150px){.season9 .homeID strong{font-size:18px}.season9 .homeID{left:calc(var(--nav) + 16px);bottom:19vh}}
+@media(max-width:799px) and (orientation:portrait){
+ #app .season9 .homeBay{inset:0 0 auto;height:42vh;mask-image:linear-gradient(black 78%,transparent)}
+ #app .season9 .homeBay .cameraBar{bottom:11%;right:5vw}
+ #app .season9 .titleMain{width:100%;padding:calc(39vh - 55px) var(--pad) 1rem;justify-content:flex-end;pointer-events:none}
+ #app .season9 .actions{pointer-events:auto}
+ #app .season9 .actions button,#app .season9 .actions button:first-child{padding:0 16px;min-height:44px}
+ #app .season9 .seasonTitle{font-size:clamp(28px,8.1vw,46px);margin-bottom:1rem}
+ .season9 .seasonTitle br,.season9 .homeID,.season9 .deskHint,.season9 footer .version,.season9 .kicker9{display:none}
+ #app .season9 footer{font-size:.83rem;gap:14px}
+ #photodesk{grid-template-columns:1fr;grid-template-rows:min-content minmax(0,1fr)}
+}
+@media(max-height:590px) and (orientation:landscape){
+ #app .season9{--pad:3vw;--nav:clamp(231px,32vw,420px)}
+ #app .season9 header,#app .season9 footer{min-height:38px;height:10vh}
+ .season9 .seasonTitle{font-size:min(5vw,8.8vh);margin:0 0 2vh}
+ #app .season9 .actions button,#app .season9 .actions button:first-child{min-height:max(30px,7.5vh);font-size:13px}
+ .season9 .kicker9,.season9 .deskHint,.season9 .homeID{display:none}
+ #app .season9 .titleMain{padding-block:1vh}
+}
+@media(prefers-reduced-motion:no-preference){.season9 .actions,.shell .entry,.dialogHead{animation:appear9 .18s ease-out}}
+@keyframes appear9{from{opacity:.7;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+body.contrast9{--muted:#d6deec;--line:#ffffff60;--white:#fff}
+body.contrast9 .dim{color:#d6deec}
+body.large9 .dialog,body.large9 .shell{font-size:1.13rem}
+.titleScreen.story .heroImage{background:linear-gradient(90deg,rgba(6,8,13,.91) 4%,rgba(6,8,13,.70) 35%,rgba(6,8,13,.04) 81%),url("art/yas9.webp") center/cover}
+.dialog:has(.labView) .dialogHead,.dialog:has(.tuneGrid) .dialogHead{background:linear-gradient(90deg,#15181e 24%,#15181e44),url("art/bay9.webp") 65% 52% / cover}
+.sector9{display:flex;align-items:center;gap:10px;margin:10px 0}
+.sector9 select{min-width:0;flex:1}
+@media(max-width:700px){.titleScreen.story .heroImage{background-image:linear-gradient(0deg,#080a0e 2%,#080a0edb 52%,transparent),url("art/yas9.webp")}.sector9{align-items:stretch;flex-direction:column}}

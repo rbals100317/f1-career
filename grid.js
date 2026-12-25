@@ -118,7 +118,7 @@ function course(idx){
    a.bank+=.28*(camber(845,145)-camber(3793,239));
   }
   if(track.code==='MON')a.half-=.87*Math.exp(-(((a.d-1305)/75)**2));
-  if(track.code==='AZE')a.half-=2.22*Math.exp(-(((a.d-2530)/75)**2));
+  if(track.code==='AZE')a.half=Math.max(3.8,a.half-2.22*Math.exp(-(((a.d-2530)/75)**2)));
   if(track.code==='MIA')a.half-=1.26*Math.exp(-(((a.d-3490)/95)**2));
   if(track.code==='UAE'){
    const window=(d,r)=>Math.max(0,Math.min(1,1.7-Math.abs(a.d-d)*1.7/r));
@@ -130,15 +130,26 @@ function course(idx){
   a.texture=.0019*Math.sin(2*Math.PI*i*241/count)+.0008*Math.cos(2*Math.PI*i*719/count);
   a.y+=a.texture;
   a.zone=track.drs.findIndex(([,start,end])=>wrap(i*step-start,L)<wrap(end-start,L));
-  a.line=clamp(a.bend*220-(get(i+13).dx*a.dz-get(i+13).dz*a.dx)*-3,-3.5,3.5);
  });
  for(let i=count*2-1;i>=0;i--){
   const a=get(i);a.limit=Math.min(a.cap,Math.sqrt(get(i+1).limit**2+step*47)||a.cap);
+ }
+ // Backward braking envelope. At tight corners retain lateral capacity for the transition.
+ for(let i=count*2-1;i>=0;i--){
+  const a=get(i),next=get(i+1),curv=Math.abs(a.bend)/(1+Math.abs(a.bend)*6);
+  const mid=clamp(1-Math.abs(a.cap-45)/31,0,1);
+  const apex=Math.min(a.cap*(1.042+.011*mid),Math.sqrt(18.65/Math.max(.001,curv-.00495)));
+  const brake=clamp(16+.0042*(next.safe||0)**2,16,34)*(1-.42*clamp(curv*53,0,1));
+  a.safe=Math.min(apex,Math.sqrt((next.safe??99)**2+step*2*brake));
  }
  for(let n=0;n<4;n++){
   const smooth=path.map((a,i)=>[.5*a.bank+.25*(get(i-1).bank+get(i+1).bank),.5*a.half+.25*(get(i-1).half+get(i+1).half)]);
   path.forEach((p,i)=>{[p.bank,p.half]=smooth[i];p.wall=p.half+(['city','night'].includes(track.scene)?4.1:7.6)});
  }
+ path.forEach((a,i)=>{
+  const lineRoom=Math.min(3.5,a.half-1.08);
+  a.line=clamp(a.bend*220-(get(i+13).dx*a.dz-get(i+13).dz*a.dx)*-3,-lineRoom,lineRoom);
+ });
  function sample(dist,x=0){
   let u=wrap(dist,L)/step,k=Math.floor(u),t=u-k,a=get(k),b=get(k+1);
   const dx=mix(a.dx,b.dx,t),dz=mix(a.dz,b.dz,t);

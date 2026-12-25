@@ -1,0 +1,259 @@
+{
+  "version": "9.0",
+  "steering": {
+    "60": {
+      "first": 0.0233,
+      "full": 158.3333,
+      "return": 125,
+      "tap200": 0.0371,
+      "peak": 1
+    },
+    "160": {
+      "first": 0.015,
+      "full": 216.6667,
+      "return": 150,
+      "tap200": 0.0626,
+      "peak": 1
+    },
+    "290": {
+      "first": 0.0088,
+      "full": 325,
+      "return": 175,
+      "tap200": 0.0611,
+      "peak": 1
+    }
+  },
+  "brake": {
+    "m": 75.3748,
+    "s": 1.425,
+    "minSlip": -0.1045,
+    "end": 99.7757
+  },
+  "wetBrake": {
+    "m": 104.8987,
+    "s": 2.0333,
+    "minSlip": -0.1093,
+    "end": 99.8639
+  },
+  "peaks": [
+    [
+      4720.1406,
+      4862.7878
+    ],
+    [
+      4720.3571,
+      4988.0502
+    ],
+    [
+      4717.6057,
+      4859.9547
+    ],
+    [
+      3007.9968,
+      2977.6768
+    ],
+    [
+      4865.5054,
+      4930.6727
+    ]
+  ],
+  "straight": {
+    "t100": 2.125,
+    "t200": 4.3,
+    "v42": 343.5981
+  },
+  "tracks": [
+    {
+      "track": "MON",
+      "auto": false,
+      "done": true,
+      "lap": 78.3598,
+      "peakV": 307.6161,
+      "low": 58.1084,
+      "peakG": 4.2543,
+      "rackDeg": 16.4142,
+      "steer": 0.849,
+      "offS": 0,
+      "offM": 0,
+      "damage": 0,
+      "swaps": 74,
+      "brakes": 215
+    },
+    {
+      "track": "MON",
+      "auto": true,
+      "done": true,
+      "lap": 74.1207,
+      "peakV": 308.3894,
+      "low": 62.0034,
+      "peakG": 3.8412,
+      "rackDeg": 12.6419,
+      "steer": 0.9959,
+      "offS": 0,
+      "offM": 0,
+      "damage": 0,
+      "swaps": 27,
+      "brakes": 50
+    },
+    {
+      "track": "ITA",
+      "auto": false,
+      "done": true,
+      "lap": 87.2066,
+      "peakV": 350.6579,
+      "low": 71.8732,
+      "peakG": 4.5662,
+      "rackDeg": 10.8064,
+      "steer": 0.6854,
+      "offS": 0,
+      "offM": 0,
+      "damage": 0,
+      "swaps": 323,
+      "brakes": 128
+    },
+    {
+      "track": "ITA",
+      "auto": true,
+      "done": true,
+      "lap": 85.2357,
+      "peakV": 336.5668,
+      "low": 77.5457,
+      "peakG": 3.9915,
+      "rackDeg": 7.4721,
+      "steer": 0.999,
+      "offS": 0,
+      "offM": 0,
+      "damage": 0,
+      "swaps": 8,
+      "brakes": 10
+    },
+    {
+      "track": "JPN",
+      "auto": false,
+      "done": true,
+      "lap": 99.6319,
+      "peakV": 350.4993,
+      "low": 78.5944,
+      "peakG": 5.5756,
+      "rackDeg": 9.636,
+      "steer": 0.6488,
+      "offS": 0,
+      "offM": 0,
+      "damage": 0,
+      "swaps": 118,
+      "brakes": 175
+    },
+    {
+      "track": "JPN",
+      "auto": true,
+      "done": true,
+      "lap": 95.683,
+      "peakV": 335.7816,
+      "low": 83.7702,
+      "peakG": 4.5132,
+      "rackDeg": 7.2285,
+      "steer": 0.9933,
+      "offS": 0,
+      "offM": 0,
+      "damage": 0,
+      "swaps": 11,
+      "brakes": 18
+    },
+    {
+      "track": "BEL",
+      "auto": false,
+      "done": true,
+      "lap": 111.8956,
+      "peakV": 350.5152,
+      "low": 68.3434,
+      "peakG": 5.4362,
+      "rackDeg": 11.9954,
+      "steer": 0.7033,
+      "offS": 0,
+      "offM": 0,
+      "damage": 0,
+      "swaps": 276,
+      "brakes": 184
+    },
+    {
+      "track": "BEL",
+      "auto": true,
+      "done": true,
+      "lap": 108.4786,
+      "peakV": 333.269,
+      "low": 73.0365,
+      "peakG": 5.1221,
+      "rackDeg": 8.9658,
+      "steer": 0.9935,
+      "offS": 0,
+      "offM": 0,
+      "damage": 0,
+      "swaps": 8,
+      "brakes": 27
+    },
+    {
+      "track": "GBR",
+      "auto": false,
+      "done": true,
+      "lap": 101.2733,
+      "peakV": 344.8017,
+      "low": 82.5209,
+      "peakG": 5.0024,
+      "rackDeg": 8.8588,
+      "steer": 0.6337,
+      "offS": 0,
+      "offM": 0,
+      "damage": 0,
+      "swaps": 160,
+      "brakes": 201
+    },
+    {
+      "track": "GBR",
+      "auto": true,
+      "done": true,
+      "lap": 96.7933,
+      "peakV": 336.6882,
+      "low": 87.9089,
+      "peakG": 4.3141,
+      "rackDeg": 6.4455,
+      "steer": 0.9441,
+      "offS": 0,
+      "offM": 0,
+      "damage": 0,
+      "swaps": 7,
+      "brakes": 19
+    },
+    {
+      "track": "UAE",
+      "auto": false,
+      "done": true,
+      "lap": 94.3109,
+      "peakV": 350.5759,
+      "low": 68.5171,
+      "peakG": 4.5175,
+      "rackDeg": 12.402,
+      "steer": 0.7301,
+      "offS": 0,
+      "offM": 0,
+      "damage": 0,
+      "swaps": 191,
+      "brakes": 188
+    },
+    {
+      "track": "UAE",
+      "auto": true,
+      "done": true,
+      "lap": 90.3796,
+      "peakV": 337.3888,
+      "low": 72.386,
+      "peakG": 4.1227,
+      "rackDeg": 8.7807,
+      "steer": 0.9817,
+      "offS": 0,
+      "offM": 0,
+      "damage": 0,
+      "swaps": 9,
+      "brakes": 13
+    }
+  ]
+}

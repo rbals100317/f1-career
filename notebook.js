@@ -3,7 +3,9 @@
 globalThis.Notebook=(()=>{
  const {wrap,clamp}=Grid;
  function init(s){s.book={clips:[],ring:[],traces:{},points:[],last:-1,nextSave:0,changes:[],lines:[],active:!!s.opts.record}}
- function car(c){return {id:c.id,team:c.team,d:c.d,x:c.x,v:c.v,brake:c.brake,brakeD:c.brakeD,steer:c.steer,gas:c.throttle,gear:c.powertrain.gear,
+ function car(c){return {pose:[c.body.h,c.body.pitch,c.body.roll,c.body.yaw,c.body.spin||0,c.roadAngle||0,c.airborne.y,c.airborne.roll,c.airborne.pitch],
+  corners:c.wheels.map(w=>[w.travel,w.flex,w.spin,w.camber,w.steerAngle||0,w.arm,w.pressure,+w.puncture,w.fx,w.fy,w.load]),
+  hit:c.damage?{health:{...c.health},lastHit:c.lastHit,damage:c.damage}:null,id:c.id,team:c.team,d:c.d,x:c.x,v:c.v,brake:c.brake,brakeD:c.brakeD,steer:c.steer,gas:c.throttle,gear:c.powertrain.gear,
   rpm:c.powertrain.rpm,ers:c.ers,fuel:c.fuel,tire:c.tire,lap:c.lap,rank:c.rank,bias:c.cfg.bias,pit:c.pit,drs:!!c.drs,can:!!c.canDRS,drag:c.drag,load:c.load,duel:c.duel?{...c.duel}:null}}
  function frame(s){return {t:s.time,cars:s.cars.map(car),flag:s.flag,wet:s.wet,night:s.night}}
  function event(s,kind,a,b,judge){
@@ -48,6 +50,7 @@ globalThis.Notebook=(()=>{
  }
  function tick(s,dt,input){
   const k=s.book,c=s.me;
+  c.topSpeed9=Math.max(c.topSpeed9||0,c.v);
   if(c.pit&&c.firstPit==null){c.firstPit=s.time;save(s,'피트 진입')}
   if(!k?.active||s.time<k.last+.096)return;
   k.last=s.time;
@@ -61,7 +64,7 @@ globalThis.Notebook=(()=>{
    if(!s.seenRain&&s.skyState.rates.some(v=>v>.04)){s.seenRain=true;save(s,'강수 직전')}
    if(s.lastRank>c.rank&&s.time>8&&!c.pit&&s.flag==='green'){
     let v=s.sorted[c.rank];if(v&&!v.pit&&!v.out&&Math.abs(c.d-v.d)<16){
-     s.passed={lap:c.lap,id:v.id};save(s,'추월 직전');event(s,'추월',c,v);
+     k.overtakes=(k.overtakes||0)+1;s.passed={lap:c.lap,id:v.id};save(s,'추월 직전');event(s,'추월',c,v);
     }
    }
    s.lastRank=c.rank;

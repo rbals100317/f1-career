@@ -5,9 +5,9 @@ body.playing{overflow:hidden;overscroll-behavior:none;touch-action:none}
 #ghostDelta{left:50%;top:21%;transform:translateX(-50%);font-size:1.14em}
 #perf:empty,#ghostDelta:empty{display:none}
 #circuit,#spray,#hud,.vignette{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
-.vignette{box-shadow:inset 0 0 8vh #0e102246;background:linear-gradient(#0b0d1718,transparent 26%,transparent 74%,#0303074a)}
-.game.push .vignette{box-shadow:inset 0 0 10vh #1df2ed40}
-.game.hit .vignette{box-shadow:inset 0 0 17vh #f01a1798}
+.vignette{box-shadow:inset 0 0 4vh #0e102220;background:linear-gradient(#0b0d1718,transparent 26%,transparent 74%,#0303074a)}
+
+.game.hit .vignette{box-shadow:inset 0 0 8vh #f01a1755}
 #hud{--g:clamp(14px,2.3vw,52px);--glass:#0c0e17e0;--hs:clamp(12px,.98vw,21px);font-size:var(--hs);font-family:var(--num),var(--sans)}
 .rTop{position:absolute;inset:var(--g) var(--g) auto;display:flex;align-items:flex-start;justify-content:space-between;gap:1em}
 .timing,.chrono{min-width:13.5em;filter:drop-shadow(0 4px 15px #0c0d1426)}
@@ -179,3 +179,8 @@ body.playing{overflow:hidden;overscroll-behavior:none;touch-action:none}
 
 .filmScreen{position:relative}.filmKit{pointer-events:none}#film .filmKit canvas{width:18%;height:auto;aspect-ratio:auto;position:absolute;top:48%;left:5%;border-radius:8px;border:3px solid #0c1218}#film .filmKit canvas+canvas{right:5%;left:auto}.filmKit b{position:absolute;left:50%;transform:translateX(-50%);bottom:6%;background:#091116f0;padding:5px 9px;color:#82ffdc;font:700 clamp(9px,1.25vw,13px) monospace;white-space:nowrap}
 
+
+#raceMenu:has(.quickReady){background:transparent;align-items:end;backdrop-filter:none}
+.quickReady{display:flex;align-items:center;gap:14px;padding:10px 12px 10px 22px;background:#0a101aee;border-radius:12px;margin:0 auto 10vh;color:white;font-size:14px;box-shadow:0 8px 20px #080c1459}
+.quickReady .btn{min-height:40px}
+@media(max-width:640px){.quickReady{flex-wrap:wrap;gap:4px;max-width:93vw;justify-content:center;margin-bottom:22vh}.quickReady span{width:100%;text-align:center}}

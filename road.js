@@ -33,21 +33,44 @@ globalThis.TrackSurface=(()=>{
    a.rubber*=1-.00066*rain*h;a.marbles*=1-.00037*h;
   }
  }
- function kerb(x){
-  if(x<=.208||x>=1.26)return 0;
-  return x<.439?.005+.051*(x-.208)/.231:x<1.18?.056+.008*(x-.439)/.741:.064*(1.26-x)/.08;
+ function kerb(x,type=2){
+  const e=CircuitSite.edge,h=CircuitSite.heights[type];
+  if(x<e[0]||x>e[5])return 0;
+  let i=0;while(i<4&&x>e[i+1])i++;
+  return h[i]+(h[i+1]-h[i])*(x-e[i])/(e[i+1]-e[i]);
+ }
+ // Stable numeric IDs also drive audio and particles. Moisture and rubber overlay asphalt.
+ const names=['asphalt','kerb','concrete','grass','sand','paint','turf','gravel','line','offline','damp','puddle'];
+ const mu=[1,.84,.855,.46,.36,.904,.61,.40],rolling=[.012,.024,.023,.134,.29,.014,.052,.237];
+ function runoff(t,a,x){
+  if(t.code==='UAE'&&((a.d>3760&&a.d<4960)||a.kerb||x<0&&a.d<537))return 2;
+  if(a.wall-a.half<5||x>0&&(a.d<170||a.d>t.length-215))return 2;
+  if(t.scene==='dusk'||t.code==='BHR'||t.code==='QAT')return a.kerb?2:4;
+  if(a.kerb&&['ITA','JPN','BEL','GBR','AUT','NED'].includes(t.code))return 7;
+  return a.kerb?2:3;
  }
  function read(s,c,w,dt){
   const t=s.t,d=wrap(c.d+w.z,t.length),a=t.at(d),x=c.x+w.x,edge=Math.abs(x)-a.half;
   const bin=Math.min(255,Math.floor(d/t.length*N))*lanes,lane=clamp(Math.round(x/a.half*3)+3,0,6);
   const cell=s.cells[bin+lane],travel=c.v*dt*N/t.length;
   w.water=cell.water;w.trackTemp=cell.temp;
-  w.ground=edge<0?0:edge<1.5?(a.kerb?1:2):(a.kerb||a.wall-a.half<5?2:t.scene==='dusk'?4:3);
-  w.road=(a.kerb?kerb(edge):0)+a.texture+(w.ground===4?.008*Math.sin(4*d):0);
-  w.grip=(1+cell.rubber*.047-cell.marbles*.185-.042*w.pickup)*[1,.80,.87,.46,.39][w.ground];
-  w.rr=[.012,.025,.022,.134,.31][w.ground];
-  if(edge>0||travel<=0)return;
-  cell.rubber=clamp(cell.rubber+travel*.00125*(1-.82*s.wet),0,1);
+  const kind=w.ground=edge<0?0:edge<.208?5:edge<1.26&&a.kerb?1:edge<1.5?(a.wall-a.half<5?2:6):runoff(t,a,x);
+  const offset=Math.abs(x-a.line),onLine=offset<1.44,offline=offset>3.7;
+  w.surfaceId=kind|| (w.water>1.95?11:w.water>.28?10:onLine?8:offline?9:0);
+  const height=a.kerb?kerb(edge,CircuitSite.type(t,a,Math.sign(x))):0;
+  // Contact length filters isolated steps. The road force uses the same boundary as the drawn kerb.
+  w.road=a.texture+(height?height*.81:0)+(kind===4||kind===7?.006*Math.sin(4*d):0);
+  const dirty=cell.marbles*.185+.042*w.pickup;
+  w.grip=kind?mu[kind]*(1-.15*clamp(w.water,0,1)*(kind===1||kind===5?1:.25)):
+    1+cell.rubber*.047-dirty-(offline?.031:0);
+  w.rr=rolling[kind];
+  if(travel<=0)return;
+  if(edge>0){
+   if(kind===3||kind===4||kind===7)w.pickup=clamp(w.pickup+travel*(kind===3?.024:.064),0,1);
+   return;
+  }
+  const lock=clamp(-(w.slip||0)-.18,0,.82);
+  cell.rubber=clamp(cell.rubber+travel*(.00125+lock*.049)*(1-.82*clamp(cell.water*.6,0,1)),0,1);
   cell.water*=Math.max(0,1-travel*.021);
   cell.temp+=travel*.027;
   w.pickup=clamp(w.pickup+travel*(cell.marbles*.012-.002*w.pickup),0,1);
@@ -55,7 +78,7 @@ globalThis.TrackSurface=(()=>{
   const outside=s.cells[bin+(lane<3?0:6)];
   outside.marbles=clamp(outside.marbles+travel*.00051*(1+2*w.wear),0,1);
  }
- return {build,read,update,kerb,N,lanes};
+ return {build,read,update,kerb,N,lanes,runoff,names};
 })();
 
 

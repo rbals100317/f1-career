@@ -11,14 +11,21 @@ globalThis.RaceView=(()=>{
  const worldUp=[0,1,0],xyz=a=>[a.x,a.y,a.z],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
  const geometry=[];
  function meshFor(lod){
-  if(!geometry[lod])geometry[lod]=new Float32Array(Model.formula(2,1,lod!==0,0,false,lod).data);
+  if(!geometry[lod])geometry[lod]=IndexedCar(new Float32Array(Model.formula(2,1,lod!==0,0,false,lod).data));
   return geometry[lod];
  }
- const attributes='eye right up forward lens rain night dusk time sunDir dash sheet ghost radius shadowMap albedoMap normalMap foliage crowd reflectionMap resolution shadowStep lightX lightY shadowOrigin forest desert mirrored mirrorY wetPlane studio camMode environmentMap chassis surfaceState liveries courseLength useProbe lights[0]'.split(' ');
+ const attributes='bayLight eye right up forward lens rain night dusk time sunDir dash sheet ghost radius shadowMap albedoMap normalMap foliage crowd reflectionMap resolution shadowStep lightX lightY shadowOrigin forest desert mirrored mirrorY wetPlane studio camMode environmentMap chassis surfaceState liveries courseLength useProbe lights[0]'.split(' ');
  function init(canvas,s,quality=2){
   if(!Number.isInteger(quality)||!presets[quality])quality=2;
-  const cfg=presets[quality],studioOnly=!!s.garage;
-  let gl=canvas.getContext('webgl2',{alpha:studioOnly,antialias:quality!==0,powerPreference:'high-performance',premultipliedAlpha:false});
+  const cfg={...presets[quality]},studioOnly=!!s.garage;
+  const display9=s.vision||{};
+  if(display9.shadow9){
+   cfg.depth=[0,0,1024,2048,4096][display9.shadow9];cfg.radius=cfg.radius||34;
+  }
+  if(display9.reflection9)cfg.mirror=[0,0,.5,.75][display9.reflection9];
+  if(display9.distance9)cfg.range=[0,330,520,740,1025][display9.distance9];
+  cfg.budget=Math.round(cfg.budget*([1,0,.5,1][display9.particles9]??1));
+  let gl=canvas.getContext('webgl2',{alpha:studioOnly,antialias:display9.aa9?display9.aa9===2:quality!==0,powerPreference:'high-performance',premultipliedAlpha:false});
   if(!gl)return legacy(canvas,s,quality);
   const G=gl,arr=G.ARRAY_BUFFER,T=G.TEXTURE_2D,A=G.TEXTURE_2D_ARRAY;
   let disposed=false,stats={draws:0,triangles:0,cars:0,trees:0,buffers:0,textureMiB:0};
@@ -48,6 +55,7 @@ globalThis.RaceView=(()=>{
    }
    G.deleteShader(u.a);G.deleteShader(u.b);G.useProgram(u.p);
    for(const id of attributes)u[id]=G.getUniformLocation(u.p,id);
+   u.place=G.getUniformLocation(u.p,'place');
    for(const [index,id] of ['sheet','albedoMap','normalMap','shadowMap','foliage','crowd','reflectionMap','environmentMap','chassis','surfaceState','liveries'].entries())G.uniform1i(u[id],index);
    return u;
   }
@@ -101,7 +109,7 @@ globalThis.RaceView=(()=>{
   // Environment capture. Initial six faces are followed by one amortized
   // update per frame. Vehicle paint samples mip levels by roughness.
   const cube=G.TEXTURE_CUBE_MAP,side0=G.TEXTURE_CUBE_MAP_POSITIVE_X;
-  const probeSize=studioOnly||quality<2?1:quality===2?128:256;
+  const probeSize=studioOnly?1:([null,1,128,256][display9.reflection9]??(quality<2?1:quality===2?128:256));
   const probe=sampler(7,cube),probeDepth=allocate('Renderbuffer'),probeFB=allocate('Framebuffer');
   for(let i=0;i<6;i++)G.texImage2D(side0+i,0,G.RGBA8,probeSize,probeSize,0,G.RGBA,G.UNSIGNED_BYTE,null);
   G.generateMipmap(cube);filter(cube,true,true);
@@ -136,7 +144,13 @@ globalThis.RaceView=(()=>{
   }
   function upload(input,type='world',count=0){
    const vao=allocate('VertexArray');G.bindVertexArray(vao);
-   const data=input.data||input,screen=type==='screen',n=data.length/(screen?2:12);
+   const data=input.data||input,screen=type==='screen',n=input.indices?.length??data.length/(screen?2:12);
+   let indexType=0;
+   if(input.indices){
+    const elem=allocate('Buffer');G.bindBuffer(G.ELEMENT_ARRAY_BUFFER,elem);stats.buffers++;
+    G.bufferData(G.ELEMENT_ARRAY_BUFFER,input.indices,G.STATIC_DRAW);
+    indexType=input.indices instanceof Uint16Array?G.UNSIGNED_SHORT:G.UNSIGNED_INT
+   }
    const buf=buffer(data instanceof Float32Array?data:new Float32Array(data));
    if(screen)ptr(0,2,2,0);else for(let i=0;i<4;i++)ptr(i,3,12,i*3);
    let instances;
@@ -146,10 +160,12 @@ globalThis.RaceView=(()=>{
     for(let j=0;j<blocks;j++)ptr(4+j,4,blocks*4,4*j,1);
    }
    let ranges=input.sections?.map((v,i)=>({...v,end:input.sections[i+1]?.start??n}));
-   G.bindVertexArray(null);return {vao,n,ranges,instances,buf,count:0};
+   G.bindVertexArray(null);return {vao,n,ranges,instances,buf,count:0,indexType};
   }
   const quad=upload([-1,-1,3,-1,-1,3],'screen'),env={};
   let grove=[],lux=[];
+  const site=CircuitSite.sites[s.t.code];
+  let portMirror=false,underground=0;
   if(!studioOnly){
    const map=World.makeTrack(s.t,quality);
    grove=map.trees.sites;lux=map.detail.lights;
@@ -159,8 +175,8 @@ globalThis.RaceView=(()=>{
   shadowGeo.quad([-1.415,.024,-3.08],[1.415,.024,-3.08],[1.415,.024,3.03],[-1.415,.024,3.03],'#000000',8);
   const treeGeo=new Mesh();
   treeGeo.quad([-.5,1,0],[.5,1,0],[.5,0,0],[-.5,0,0],'#eeeeee',23);
-  const maxCars=24,models=[0,1,2].map(i=>({mesh:upload(meshFor(i),'car',maxCars),data:new Float32Array(maxCars*32),n:0}));
-  const shadeMesh=upload(shadowGeo,'car',maxCars),shadeData=new Float32Array(maxCars*32),ghostModel=upload(meshFor(1),'car',1),ghostData=new Float32Array(32);
+  const maxCars=24,models=(studioOnly?[0]:[0,1,2]).map(i=>({mesh:upload(meshFor(i),'car',maxCars),data:new Float32Array(maxCars*32),n:0}));
+  const shadeMesh=upload(shadowGeo,'car',maxCars),shadeData=new Float32Array(maxCars*32),ghostModel=studioOnly?null:upload(meshFor(1),'car',1),ghostData=new Float32Array(32);
   const trees=upload(treeGeo,'tree',Math.max(grove.length,1)),leaves=new Float32Array(grove.length*8);
   const fxData=new Float32Array(cfg.budget*11),fxVAO=allocate('VertexArray');
   G.bindVertexArray(fxVAO);const fxBuffer=buffer(fxData.byteLength,true);
@@ -171,7 +187,9 @@ globalThis.RaceView=(()=>{
   }
   function drawInst(m){
    if(!m.count)return;
-   G.bindVertexArray(m.vao);G.drawArraysInstanced(G.TRIANGLES,0,m.n,m.count);
+   G.bindVertexArray(m.vao);
+   if(m.indexType)G.drawElementsInstanced(G.TRIANGLES,m.n,m.indexType,0,m.count);
+   else G.drawArraysInstanced(G.TRIANGLES,0,m.n,m.count);
    stats.draws++;stats.triangles+=m.n*m.count/3;
   }
   function draw(m,light=false,short=false){
@@ -227,15 +245,16 @@ globalThis.RaceView=(()=>{
    G.useProgram(u.p);
    const flip=v=>[v[0],-v[1],v[2]];
    G.uniform3fv(u.forward,mirror?flip(forward):forward);G.uniform3fv(u.up,mirror?flip(up):up);
+   if(u.place)G.uniform4f(u.place,site?.ridge??.05,site?.cloud??.4,site?.haze??1,underground);
    G.uniform3fv(u.right,mirror?flip(right):right);G.uniform3fv(u.sunDir,sun);
    G.uniform3fv(u.eye,mirror?[eye[0],height*2-eye[1],eye[2]]:eye);
    G.uniform2f(u.lens,lx,ly);G.uniform1f(u.night,studioOnly?0:night);G.uniform1f(u.dusk,studioOnly?0:dusk);
    G.uniform1f(u.courseLength,s.t.length);G.uniform1f(u.rain,s.wet||0);G.uniform1f(u.time,s.time||0);
-   G.uniform1f(u.studio,+studioOnly);G.uniform1f(u.forest,+(s.t.scene==='forest'));G.uniform1f(u.desert,+!!dusk);
+   G.uniform1f(u.studio,s.bay?2: +studioOnly);if(u.bayLight){const d=s.bay,f=d?(.64+.36*d.light/100)*(.92+d.pit[7]*.024):1,b=d?(d.temp-5300)/5300:0;G.uniform3f(u.bayLight,f*(1-.18*b),f,f*(1+.32*b))}G.uniform1f(u.forest,+(s.t.scene==='forest'));G.uniform1f(u.desert,+!!dusk);
    G.uniform1f(u.useProbe,+useProbe);G.uniform1f(u.camMode,camMode);G.uniform1f(u.radius,radius);
    G.uniform3fv(u.lightX,lightX);G.uniform3fv(u.lightY,lightY);G.uniform3fv(u.shadowOrigin,origin);
    G.uniform1f(u.shadowStep,canCast?1/dim:0);G.uniform1f(u.mirrored,+mirror);G.uniform1f(u.mirrorY,height||0);
-   G.uniform1f(u.wetPlane,+reflect);G.uniform2f(u.resolution,W,H);G.uniform3fv(u['lights[0]'],closest);
+   G.uniform1f(u.wetPlane,reflect?(portMirror?2:1):0);G.uniform2f(u.resolution,W,H);G.uniform3fv(u['lights[0]'],closest);
    if(u.dash){
     const v=s.me?.v||0,gear=v<.1?0:s.me?.powertrain?.gear||Racing.gear(v),thresholds=[0,0,22,32,42,51,62,73,85,99];
     const rpm=s.me?.powertrain?.rpm?clamp((s.me.powertrain.rpm-6200)/6100,0,1):gear?clamp((v-thresholds[gear])/(thresholds[gear+1]-thresholds[gear]),0,1):0;
@@ -245,40 +264,43 @@ globalThis.RaceView=(()=>{
 
   const histories=new Map(),smoke=[],rng=Grid.seeded(1211);
   let last=-100,dt=0,visualDT=0;
-  // The simulation runs at 60 Hz. Predict only the remaining fraction of
+  // The simulation runs at 120 Hz. Interpolate only the remaining fraction of
   // one tick for the camera and meshes. Never write this into the save state.
   const interpolate=(a,b)=>Math.abs(a-b)<2.1?mix(a,b,Math.min(1,visualDT*120)):b;
   const distance=v=>interpolate(v.prevD,v.d||0);
   const offset=v=>interpolate(v.prevX,v.x||0);
-  // Nineteen RGBA texels per car. Upload once for all LODs, mirrors and shadow passes.
-  stats.textureMiB+=(7*256*4+19*24*16)/1048576;
-  const states=new Float32Array(19*4*24),rigTex=sampler(8);
-  G.texImage2D(T,0,G.RGBA32F,19,24,0,G.RGBA,G.FLOAT,null);
+  // Twenty-three RGBA texels per car. Upload once for all LODs, mirrors and shadow passes.
+  stats.textureMiB+=(7*256*4+23*24*16)/1048576;
+  const states=new Float32Array(23*4*24),rigTex=sampler(8);
+  G.texImage2D(T,0,G.RGBA32F,23,24,0,G.RGBA,G.FLOAT,null);
   param('TEXTURE_MIN_FILTER','NEAREST');param('TEXTURE_MAG_FILTER','NEAREST');
   const roadMap=sampler(9),roadPixels=new Uint8Array(7*256*4);
   G.texImage2D(T,0,G.RGBA8,7,256,0,G.RGBA,G.UNSIGNED_BYTE,roadPixels);filter(T,false);
   let lastMap=-1;
   function rig(v,row){
-   const D=v.design||Engineering.profile(v.team??2,s.t,v.cfg||{rw:22}),d=D.a,k=row*76,h=v.health||{},u=v.cfg,p=v.powertrain;
+   const D=v.design||Engineering.profile(v.team??2,s.t,v.cfg||{rw:22}),d=D.a,k=row*92,h=v.health||{},u=v.cfg,p=v.powertrain;
    states.set([D.wb,D.tf,D.tr,v.team??2,D.ih,D.iw,D.shoulder,D.tip,
     h.podL??1,h.podR??1,h.nose??1,h.wingC??1,h.floorL??1,h.floorR??1,h.diffuser??1,h.drs??1,
     D.vents,D.lips,D.pack,D.posts,
     v.lastHit?.x??0,v.lastHit?.z??0,v.damage??0,s.time||0,D.rake,D.cut,h.halo??1,h.crushR??1],k+48);
    states.set([d[3],d[4],d[5],d[6],d[7],d[8],d[1],d[2],h?.wingL??1,h?.wingR??1,h?.rear??1,h?.body??1,
-    ((u?.fw??22)-22)/12,((u?.rw??22)-22)/12,p?.shift?p.up:0,0],k);
+    ((u?.fw??22)-22)/12,((u?.rw??22)-22)/12,p?.shift?p.up:0,v.clay?1:0],k);
+   states.set(D.sections||Engineering.bodySections[v.team??2],k+76);
    for(let j=0;j<4;j++){
     const w=v.wheels?.[j],i=k+16+j*4;
-    states[i]=(w?.travel||0)-(w?.flex||0)+.005-(w?.puncture?.084*(1-w.pressure/w.nominal):0);
+    states[i]=(w?.travel||0)-(w?.flex||0)-.004-(w?.puncture?.084*(1-w.pressure/w.nominal):0);
     states[i+1]=(w?.camber||0)*-.0174533+(w?.arm<.15?.79:(1-(w?.arm??1))*.17);
     states[i+2]=(w?.flex||0)+(w?.puncture?.086*(1-w.pressure/w.nominal):0);
     states[i+3]=w?.spin??wrap(distance(v)/.36,Math.PI*2);
-    states[i+16]=(w?.toe||0)*.0174533;
+    states[i+16]=(w?.toe||0)*.0174533+(w?.steerAngle??(j<2?v.roadAngle||0:0));
+    states[k+84+j]=clamp((w?.fy||0)/Math.max(500,w?.load||0),-2.8,2.8);
+    states[k+88+j]=clamp((w?.fx||0)/Math.max(500,w?.load||0),-2.8,2.8);
     states[i+17]=w?.disc??0;states[i+18]=w?1-w.wear:v.tread??1;
     states[i+19]=(w?.shift||0)+(w?.bend||0)+(w?.arm<.16?.127:0);
    }
   }
   function updateRig(){
-   bind(8,rigTex);G.texSubImage2D(T,0,0,0,19,24,G.RGBA,G.FLOAT,states);
+   bind(8,rigTex);G.texSubImage2D(T,0,0,0,23,24,G.RGBA,G.FLOAT,states);
    if(s.cells&&(Math.abs(s.time-lastMap)>.15||s.time<lastMap)){
     lastMap=s.time;
     for(let i=0;i<s.cells.length;i++){
@@ -292,7 +314,7 @@ globalThis.RaceView=(()=>{
   function record(data,n,vehicle,where,X,Y,Z,steer,drs){
    const v=vehicle,at=n*32,color=Model.palette(v.team,v.tire,v.player?s.opts.paint:0);
    data.set(X,at);data[at+3]=v.tire;
-   data.set(Y,at+4);data[at+7]=v.brake>.05?1:(v.moist??s.wet)>.28&&(s.time%1)<.54?.94:.017;
+   data.set(Y,at+4);data[at+7]=((v.moist??s.wet)>.28||(v.powertrain?.regen||0)>42000)&&(s.time%1)<.48?.94:.017;
    data.set(Z,at+8);data[at+11]=drs;
    data.set(where,at+12);data[at+15]=steer;
    data.set(color[0],at+16);data[at+19]=wrap(distance(v)/.36,Math.PI*2);
@@ -311,7 +333,7 @@ globalThis.RaceView=(()=>{
   function emit(v,a,x,z,kind){
    if(smoke.length>=cfg.budget)return;
    const side=rng()<.5?-1:1,dust=kind===1,spark=kind===2;
-   let origin=add(add(a,scale(x,side*(spark?.41:.811))),scale(z,-1.92));origin[1]+=.11;
+   let origin=add(add(a,scale(x,spark?(v.fx?.x??0):side*.811)),scale(z,spark?(v.fx?.z??-1.34):-1.92));origin[1]+=spark?.026:.11;
    if(kind>3){origin=add(add(a,scale(x,(v.fx.side||1)*.51)),scale(z,kind===4?0:-1.29));origin[1]+=.61}
    let velocity=add(scale(x,(rng()-.37)*(spark?6:2)*side),scale(z,v.v*(spark?.51:.18)));
    velocity[1]=spark?1.8+rng()*2.51:.44+rng()*1.73;
@@ -343,22 +365,22 @@ globalThis.RaceView=(()=>{
     if(!v.player&&['garage','queue','done'].includes(v.run))continue;
     if(v.out&&!v.player&&(!v.lastHit||s.time-v.lastHit.time>7)||rear&&v.player)continue;
     if(!v.player&&Math.abs(Racing.delta(v.d,c.d,s.t.length))>470)continue;
-    const a=s.t.sample(distance(v),offset(v)),dx=a.x-eye[0],dz=a.z-eye[2];
+    const a=YasExit.at(s.t,v,distance(v),offset(v)),dx=a.x-eye[0],dz=a.z-eye[2];
     if(!v.player&&!visible(dx,dz,4.82,quality===0?215:390))continue;
-    let dist=Math.hypot(dx,dz),yaw=(v.body?.yaw||0)+clamp((v.lateral||0)/Math.max(v.v||32,22),-.133,.133);
-    const Z=unit([a.dx-a.dz*yaw,a.slope,a.dz+a.dx*yaw]),X=unit(cross(Z,worldUp)),Y=cross(X,Z);
+    let dist=Math.hypot(dx,dz),yaw=(v.body?.spin||0)+(v.body?.yaw||0)+clamp((v.lateral||0)/Math.max(v.v||32,22),-.133,.133);
+    const sy=Math.sin(yaw),cy=Math.cos(yaw),Z=unit([a.dx*cy-a.dz*sy,a.slope,a.dz*cy+a.dx*sy]),X=unit(cross(Z,worldUp)),Y=cross(X,Z);
     let pos=xyz(a);
-    const bend=s.t.at(distance(v)+1.74).bend,turn=clamp(bend*3.56+(v.steer||0)*.068,-.352,.352);
+    const turn=v.roadAngle??clamp((v.steer||0)*.068,-.352,.352);
     let h=histories.get(v.id||'ghost');
     if(!h||last<0)h={flap:+!!v.drs,steer:turn,pitch:0,roll:0,rate:0};
-    h.flap=+!!v.drs;h.steer=mix(h.steer,turn,1.-Math.exp(-dt*18));
+    h.flap=mix(h.flap,+!!v.drs,1-Math.exp(-dt*24));h.steer=turn;
     h.pitch=-(v.body?.pitch||0);h.roll=(a.bank||0)-(v.body?.roll||0);
     histories.set(v.id||'ghost',h);
     const flight=v.airborne||{},roll=h.roll+(flight.roll||0),pitch=h.pitch+(flight.pitch||0);
     const attitudeZ=unit(add(scale(Z,Math.cos(pitch)),scale(Y,Math.sin(pitch)))),attitudeX=unit(add(scale(X,Math.cos(roll)),scale(cross(X,attitudeZ),Math.sin(roll))));
     pos[1]+=flight.y||0;
     pos[1]+=.009-(v.body?.h||0);
-    let lod=v.player?0:dist<(quality===3?24:quality===2?13:0)?0:dist<[26,44,62,87][quality]?1:2;
+    let lod=v.player?0:display9.detail9===1?(dist<24?1:2):display9.detail9===2&&dist<25?0:dist<(quality===3?19:quality===2?8.6:0)?0:dist<[25,38,51,78][quality]?1:2;
     const g=models[lod];
     if(v.ghost){
      record(ghostData,0,v,pos,X,Y,Z,h.steer,h.flap);stream(ghostModel,ghostData,1);continue;
@@ -366,10 +388,10 @@ globalThis.RaceView=(()=>{
     count++;record(g.data,g.n++,v,pos,attitudeX,cross(attitudeX,attitudeZ),attitudeZ,h.steer,h.flap);
     if(dist<132)record(shadeData,contact++,v,xyz(a),X,Y,Z,0,0);
     if(dist<76&&v.v>6&&dt>0){
-     let kind=v.fx?.spark>0||v.flash>.04||v.body?.bottom>680?2:Math.abs(v.x)>a.half+.45?1:(v.moist??s.wet)>.18?0:v.wheels?.some(w=>w.slip<-.36)&&v.v>18?3:-1;
+     let kind=v.fx?.spark>0?2:v.wheels?.some(w=>w.ground===3||w.ground===4||w.ground===7)?1:(v.moist??s.wet)>.18?0:v.wheels?.some(w=>w.slip<-.36)&&v.v>18?3:-1;
      if(v.fx?.smoke>.08||v.fx?.steam>.09){h.vapor=(h.vapor||0)+dt*28*Math.max(v.fx.smoke,v.fx.steam);while(h.vapor>=1){emit(v,pos,X,Z,v.fx.smoke>.12?5:4);h.vapor--}}
      if(kind>=0){
-      h.rate+=dt*(kind===2?64:kind===1?23:kind===3?9:28*(v.moist??s.wet))*Math.min(1,v.v*.037);
+      h.rate+=dt*(kind===2?35*(v.fx.intensity??.5):kind===1?15:kind===3?7:21*(v.moist??s.wet))*Math.min(1,v.v*.037);
       while(h.rate>=1){emit(v,pos,X,Z,kind);h.rate--}
      }else h.rate=0;
     }
@@ -381,7 +403,8 @@ globalThis.RaceView=(()=>{
    for(let g of models)stream(g.mesh,g.data,g.n);
    stream(shadeMesh,shadeData,contact);stats.cars=count;stats.lod=models.map(g=>g.n);
    let n=0;
-   for(let site of grove)if(visible(site[0]-eye[0],site[2]-eye[2],site[3],cfg.tree))leaves.set(site,n++*8);
+   let treeIndex=0;const portion=[1,.35,.65,1][display9.trees9]??1;
+   for(let site of grove)if(((treeIndex++*137)%100)/100<portion&&visible(site[0]-eye[0],site[2]-eye[2],site[3],cfg.tree))leaves.set(site,n++*8);
    stream(trees,leaves,n,8);stats.trees=n;
    closest.fill(10000);
    if((night||dusk)&&lux.length){
@@ -412,15 +435,27 @@ globalThis.RaceView=(()=>{
   function service(){
    const r=s.control;
    if(!r)return;
-   const key=[s.flag,!!r.formation,Math.floor((s.time+r.paused)*24),r.sc?.phase].join('/');
+   const bay=s.me?.pit&&s.opts.bay;
+   const key=[!!bay,s.flag,!!r.formation,Math.floor((s.time+r.paused)*24),r.sc?.phase].join('/');
    if(key===serviceStamp)return;
    serviceStamp=key;
-   if(!r.formation&&!r.sc&&s.flag==='green'){recovery.n=0;return}
+   if(!bay&&!r.formation&&!r.sc&&s.flag==='green'){recovery.n=0;return}
    const m=new Mesh();
    const block=(d,x,h,w,b,l,col,mat=0)=>{
     const p=s.t.sample(d,x);
     m.box(p.x,p.y+h,p.z,w,b,l,col,mat,Math.atan2(p.dx,p.dz));
    };
+   if(bay){
+    const d=s.me.pitEnd-183,x=s.t.at(d).half+5.08;
+    block(d,x+.36,1.38,.15,2.74,6.44,'#232833');
+    block(d,x+.24,2.46,.17,.33,6.49,bay.paint,4);
+    for(let i=0;i<bay.pit[9];i++)block(d+(i-(bay.pit[9]-1)*.5)*1.13,x+.2,1.64,.13,.55,1.06,i%2?bay.second:'#172333',4);
+    for(let i=0;i<bay.pit[0];i++){
+     const z=d+(i-(bay.pit[0]-1)*.5)*1.16;
+     block(z,x,.54,.57,.97,1.08,bay.cab===1?'#16171b':bay.paint,4);
+     block(z,x,1.05,.61,.07,1.11,bay.trim)
+    }
+   }
    if(r.formation)for(const c of s.cars)if(!c.pitStart){
     block(c.gridD+2.15,c.gridX,.033,3,.021,.13,'#fffcdd');
     for(let j of [-1,1])block(c.gridD+.78,c.gridX+j*1.48,.035,.1,.02,2.65,'#fffcee');
@@ -476,13 +511,42 @@ globalThis.RaceView=(()=>{
   }
   function resize(show=false){
    const cw=canvas.clientWidth||1,ch=canvas.clientHeight||1;
-   const scaleFactor=show?1.5:density*Math.min(devicePixelRatio||1,cfg.dpr,cfg.width/cw);
-   W=Math.max(1,Math.round(cw*scaleFactor));H=Math.max(1,Math.round(ch*scaleFactor));
+   const scaleFactor=show?(s.bay?Math.min([.77,1,1.22,1.48][quality],1800/cw):1.5):density*Math.min(devicePixelRatio||1,cfg.dpr,cfg.width/cw);
+   const chosen=(!show&&[null,.70,.85,1,1.25][display9.density9])||scaleFactor;
+   W=s.photo9?.width||Math.max(1,Math.round(cw*chosen));H=s.photo9?.heightPx||Math.max(1,Math.round(ch*chosen));
    if(W!==canvas.width||H!==canvas.height){canvas.width=W;canvas.height=H;}
   }
   function adapt(fps){
    if(quality>1)return;
    if(fps<32)density=Math.max(.68,density-.095);else if(fps>55)density=Math.min(1,density+.046);
+  }
+  // Separate left/right eyes, painted into a small scissored area before the main pass.
+  // Avoid readPixels and never step physics or spawn fresh spray on these secondary views.
+  let mirrorTime=-1e5;
+  function mirrors9(c,p,at){
+   const now=performance.now();
+   if(!s.mirrors9?.length||now-mirrorTime<1000/[10,20,40][p.hz??1])return;
+   mirrorTime=now;
+   const old=[eye,forward,right,up,lx,ly,camMode,dt,reflect,W,H];
+   const w=Math.min(W,[160,320,512][p.mirror??1]),h=Math.min(H,Math.round(w*.32));
+   W=w;H=h;dt=0;reflect=false;camMode=0;
+   G.enable(G.SCISSOR_TEST);G.scissor(0,0,w,h);G.viewport(0,0,w,h);
+   const Z=unit([at.dx,at.slope,at.dz]),X=unit(cross(Z,worldUp));
+   for(let j=0;j<2;j++){
+    const side=j?1:-1,target=s.mirrors9[j];
+    if(!target)continue;
+    eye=add(add(xyz(at),scale(X,side*.79)),[0,.84+((p.seat??1)-1)*.048,0]);
+    const skew=side*(.308+((p.mirrorYaw??1)-1)*.145)+.11*(s.head||0);
+    forward=unit(add(add(scale(Z,-1),scale(X,skew)),[0,-.042,0]));
+    right=unit(cross(forward,worldUp));up=cross(right,forward);
+    lx=[1.62,1.22,.94][p.mirrorFov??1];ly=lx*w/h;
+    fxCount=0;collect(c,true);display(false,false);
+    if(target.width!==w||target.height!==h){target.width=w;target.height=h}
+    const pen=target.getContext('2d');pen.setTransform(-1,0,0,1,w,0);
+    pen.drawImage(canvas,0,canvas.height-h,w,h,0,0,w,h);
+   }
+   G.disable(G.SCISSOR_TEST);fxCount=0;
+   [eye,forward,right,up,lx,ly,camMode,dt,reflect,W,H]=old;
   }
   function render(cam=0,guide=true,rear=false,remainder=0){
    if(disposed||G.isContextLost())return;
@@ -498,28 +562,46 @@ globalThis.RaceView=(()=>{
    const visualTime=s.time+visualDT;
    dt=last<0?0:clamp(visualTime-last,0,.09);
    const {me:c,t}=s;
-   let h=cam===0?2.35:cam===1?1.33:.963,back=cam===0?6.65:cam===1?.276:.049;
+   let h=cam===0?2.35:cam===1?1.33:.894,back=cam===0?6.65:cam===1?.276:.042;
    const prefs=s.vision||{};
-   if(cam===2){h+=((prefs.seat??1)-1)*.065;back+=((prefs.seatZ??1)-1)*.114}
+   if(cam===2){h+=((prefs.seat??1)-1)*.065;back+=((prefs.seatZ??1)-1)*.072}
    if(rear){h=1.29;back=2.31}
    const dist=distance(c),x=offset(c);
-   const at=t.sample(dist,x),a=t.sample(dist-back,x),f=t.sample(dist+(rear?-25:14),x*.91);
+   const chain=wrap(dist,t.length);
+   underground=t.code==='UAE'&&c.pit===3?clamp(Math.min(chain-198,387-chain)/34,0,1):
+    t.code==='MON'?clamp(Math.min(chain-1525,2050-chain)/44,0,1):0;
+   portMirror=s.wet<=.045&&((t.code==='UAE'&&chain>3680&&chain<4710)||(t.code==='MON'&&chain>1860&&chain<3020));
+   const at=YasExit.at(t,c,dist,x),a=YasExit.at(t,c,dist-back,x),f=YasExit.at(t,c,dist+(rear?-25:14),x*.91);
    height=at.y;eye=xyz(a);
-   let kerb=clamp((Math.abs(c.x)-at.half)/.45,0,1)*Math.min(1,c.v/36);
-   const impact=(c.flash||0)*.049;
-   eye[1]+=h-(cam>0?(c.body?.h||0):0)+(kerb*.009*Math.sin(dist*3.2)+impact*Math.sin(visualTime*61.4))*((prefs.shake??1)*.8);
+   let kerb=c.pit?0:clamp((Math.abs(c.x)-at.half)/.45,0,1)*Math.min(1,c.v/36);
+   const impact=(c.flash||0)*.026;
+   eye[1]+=h-(cam>0?(c.body?.h||0):0)+(kerb*.0048*Math.sin(dist*3.2)+impact*Math.sin(visualTime*61.4))*((prefs.shake??1)*.8);
    const turn=rear?-1:1;
    const aim=add(xyz(at),[at.dx*17*turn,(rear?.86:cam===0?-.82:.14)+at.slope*17*turn,at.dz*17*turn]);
    forward=unit(sub([mix(aim[0],f.x,.25),aim[1],mix(aim[2],f.z,.25)],eye));
-   if(s.review>=2){
+   if(s.photo9){
+    const ph=s.photo9,r=ph.radius*.01,a=ph.angle*Math.PI/180;
+    eye=add(xyz(at),[r*(at.dx*Math.cos(a)-at.dz*Math.sin(a)),ph.height*.01,r*(at.dz*Math.cos(a)+at.dx*Math.sin(a))]);
+    forward=unit(sub(add(xyz(at),[0,ph.target*.01,0]),eye));
+   }else if(s.review===4||s.review===5){
+    const low=s.review===4;
+    const side=t.sample(s.reviewAt??dist,low?-at.half-.88:at.half+1.55);
+    eye=xyz(side);eye[1]+=low?.29:2.55;
+    forward=unit(sub(add(xyz(at),[0,.46,0]),eye));
+   }else if(s.review>=2&&s.review<4){
     const aerial=s.review===3,side=t.sample(dist+(aerial?-4:14),aerial?x:at.half+5);
     eye=xyz(side);eye[1]+=aerial?24:5;forward=unit(sub(add(xyz(at),[0,.45,0]),eye));
    }
    if(cam===2&&s.head)forward=unit(add(forward,scale(unit(cross(forward,worldUp)),s.head*.57)));
    right=unit(cross(forward,worldUp));up=cross(right,forward);
-   ly=(cam===0?1.79:cam===2?1.404:1.58)-c.v*.0018-(c.boost?.048:0);
+   ly=(cam===0?1.79:cam===2?1.306:1.58)-c.v*.00076;
    if(cam===2)ly*=1.16-(prefs.fov??1)*.16;
    if(W/H<1.3)ly*=Math.max(.56,W/H*.79);
+   if(s.photo9){
+    const tilt=s.photo9.tilt*Math.PI/180;
+    right=add(scale(right,Math.cos(tilt)),scale(up,Math.sin(tilt)));up=cross(right,forward);
+    ly=(s.photo9.lens/18)*W/H
+   }else if(s.review===4||s.review===5)ly=clamp(Math.hypot(...sub(eye,xyz(at)))*.198,1.8,10);
    lx=ly*H/W;
    origin=add(xyz(at),scale(forward,radius*.43));
    // Round orthographic coordinates to texels to suppress shadow crawling.
@@ -527,6 +609,7 @@ globalThis.RaceView=(()=>{
    for(const ax of [lightX,lightY]){
     const q=dot(origin,ax);origin=add(origin,scale(ax,Math.round(q/pitch)*pitch-q));
    }
+   if(cam===2&&!rear&&!s.photo9)mirrors9(c,prefs,at);
    collect(c,rear);last=visualTime;
    G.enable(G.DEPTH_TEST);G.depthFunc(G.LEQUAL);blend(false);
    if(canCast){
@@ -539,7 +622,8 @@ globalThis.RaceView=(()=>{
    }
    reflect=false;
    captureProbe(xyz(at));
-   if(cfg.mirror&&s.wet>.045){
+   if(cfg.mirror&&(s.wet>.045||portMirror)){
+    if(portMirror)height=t.code==='UAE'?-2.3:-6.13;
     resizeWater(Math.max(2,Math.round(W*cfg.mirror)),Math.max(2,Math.round(H*cfg.mirror)));
     if(canReflect){
      bind(6,blank);G.bindFramebuffer(G.FRAMEBUFFER,waterFbo);G.viewport(0,0,rw,rh);display(true,false);
@@ -555,11 +639,44 @@ globalThis.RaceView=(()=>{
    eye=[Math.sin(angle)*11*Math.cos(elev),.44+11*Math.sin(elev),Math.cos(angle)*11*Math.cos(elev)];forward=unit(sub([0,.44,0],eye));
    right=unit(cross(forward,worldUp));up=cross(right,forward);
    lx=Math.min(3.36,6.52*H/W)*(Math.abs(Math.cos(angle))>.92&&Math.abs(elev)<.15?1.49:1)*zoom;ly=lx*W/H;
-   const g=models[0];record(g.data,0,vehicle||{team,tire:0,player:true,design,cfg},[0,.012,0],[-1,0,0],[0,1,0],[0,0,1],0,0);
+   const g=models[0];record(g.data,0,vehicle||{team,tire:0,player:true,design,cfg},[0,.012,0],[-1,0,0],[0,1,0],[0,0,1],vehicle?.roadAngle||0,+!!vehicle?.drs);
    updateRig();stream(g.mesh,g.data,1);stream(shadeMesh,g.data,1);uniforms(car);
    blend(true);if(elev>0)drawInst(shadeMesh);blend(false);drawInst(g.mesh);G.bindVertexArray(null);
   }
-  return {render,destroy,studio,adapt,stats,kind:'3D'};
+  let drawBay;
+  function workshop(d,pose,clock){
+   if(disposed||!studioOnly)return;
+   s.bay=d;s.time=clock;s.opts.paint=d.livery||0;s.opts.number=d.no||1;
+   drawBay??=PitBay.create(G,allocate);
+   resize(true);G.viewport(0,0,W,H);G.clearColor(.044,.052,.063,1);G.clear(G.COLOR_BUFFER_BIT|G.DEPTH_BUFFER_BIT);
+   G.enable(G.DEPTH_TEST);G.disable(G.BLEND);
+   const [angle,h,r,center,z,y,scaleF,pan=0,walk=0]=pose;
+   const ox=center+pan,oz=z+walk;
+   eye=[clamp(ox+Math.sin(angle)*r,-4.65,4.65),h,clamp(oz+Math.cos(angle)*r,-4.31,5.9)];
+   forward=unit(sub([ox,y,oz],eye));right=unit(cross(forward,worldUp));up=cross(right,forward);
+   lx=Math.min(scaleF,scaleF*1.87*H/W);ly=lx*W/H;
+   stats.triangles=0;stats.draws=0;
+   if(!d.car){bind(6,blank);stats.triangles=drawBay(d,eye,forward,right,up,lx,ly,clock,W,H,false);stats.draws++;return}
+   const cfg=d.cfg||Engineering.setup(null,0),design=Engineering.profile(d.team,Grid.circuits[d.track||0],cfg);
+   const v={team:d.team,tire:d.tire??1,player:true,design,cfg,d:0,tread:1,roadAngle:0};
+   const g=models[0],face=d.facing===1?-1:1;record(g.data,0,v,[0,.012,0],[-face,0,0],[0,1,0],[0,0,face],0,0);
+   updateRig();stream(g.mesh,g.data,1);stream(shadeMesh,g.data,1);
+   const polished=quality>0&&d.finish!==1;
+   bind(6,blank);
+   if(polished){
+    resizeWater(Math.ceil(W*.55),Math.ceil(H*.55));
+    if(canReflect){
+     height=0;G.bindFramebuffer(G.FRAMEBUFFER,waterFbo);G.viewport(0,0,rw,rh);
+     G.clearColor(0,0,0,0);G.clear(G.COLOR_BUFFER_BIT|G.DEPTH_BUFFER_BIT);
+     uniforms(car,true);drawInst(g.mesh);
+     G.bindFramebuffer(G.FRAMEBUFFER,null);bind(6,waterTex);G.generateMipmap(T);
+     G.viewport(0,0,W,H)
+    }
+   }
+   stats.triangles+=drawBay(d,eye,forward,right,up,lx,ly,clock,W,H,polished&&canReflect);stats.draws++;
+   uniforms(car);blend(true);drawInst(shadeMesh);blend(false);drawInst(g.mesh);G.bindVertexArray(null);
+  }
+  return {render,destroy,studio,workshop,adapt,stats,kind:'3D'};
  }
  function legacy(canvas,s){return globalThis.CompatView?.init(canvas,s)??(s.garage?null:flat(canvas,s))}
  // A tactical overhead renderer keeps races playable on browsers without WebGL.

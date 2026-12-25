@@ -1,0 +1,5 @@
+{"track":"UAE","winner":58,"laps":58,"player":58,"finish":5844.986391640203,"fuel":2,"plank":9.9998,"pits":1,"rank":3,"out":0,"dq":0,"field":20,"flags":1,"state":{"damage":8.678520617376053,"heat":78.25817811572061,"arm":[1,1,0.9496085899636229,0.9328114532848305],"reason":[],"positions":1,"contacts":17},"checks":[]}
+{"track":"QAT","winner":57,"laps":57,"player":57,"finish":5689.405420321447,"fuel":0.931,"plank":9.9999,"pits":3,"rank":5,"out":0,"dq":0,"field":20,"flags":0,"state":{"damage":3.212330547317694,"heat":72.99305331979758,"arm":[0.9544056309412973,1,1,1],"reason":[],"positions":0,"contacts":21},"checks":[]}
+
+
+Exit 0

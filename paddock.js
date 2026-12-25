@@ -43,6 +43,7 @@ globalThis.Paddock=(()=>{
   }).join('')}</div></section>
   <aside class="sideStack"><div class="driverbox photo"><div class="driverTag"><small>${teams[g.team].en} &nbsp; / &nbsp; #${pad(g.number)}</small><h2>${esc(g.name)}</h2></div>
   <div class="stripStats">${stat('드라이버',done?'P'+b.rank:'—')}${stat('시즌 포인트',b.me.score)}${stat('OVR',C.ovr(g))}</div></div>
+  <button class="visitBay" data-act="manageBay">${BayUI.canvas()}<span>팀 개러지 관리　↗</span></button>
   <section class="pane objectives">${section('이번 주말 목표',icon('flag',18))}
   <div class="mission"><strong>결승 P${teams[g.team].goal} 이내</strong><b>+40 RP</b></div>
   <div class="mission"><strong>${mate.name}보다 앞서 완주</strong><b>+35 RP</b></div>
@@ -55,8 +56,8 @@ globalThis.Paddock=(()=>{
   const a=Operations.ensure(g).teams[g.team],d=Engineering.profile(g.team,C.circuit(g),Engineering.setup(g.week.tune,g.week.setup));
   return `<div class="split splitR"><section class="pane">${section('차량 개발',badge(g.rp+' RP','bright'))}
    <div class="buttonrow">${button('tech','기술 본부 · 부품 / 예산','wrench','sm secondary')}${button('logbook','검차 기록',null,'sm secondary')}</div>
-   <p class="dim">${a.queue.map(q=>upgrade[q.idx][0]+' · R'+(q.due+1)+' 도입').join(' / ')||'제작 기간은 1~2라운드야. 부품 등록과 재사용은 기술 본부에서 관리해.'}</p>
-   ${upgrade.map(([l,sub],i)=>`<div class="uprow"><div><h3>${l}</h3><small>${sub}</small><div class="levels">${[0,1,2,3,4].map(k=>`<i class="${g.parts[i]>k?'on':''}"></i>`).join('')}<b>Lv. ${g.parts[i]}</b></div></div>${button('install:'+i,g.parts[i]>=5?'최고 단계':C.cost(g,i)+' RP','plus','sm secondary',g.champ||g.parts[i]>=5||g.rp<C.cost(g,i)||C.lock(g)||a.queue.some(x=>x.idx===i)||g.round+(i===1?2:1)>=g.calendar.length)}</div>`).join('')}
+   <p class="dim">${a.queue.map(q=>upgrade[q.idx][0]+' · R'+(q.due+1)+' 도입').join(' / ')||'제작 기간은 부품과 생산 시설에 따라 달라져. 부품 등록과 재사용은 기술 본부에서 관리해.'}</p>
+   ${upgrade.map(([l,sub],i)=>`<div class="uprow"><div><h3>${l}</h3><small>${sub}</small><div class="levels">${[0,1,2,3,4].map(k=>`<i class="${g.parts[i]>k?'on':''}"></i>`).join('')}<b>Lv. ${g.parts[i]}</b></div></div>${button('install:'+i,g.parts[i]>=5?'최고 단계':C.cost(g,i)+' RP','plus','sm secondary',g.champ||g.parts[i]>=5||g.rp<C.cost(g,i)||C.lock(g)||a.queue.some(x=>x.idx===i)||C.dueRound(g,i)>=g.calendar.length)}</div>`).join('')}
    <p class="dim">${C.lock(g)?'예선이 시작돼 이번 주말의 개발이 마감됐어.':'예선 전까지 개발할 수 있어. 팀 신뢰도가 높을수록 비용이 낮아져.'}</p>
    </section><div class="pane teamview"><div class="showroom"><div class="showname"><span class="en">SEASON ${pad(g.year)} &nbsp; / &nbsp; ${esc(g.code)}</span><h2>${teams[g.team].en}</h2></div><canvas id="showcar" aria-label="차량 미리보기"></canvas></div>
    <div class="stripStats">${stat('기본 성능',g.teamPower[g.team])}${stat('팀 신뢰',g.trust+'%')}${stat('누적 개발',g.parts.reduce((a,b)=>a+b,0)+' / 20')}</div>
@@ -98,7 +99,7 @@ globalThis.Paddock=(()=>{
  function wing(g,quick){
   const setting=g.week.setup;
   return field('윙 프리셋',C.lock(g)&&!quick&&!g.week.pitStart?'<div class="lockedWing">'+['저항 최소','균형','다운포스'][setting+1]+' · 파르크 페르메 적용</div>':seg('week:setup',[[-1,'저항 최소'],[0,'균형'],[1,'다운포스']],setting),'2023 그라운드 이펙트')+
-    button('tune',g.week.tune?'상세 세팅 · 전륜 '+g.week.tune.fw+'° / 후륜 '+g.week.tune.rw+'°':'상세 차량 세팅','gear','secondary wide');
+    button('tune',g.week.tune?'상세 세팅 · 전륜 '+g.week.tune.fw+'° / 후륜 '+g.week.tune.rw+'°':'차량 세팅','gear','secondary wide');
  }
  function briefing(v){
   const g=v.g,w=g.week,t=C.circuit(g),m=v.mode,r=Racing.field(m),sprint=m==='sprint',q=m==='qual'||m==='shootout',opt=C.options(g,m),laps=opt.laps;
@@ -112,8 +113,9 @@ globalThis.Paddock=(()=>{
   return `<div class="shell">${top(v,'레이스 주말')}<div class="wrap">
   ${entry(v.quick?'quick':'page:hub',`2023 &nbsp; / &nbsp; ${t.code} &nbsp; / &nbsp; ${tag}`,sprint?'스프린트 전략':r?'결승 전략':q?tag+' 브리핑':'연습 주행')}
   <div class="split"><div class="pane">${section('차량 세팅',teamLabel(g.team))}
+  ${!v.quick?BayUI.canvas():''}
   ${wing(g,v.quick)}
-  ${globalThis.PitWall?PitWall.brief(g,m):''}
+  ${globalThis.PitWall?PitWall.brief(g,m,v.pref):''}
   ${r?field('포메이션 랩',seg('week:formation',['생략','전체 자동','정렬만','직접'],+w.formation||0),w.pitStart?'피트레인 출발':opt.grid.find(x=>x.id==='me').gridDrop?'결승 그리드 강등 적용':''):''}
   ${r&&w.tyres?'<p class="dim">보유 세트　'+w.tyres.remain.map((n,i)=>tires[i][0]+' '+n).join('　')+'　·　소진 시 사용한 세트를 재장착해.</p>':''}
   ${r?field('출발 타이어',tirePick('week:tire',w.tire),C.weather[opt.sky])+
@@ -123,8 +125,8 @@ globalThis.Paddock=(()=>{
     ${w.tire===w.nextTire&&w.tire<3&&mandatory&&w.autoPit?'<p class="raceAlert">같은 슬릭을 장착하면 추가 정차가 필요해.</p>':''}`:
    `<div class="stripStats">${w.timed?stat('공용 시계',sessionMinutes+'분'):stat('세션 압축',sessionMinutes+'분 → 1 LAP')}${stat('지정 타이어',tyre(opt.tire)+' '+tires[opt.tire][1])}${stat('예보',C.weather[opt.sky])}</div>
    <p class="dim">${w.timed?'차고에서 남은 시간과 출차 여유를 확인해. 시간 내 시작한 마지막 랩까지 인정돼.':q?'각 세션에서 한 번의 플라잉 랩을 달려. 1차는 15명, 2차는 10명이 통과해. 이탈하면 랩 기록이 무효가 돼.':'팀메이트 기준 기록에 도전해. FP1 보상은 55~95 RP, 후속 세션 보상은 12~24 RP야.'}</p>
-   <p class="dim">${q&&m==='qual'?'Q1을 마치면 이번 주말 윙과 차량 개발 설정이 고정돼.':m==='shootout'?'슛아웃은 스프린트 순위만 결정해. 결승 출발 위치는 그대로야.':'마른 노면에서는 지정된 구간에서 DRS가 자동으로 열려.'}</p>`}
-  ${field('주행 보조',seg('assist',['수동','약하게','강하게'],v.pref.assist))}
+   <p class="dim">${q&&m==='qual'?'Q1을 마치면 이번 주말 윙과 차량 개발 설정이 고정돼.':m==='shootout'?'슛아웃은 스프린트 순위만 결정해. 결승 출발 위치는 그대로야.':'마른 노면의 지정 구간에서 DRS를 사용할 수 있어.'}</p>`}
+  ${button('settings','드라이빙 · '+DriverInput.names[DriverInput.get(v.pref).preset],null,'secondary sm')}
   <div class="buttonrow">${button('launch',!r&&w.timed?'시간제 차고 열기':'직접 주행','wheel','primary')}${button('simulate',q?'남은 예선 시뮬레이션':'시뮬레이션','skip','secondary')}</div>
   </div><div class="pane trackcard">${section(`${t.country} · ${t.city}`,badge(r?`P${rank} 출발`:'플라잉 랩','bright'))}
   <div class="stripStats">${stat('세션',laps+' LAPS')}${stat('거리',(r?C.totalDistance(t,laps):(t.length/1000).toFixed(3))+' km')}${stat('피트 제한',t.pitLimit+' km/h')}</div>
@@ -147,7 +149,7 @@ globalThis.Paddock=(()=>{
   ${rows.map((c,i)=>gridRow(c,i,result(c),q?'':`<span class="col">${c.pts}${c.bonus?' <b class="fl">FL</b>':''}</span>`)).join('')}</div>
   <div class="sideStack"><div class="pane">${section('세션 요약',icon(q?'clock':'flag'))}
   ${q?`${(sq?g.week.sqRuns:g.week.qRuns).map((run,i)=>subhead((sq?'SQ':'Q')+(i+1),stamp(run.find(c=>c.id==='me')||{}))).join('')}${subhead('폴 포지션',fmt(best))}`:
-  `${subhead('출발 위치','P'+me.start)}${subhead('완료한 랩',(me.completed??rep.splits.length)+'랩')}${me.dsq?subhead('실격 사유',me.dsq===2?'18랩 제한 초과':me.dsq===1?'슬릭 2종 미사용':esc(me.checks?.join(' · ')||'심의 결정')):''}${me.bonus?subhead('패스티스트 랩','+1 PT 포함'):''}${rep.sprint?subhead('스프린트','P'+rep.sprint.rank+' · +'+rep.sprint.pts+' PT'):''}${subhead('포인트','+'+me.pts)}${subhead('베스트 랩',fmt(me.best))}${subhead('전체 최고 기록',fmt(best))}${subhead('피트 스톱',me.stops+'회')}${subhead('시간 페널티',me.pen+'초')}`}
+  `${rep.stats9?subhead('최고속도',rep.stats9.kmh+' km/h')+subhead('추월 감지',rep.stats9.pass+'회')+subhead('남은 타이어',Math.round(rep.stats9.left*100)+'%')+subhead('남은 연료',rep.stats9.fuel.toFixed(2)+' kg')+subhead('차량 손상',Math.round(rep.damage)+'%'):''}${subhead('출발 위치','P'+me.start)}${subhead('완료한 랩',(me.completed??rep.splits.length)+'랩')}${me.dsq?subhead('실격 사유',me.dsq===2?'18랩 제한 초과':me.dsq===1?'슬릭 2종 미사용':esc(me.checks?.join(' · ')||'심의 결정')):''}${me.bonus?subhead('패스티스트 랩','+1 PT 포함'):''}${rep.sprint?subhead('스프린트','P'+rep.sprint.rank+' · +'+rep.sprint.pts+' PT'):''}${subhead('포인트','+'+me.pts)}${subhead('베스트 랩',fmt(me.best))}${subhead('전체 최고 기록',fmt(best))}${subhead('피트 스톱',me.stops+'회')}${subhead('시간 페널티',me.pen+'초')}`}
   </div>${!q&&!rep.isSprint&&!v.quick?`<div class="pane">${section('팀 평가',badge('+'+rep.rp+' RP','good'))}
   ${subhead('팀메이트',`P${rep.mate} · ${rep.beat?'승리':'패배'}`)}${subhead('팀 목표',rep.hit?'달성':'미달성')}${subhead('보너스 목표',rep.extra?'달성':'미달성')}${subhead('팀 신뢰',sign(rep.trust))}${subhead('평판',sign(rep.rep))}</div>`:''}
   ${!q&&rep.splits.length?`<div class="pane">${section('랩 기록')}<div class="lapLog">${rep.splits.map((lap,i)=>subhead('LAP '+pad(i+1),fmt(lap))).join('')}</div></div>`:''}</div></div></div></div>`;

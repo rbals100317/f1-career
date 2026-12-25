@@ -18,7 +18,31 @@ globalThis.Career=(()=>{
   ['에이전트 메시지','새 시즌에 대비해 다른 팀들이 성적을 살피고 있어.','관심 있는 팀과 접촉해 줘.','평판 +5 · 팀 신뢰 −3','지금 팀의 기술 회의에 참석할게.','개발 포인트 +50 · 팀 신뢰 +3']
  ];
  const ovr=g=>Math.round(g.stats.reduce((a,v)=>a+v,0)/4);
- const teamMate=g=>teams[g.team].drivers[g.mate];
+ const seats=(g,i)=>g?.seats9?.[i]||teams[i].drivers;
+ const teamMate=g=>seats(g,g.team)[g.mate];
+ // Career phases, prospects and future retirements are fictional. Keep the 2023 roster immutable.
+ function succession(g){
+  const rnd=seeded(yearSeed(g)+8421),ranking=board(g).rows;
+  let serial=g.academy9||0;
+  const phases=[[4,0],[5,8],[8,12],[5,16],[4,1],[19,6],[9,11],[2,1],[5,6],[10,1]];
+  const prospects=['한서준','루카 코스타','하루 미야자키','아민 로셰','마테오 실바','알렉스 권','닉 케슬러','알바 로시','유나 모리','레오 마틴','가브리엘 디아스','카이 아들러','이안 노박','자밀 라만','소피아 바르가','라울 베가'];
+  const changes=[];
+  const grid=teams.map((t,i)=>seats(g,i).map((d,j)=>{
+   const years=(d.years??phases[i][j])+1;
+   const place=ranking.findIndex(a=>a.id===d.code)+1;
+   const merit=place?clamp((t.goal-place)*.066,-.43,.54):0;
+   const trend=years<5?1.45:years<10?.57:years<14?0:years<18?-.61:-1.55;
+   const change=Math.round((trend+merit+(rnd()-.5)*1.35)*10)/10;
+   if(years>=21||years>=16&&rnd()<clamp(.06+(years-16)*.10-merit*.15,0,.7)){
+    const n=serial++,code='J'+n.toString(36).padStart(2,'0').toUpperCase();
+    const name=prospects[n%prospects.length]+(n>=prospects.length?' '+(1+Math.floor(n/prospects.length)):'');
+    changes.push({year:g.year+1,team:i,from:d.name,to:name});
+    return {name,code,skill:76+Math.floor(rnd()*9),years:0,rookie:true}
+   }
+   return {code:d.code,name:d.name,years,skill:clamp(Math.round((d.skill+change)*10)/10,68,99)}
+  }));
+  return {grid,serial,changes}
+ }
  const circuit=g=>circuits[g.calendar[Math.min(g.round,g.calendar.length-1)]];
  const reputationNeed=i=>[58,69,81,73,24,52,0,20,36,14][i];
  const eligible=(g,i)=>i===g.team||(!(g.diary?.contract?.until>g.year&&!g.diary.contract.early)&&(g.diary?.terms?.length?g.diary.terms.some(a=>a.team===i&&a.offered&&!a.filled):g.rep>=reputationNeed(i)));
@@ -28,6 +52,7 @@ globalThis.Career=(()=>{
  const lastSeats=[['NOR','PIA'],['LEC','HAM'],['VER','TSU'],['RUS','ANT'],['ALB','SAI'],['ALO','STR'],['OCO','BEA'],['LAW','HAD'],['GAS','COL'],['HUL','BOR']];
  // Preserve completed weekends in old six- and twelve-round saves. Align rivals by seat.
  function migrate(g){
+  if(g?.works)g.works=Works.map(g.works);
   if(!g||g.version!==1)return g;
   for(const event of [...g.results,{grid:g.week.qual||[]}]){
    if(event.track!=null)event.track=oldTracks[event.track];
@@ -55,6 +80,7 @@ globalThis.Career=(()=>{
    seed:config.seed??(Math.random()*4294967295>>>0),rp:160,rep:35,trust:50,parts:[0,0,0,0],results:[],history:[],report:null,
    wins:0,podiums:0,titles:0,teamTitles:0,poles:0,starts:0,earned:0,garageWins:0,bonus:0,training:false,champ:false,
    teamPower:teams.map(t=>t.power),story:null};
+  if(config.works)g.works=Works.map(config.works);
   Season.data(g);weekend(g);return g;
  }
  function weekend(g,forecast){
@@ -66,6 +92,12 @@ globalThis.Career=(()=>{
    setup:Engineering.circuitPack(t),tire:wet?4:drying?3:1,nextTire:sky==='rain'?3:drying?1:wet?4:2,
    boxLap:Math.min(Racing.stintLimit(t,'race',g.laps),Math.max(1,Math.floor(g.laps*.43))),autoPit:g.laps>=5&&!wet,
    challenge:(g.round+g.year)%challenges.length};
+  // Keep driver preferences with the garage. Rebase the relative changes for the new circuit.
+  const pref=g.preferences?.['t'+g.team];
+  if(pref&&Number.isInteger(pref.mode)&&pref.mode>=-1&&pref.mode<=5&&pref.offsets){
+   const ref=Works.recommend(g.team,t,g.week.setup,sky,Works.effects(g,g.team),pref.mode);
+   g.week.tune={...Works.tune(ref,pref.offsets),mode:pref.mode}
+  }
   g.training=false;g.report=null;Operations.ensure(g);
  }
  function distanceUnlocked(g){
@@ -84,7 +116,7 @@ globalThis.Career=(()=>{
   const warm=g.week.practice?1:0;
   let grid=[];
   for(let t of teams)for(let i=0;i<2;i++){
-   const d=t.drivers[i],me=t.id===g.team&&i!==g.mate;
+   const d=seats(g,t.id)[i],me=t.id===g.team&&i!==g.mate;
    const skill=['qual','shootout'].includes(mode)?g.stats[0]*.73+g.stats[2]*.27+g.bonus:g.stats[1]*.61+g.stats[2]*.24+g.stats[3]*.15;
    const parts=me?g.parts.slice():[0,0,0,0];
    const kit=g.week.kit,identifier=me?'me':d.code;
@@ -103,11 +135,11 @@ globalThis.Career=(()=>{
   const index=stage(g,mode)-1;
   const compound=mode==='practice'?[2,1,0][w.fp?.length||0]:mode==='shootout'?[1,1,0][index]:mode==='qual'&&['HUN','ITA'].includes(t.code)?[2,1,0][index]:0;
   if(mode!=='time')Operations.allocate(g,grid,mode);
-  return {grid,mode,stock:r?w.tyres?.sets:null,formation:+w.formation||0,clutch:!!w.clutch,
+  return {grid,mode,facilities:Works.all(g),bay:g.works?Works.home(g):null,stock:r?w.tyres?.sets:null,formation:+w.formation||0,controls:settings.controls,clutch:settings.controls?!settings.controls.clutch:!!w.clutch,
    compress:w.compress!==0,manualDRS:!!settings.manualDRS,radio:settings.radio??1,career:!g.single,
    title:r&&!g.single?Season.standing(g):null,estimate:r?Sessions.estimate(w.samples||[],w.tire,Grid.course(t.i),g.laps):null,ai:g.ai,tune:w.tune,setup:w.setup,sky,track:t.i,laps:sessionLaps(g,mode),tire:r?w.tire:sky==='wet'?3:compound??0,
    nextTire:w.nextTire,autoPit:sprint?false:w.autoPit,boxLap:sprint?0:w.boxLap,seed:yearSeed(g)+34+(sprint?300:mode==='shootout'?200:0),
-   paint:g.paint,assist:settings.assist??2};
+   paint:g.paint,assist:settings.assist??1};
  }
  function timeTrial(g,mode,playerTime=null){
   const w=g.week;w.fp??=w.practice?[w.practice]:[];
@@ -174,10 +206,10 @@ globalThis.Career=(()=>{
   if(g.results.length>g.round||sprint&&g.week.sprint)return;
   const me=s.me,mate=s.cars.find(c=>c.id===teamMate(g).code);
   const fastest=s.sorted.filter(c=>c.best&&!c.dsq).sort((a,b)=>a.best-b.best)[0];
-  const scale=Officials.scale(s);
+  const scale=Officials.scale(s),awards=Sport.points(s);
   const grid=s.sorted.map(c=>{
    let bonus=+(c===fastest&&c.rank<=10&&(c.classified??!c.out)&&!sprint&&scale.length&&s.sorted[0].completed>=s.laps*.5);
-   const pts=(c.classified??!c.out)?(scale[c.rank-1]||0)+bonus:0;
+   const pts=(c.classified??!c.out)?(awards[c.rank-1]||0)+bonus:0;
    return {id:c.id,reserve:c.reserve||null,code:c.code,name:c.name,team:c.team,start:c.start,rank:c.rank,pts,bonus,
     best:c.best,time:c.finish,out:c.out,dsq:c.dsq,classified:c.classified,checks:c.checks,points:c.points,served:c.served,pen:c.penalty,stops:c.stops,completed:c.completed};
   });
@@ -191,7 +223,8 @@ globalThis.Career=(()=>{
   Season.review(g,s);
   const hit=!me.reserve&&!me.out&&me.rank<=teams[g.team].goal;
   const extra=!me.reserve&&challenges[g.week.challenge][2](me,mate);
-  const trust=me.reserve?0:(hit?5:-2)+(beat?2:-1),rep=me.reserve?0:(me.out?-3:hit?4:1)+(beat?2:0)+(me.rank<=3&&!me.out?3:0);
+  const excused=!!(me.out&&!me.dsq&&(me.victimAt!=null&&me.lastHit&&Math.abs(me.lastHit.time-me.victimAt)<1||me.powertrain?.coolant>170||me.health?.ice<.09||me.health?.gearbox<.08));
+  const trust=me.reserve||excused?0:(hit?5:-2)+(beat?2:-1),rep=me.reserve||excused?0:(me.out?-3:hit?4:1)+(beat?2:0)+(me.rank<=3&&!me.out?3:0);
   let rp=80+(hit?40:0)+(beat?35:0)+(extra?60:0)+pts;
   const prevRep=g.rep,prevTrust=g.trust;
   g.rp+=rp;g.rep=clamp(g.rep+rep,0,100);g.trust=clamp(g.trust+trust,0,100);g.earned+=pts;if(!me.reserve)g.starts++;
@@ -203,7 +236,7 @@ globalThis.Career=(()=>{
    g.stats[0]=Math.min(99,g.stats[0]+(me.start<=5?.42:.15));
    g.stats[3]=Math.min(99,g.stats[3]+.2);
   }
-  let report={orders:s.teamLog,pit:s.pitReport,launch:me.launch,provisional:s.provisional,finalReason:me.checks?.join(' · ')|| (me.penalty?'시간 페널티 적용':'검차 완료'),sprint:g.week.sprint,round:g.round,track:circuit(g).i,grid,pts,hit,beat,extra,trust:g.trust-prevTrust,rep:g.rep-prevRep,rp,rank:me.rank,out:me.out,start:me.start,splits:me.splits.slice(),penalty:me.penalty,damage:me.damage,mate:mate.rank};
+  let report={excused,stats9:{car:Engineering.teams[g.team][0],tire:me.tire,left:me.tread,kmh:Math.round((me.topSpeed9||0)*3.6),fuel:me.fuel,pass:s.book?.overtakes||0},orders:s.teamLog,pit:s.pitReport,launch:me.launch,provisional:s.provisional,finalReason:me.checks?.join(' · ')|| (me.penalty?'시간 페널티 적용':'검차 완료'),sprint:g.week.sprint,round:g.round,track:circuit(g).i,grid,pts,hit,beat,extra,trust:g.trust-prevTrust,rep:g.rep-prevRep,rp,rank:me.rank,out:me.out,start:me.start,splits:me.splits.slice(),penalty:me.penalty,damage:me.damage,mate:mate.rank};
   g.report=report;g.results.push(report);g.phase='report';
   return report;
  }
@@ -234,6 +267,9 @@ globalThis.Career=(()=>{
  function next(g,i,mate=0){
   if(!g.champ||!eligible(g,i))return false;
   const log=Season.data(g),term=log.terms.find(t=>t.team===i);
+  const market=succession(g);
+  if(g.history.at(-1)?.year===g.year)g.history.at(-1).lineup=roster(g).map(a=>a.code);
+  g.seats9=market.grid;g.academy9=market.serial;g.changes9=[...(g.changes9||[]),...market.changes].slice(-48);
   log.moves.push({year:g.year+1,from:g.team,to:i,seat:1-mate,years:term?.years??1});
   log.terms=[];delete log.bid;
   if(!log.contract||log.contract.until<=g.year||log.contract.early)log.contract={team:i,until:g.year+(term?.years||1),miss:0};
@@ -244,18 +280,19 @@ globalThis.Career=(()=>{
   g.teamPower=g.teamPower.map((v,j)=>clamp(v+Math.floor(rand()*7)-3+(v<81?1:0),73,97));
   weekend(g);return true;
  }
- const cost=(g,i)=>Math.max(90,145+g.parts[i]*80-Math.floor((g.trust-50)*.8));
+ const cost=(g,i)=>Math.max(90,Math.round((145+g.parts[i]*80-Math.floor((g.trust-50)*.8))*(1-.08*(Works.effects(g,g.team)?.rd||0))));
+ const dueRound=(g,i)=>g.round+Math.max(1,(i===1?2:1)+(Works.effects(g,g.team)?.delay||0));
  function install(g,i){
   if(lock(g)||g.parts[i]>=5||cost(g,i)>g.rp||g.champ)return false;
-  const a=Operations.ensure(g).teams[g.team],due=g.round+(i===1?2:1);
+  const a=Operations.ensure(g).teams[g.team],due=dueRound(g,i);
   if(due>=g.calendar.length||!Operations.fund(a,i,due))return false;
   g.rp-=cost(g,i);return true;
  }
  function train(g,i){
   if(g.training||lock(g)||g.champ||g.stats[i]>=99)return false;
-  g.stats[i]=Math.min(99,g.stats[i]+1.2);g.training=true;return true;
+  g.stats[i]=Math.min(99,g.stats[i]+1.2+.12*(Works.effects(g,g.team)?.train||0));g.training=true;return true;
  }
- return {weekend,migrate,distanceUnlocked,distance,lock,sessionLaps,totalDistance,activeSprint,stage,lapsFor,skills,traits,weather,challenges,conversations,begin,ovr,teamMate,circuit,options,roster,timeTrial,board,raceResult,advance,answer,next,eligible,reputationNeed,cost,install,train};
+ return {seats,succession,weekend,migrate,distanceUnlocked,distance,lock,sessionLaps,totalDistance,activeSprint,stage,lapsFor,skills,traits,weather,challenges,conversations,begin,ovr,teamMate,circuit,options,roster,timeTrial,board,raceResult,advance,answer,next,eligible,reputationNeed,cost,dueRound,install,train};
 })();
 
 
@@ -414,7 +451,7 @@ globalThis.Operations=(()=>{
    const cost=c.damage*.012+(c.wingsUsed||0)*.124+(c.out&&!c.dsq?.22:0);
    team.spent+=cost;team.repair+=cost;
    team.spares=Math.max(0,team.spares-(c.wingsUsed||0)-Number(c.health.wingC<.5));
-   if(team.spares<=1&&!team.delay){team.delay=g.round+1;team.spent+=.372}
+   if(team.spares<=1&&!team.delay){team.delay=g.round+1+Math.max(0,Works.effects(g,c.team)?.delay||0);team.spent+=.372}
    const lic=o.licenses[c.id]??={hits:[]};
    if(c.points)lic.hits.push({date:365*(g.year-1)+day[t.i],points:c.points});
    if(lic.hits.reduce((n,v)=>n+v.points,0)>=12){lic.hits=[];a.banUntil=g.round+1}

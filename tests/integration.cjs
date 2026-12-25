@@ -26,11 +26,13 @@ for(let j=0;j<180;j++){
 assert.deepEqual(key(R.capture(a)),key(R.capture(b)));
 // In each experiment, compare physical results only, never configuration metadata.
 function sample(name,value){
- const s=yas("time",{tune:{[name]:value}}),c=s.me;
+ // Standard uses manual braking. Apply power here to isolate ERS from the beginner's T1 braking command.
+ const s=yas("time",{assist:1,tune:{[name]:value}}),c=s.me;
  c.d=280;c.v=66;c.x=2.7;c.ers=44;c.wheels[2].omega=163;
  let series=[];
  for(let j=0;j<180;j++){
   R.step(s,dt,{gas:j<60||j>140,brake:j>=60&&j<111,boost:j<60,left:j<26});
+  if(j===52&&name==="strategy")assert(c.powertrain.mguk>0,"ERS must deploy during the controlled power run");
   if(j%17===0){
    const p=c.powertrain;
    series.push(c.v,c.x,c.fuel,c.ers,c.drag,c.load,c.body.roll,c.body.pitch,p.oil,p.torque,p.power,c.tread,

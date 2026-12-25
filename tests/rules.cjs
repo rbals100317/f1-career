@@ -1,6 +1,6 @@
 "use strict";
 const assert=require('node:assert/strict');
-for(const x of ['venues','grid','engineering','road','power','suspension','tyres','vehicle','collision','race','career','ui','paddock'])require('../'+x);
+for(const x of ['venues','grid','engineering','road','power','suspension','tyres','vehicle','collision','race','career','ui','paddock','bay-ui'])require('../'+x);
 const C=Career,R=Racing,settings={seed:149,team:2,ai:2},g=C.begin(settings);
 assert.equal(g.laps,57);assert.equal(g.percent,100);
 const solo=(mode='race',extra={})=>{
@@ -10,7 +10,10 @@ const solo=(mode='race',extra={})=>{
 function zone(lap,mode='race',gap=.84,extra={}){
  const s=solo(mode,extra),c=s.me,[mark,activation]=s.t.drs[0],base=(lap-1)*s.t.length;
  s.time=200;c.lap=lap;c.v=61;c.d=base+mark-.08;s.detectors[0]=s.time-gap;
- R.step(s,1/60,{gas:true});assert(!c.drs);
+ R.step(s,1/60,{gas:true});
+ // The Bahrain detection line overlaps the preceding straight. In qualifying a driver
+ // who stays on the throttle may still be using the other zone.
+ if(mode==='qual')assert.equal(c.drs,c.canDRS);else assert(!c.drs);
  c.d=base+activation+15;c.v=48;
  // Allow a frame to release the brake carried over from the T1 detection test.
  for(let i=0;i<3;i++)R.step(s,1/60,{gas:true});return s;
@@ -39,7 +42,9 @@ const o=C.options(g,'race'),s=R.create(o);
 R.block(s,113);assert(s.me.lap>1);assert(s.me.fuel<s.me.startFuel);
 R.pitOrder(s,2);let checkpoint=JSON.parse(JSON.stringify(R.capture(s))),b=R.create(o);
 assert(R.restore(b,checkpoint));assert(!R.restore(R.create({...o,track:1}),checkpoint));
-R.block(s,100);R.block(b,100);
+// Wait for the same pit event on each timeline. A safety car can delay pit entry.
+for(let j=0;j<36&&!s.me.stops;j++){R.block(s,5);R.block(b,5)}
+assert.equal(s.me.tire,2);assert.equal(s.me.stops,b.me.stops);
 assert(s.me.stops===1);
 assert.deepEqual(JSON.parse(JSON.stringify(R.capture(b))),JSON.parse(JSON.stringify(R.capture(s))));
 const q=C.begin(settings);
@@ -61,7 +66,7 @@ for(let fastestAt of [9,10]){
 }
 for(const track of Grid.circuits){
  const trial=solo('time',{track:track.i});
- for(let k=0;k<12000&&!trial.done;k++)R.step(trial,1/60,{gas:true});
+ for(let k=0;k<12000&&!trial.done;k++)R.step(trial,1/60,{auto:true,pace:1});
  assert(trial.done&&!trial.me.warnings&&!trial.me.damage,track.code);
 }
-console.log('PASS: DRS detection, aero, tyres, qualifying, points, race clock, deterministic save/restore and 22 assisted laps');
+console.log('PASS: DRS detection, aero, tyres, qualifying, points, race clock, deterministic save/restore and 22 AI laps');

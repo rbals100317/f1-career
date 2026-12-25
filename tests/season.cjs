@@ -20,7 +20,8 @@ for(const t of Grid.circuits){
  });
  if(!full)for(const m of Object.values(World.makeTrack(tr))){assert(m.data.length%36===0);assert(m.data.every(Number.isFinite))}
 }
-let g=C.begin({seed:2638,team:2,ai:2,...(full?{}:{laps:5})}),total=0,races=0,sprints=0;
+let g=C.begin({seed:2638,team:2,ai:2,works:Works.map(),...(full?{}:{laps:5})}),total=0,races=0,sprints=0;
+g.works.teams[2].paint='#0a93ef';
 function race(mode){
  const opt=C.options(g,mode),s=R.create(opt),t=s.t;
  assert.equal(s.me.start,(mode==='race'?g.week.qual:g.week.shootout).findIndex(d=>d.id==='me')+1);
@@ -62,5 +63,11 @@ for(let i=0;i<22;i++){
  C.advance(g);if(g.phase==='story')C.answer(g,i%2);
 }
 assert(g.champ);assert.equal(races,22);assert.equal(sprints,6);assert.equal(g.history.length,1);
+const candidate=Grid.teams.findIndex((t,i)=>i!==g.team&&C.eligible(g,i));
+if(candidate>=0){
+ const move=JSON.parse(JSON.stringify(g)),dest=Works.home({...g,team:candidate});
+ assert(C.next(move,candidate));assert.equal(move.works.teams[2].paint,'#0a93ef');
+ assert.deepEqual(Works.home(move),dest);console.log('Transfer after full calendar',g.team,candidate,move.year);
+}
 assert(C.next(g,2));assert.equal(g.year,2);assert.equal(g.results.length,0);assert.equal(C.board(g).me.score,0);
 console.log('PASS',races,'races',sprints,'sprints',total,'points');

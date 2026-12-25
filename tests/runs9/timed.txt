@@ -1,0 +1,10 @@
+{"track":"BHR","mode":"practice","stage":1,"duration":3600,"end":3648.5,"cars":20,"timed":20,"player":16,"best":93.62471797236367,"laps":30,"valid":22}
+{"track":"ITA","mode":"qual","stage":1,"duration":1080,"end":1148.61,"cars":20,"timed":20,"player":6,"best":86.34810810668714,"laps":1,"valid":1}
+{"track":"ITA","mode":"qual","stage":2,"duration":900,"end":970.78,"cars":15,"timed":15,"player":5,"best":85.84242821850685,"laps":1,"valid":1}
+{"track":"ITA","mode":"qual","stage":3,"duration":720,"end":794.83,"cars":10,"timed":10,"player":2,"best":84.9640230293985,"laps":2,"valid":2}
+{"track":"AZE","mode":"shootout","stage":1,"duration":720,"end":720.06,"cars":20,"timed":20,"player":3,"best":106.63284610362479,"laps":1,"valid":1}
+{"track":"AZE","mode":"shootout","stage":2,"duration":600,"end":600.06,"cars":15,"timed":15,"player":3,"best":106.64685810568189,"laps":1,"valid":1}
+{"track":"AZE","mode":"shootout","stage":3,"duration":480,"end":480.06,"cars":10,"timed":10,"player":4,"best":105.74986966704928,"laps":1,"valid":1}
+
+
+Exit 0

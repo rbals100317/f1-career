@@ -56,8 +56,12 @@ globalThis.Strategy=(()=>{
   const split={entry:clamp((road-limit)*.031,.2,2),lane:Math.max(0,346/limit-346/road),
    work:service?0:p.time,pen:service==='SG'?10:service?0:Math.min(10,c.penalty),
    exit:clamp((road-limit)*.039,.15,2),stack,warm:service?0:[.55,1.17,1.83,1.1,1.4][target]+s.wet*.58};
-  const loss=Object.values(split).reduce((x,y)=>x+y)-split.warm;
-  const future=offset+346/road+loss,own=c.d+(future-loss)*road;
+  // Extra transit between the timing mark and the uphill T2 merge.
+  const underpass=t.code==='UAE'?(YasExit.merge-150)/road:0;
+  if(underpass)split.exit+=Math.max(0,14.2-underpass);
+  const uncertainty=c.crew?(.35-.245*c.crew.data):0;
+  const loss=Object.values(split).reduce((x,y)=>x+y)-split.warm+uncertainty*Math.sin(c.lap*2+c.noise);
+  const future=offset+346/road+loss+underpass,own=c.d+(future-loss)*road;
   // Advance the entire visible field to one wall-clock instant. Other stops are hypotheses.
   const cars=s.cars.filter(a=>a!==c&&!a.out).map(a=>{
    const v=s.flag==='sc'||s.flag==='vsc'?road:clamp(L/pace(s,a),road*.8,road*1.2);
@@ -104,7 +108,7 @@ globalThis.Comms=(()=>{
  function init(s){s.radio={history:[],pending:[],level:s.opts.radio??1,last:-5};s.teamLog=[]}
  function say(s,line,urgent=false){
   const r=s.radio;
-  if(!r)return;
+  if(!r||r.history.some(q=>q.line===line&&s.time-q.at<(urgent?3:14)))return;
   r.history.unshift({at:s.time,lap:s.me.lap,line,urgent});r.history.length=Math.min(14,r.history.length);
   r.last=s.time;if(urgent)r.urgent=s.time+3;
   Racing.tell(s,line,urgent?'warn':'info',urgent?4:5);
@@ -157,8 +161,8 @@ globalThis.Duel=(()=>{
   const overlap=clamp(1-g/5.45,0,1),speed=c.v-f.v,defend=dir*f.x>width-2.45;
   const outer=clamp(f.x-dir*3,-width+1.18,width-1.18);
   const blocked=exitBlocked??s.cars.some(a=>a!==c&&a!==f&&!a.pit&&!a.out&&Math.abs(Racing.delta(a.d,f.d,s.t.length))<13&&Math.abs(a.x-outer)<2.45);
-  const hot=c.wheels.some(w=>w.disc>1020||w.surface>123)||c.ers<11;
-  const risk=clamp(.49+.26*Math.sin(c.noise*2)+(c.skill-84)*.008,.12,.95);
+  const hot=c.margin<.065&&c.moist>.35||c.wheels.some(w=>w.disc>1020||w.surface>123)||c.ers<11;
+  const risk=clamp(.49+.22*((c.margin??.5)-.5)-.18*(c.moist||0)+.26*Math.sin(c.noise*2)+(c.skill-84)*.008,.12,.95);
   const error=Math.sin(c.noise+s.time*.72)*(.46-.12*(s.opts.ai||0))*(1.35-risk);
   let paths=[
    ['안쪽',width-f.x*dir<3.28?-9:1.84+risk+overlap,dir*2.9],
@@ -308,7 +312,7 @@ globalThis.StartGrid=(()=>{
   for(const c of s.cars){
    wait(c,s,dt);const l=c.launch;if(!l)continue;
    const man=c.player&&!input.auto&&s.opts.clutch;
-   l.held+=dt*(man?+!!input.clutch:1);l.rpm=man?input.gas?clamp(6000+l.held*1500,6100,11900):4200:10000;
+   l.held+=dt*(man?+!!(input.clutch||input.padClutch):1);l.rpm=man?input.gas||input.trigger>.08?clamp(6000+l.held*1500,6100,11900):4200:10000;
    c.powertrain.rpm=l.rpm;
   }
  }
@@ -317,7 +321,7 @@ globalThis.StartGrid=(()=>{
   if(!s.race||!l||c.pitStart||s.time>9||c.d>s.t.offset+120)return gas;
   const manual=c.player&&s.opts.clutch&&!input.auto;
   l.released=(l.released||0)+dt;
-  if(manual&&input.clutch)l.released=0;
+  if(manual&&(input.clutch||input.padClutch))l.released=0;
   const release=manual&&Number.isFinite(input.engage)?input.engage:clamp(l.released*(manual?2.9+Math.min(1,l.held)*.5:4.8),0,1);
   const grip=clamp((c.wheels[2].core+c.wheels[3].core)/185,.48,1);
   const factor=clamp((release-l.bite)*1.84,0,1)*clamp(.56+l.rpm/21000,.61,1.06);

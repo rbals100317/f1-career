@@ -1,0 +1,11 @@
+[["MCL60","기본 사양","AUT · 인렛 / 플로어"],["SF-23","기본 사양","ESP · 다운워시"],["RB19","기본 사양","HUN · 슬림 인렛"],["W14","기본 사양","MON · 와이드 포드"],["FW45","기본 사양","CAN · 입구와 플로어"],["AMR23","기본 사양","CAN · 상단 채널"],["VF-23","기본 사양","USA · 사이드포드"],["AT04","기본 사양","SGP · 플로어"],["A523","기본 사양","NED · 냉각 출구"],["C43","기본 사양","SGP · 플로어 엣지"]]
+{
+  lod: 0,
+  triangles: 92378,
+  vertices: 64172,
+  parts: 25,
+  bytes: 3634524
+}
+{ lod: 1, triangles: 16108, vertices: 11561, parts: 20, bytes: 651576 }
+{ lod: 2, triangles: 2364, vertices: 1770, parts: 11, bytes: 99144 }
+PASS 30 GLB, 10 distinct position buffers per LOD, total triangles 1097672 maximum non-wheel half-width 0.99799 m

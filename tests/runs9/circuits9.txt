@@ -1,0 +1,318 @@
+{
+  "courses": [
+    {
+      "code": "BHR",
+      "samples": 1804,
+      "width": 12.18,
+      "maxSpan": 3.001,
+      "areas": [],
+      "nearestSampleMargin": null,
+      "triangles": 153004
+    },
+    {
+      "code": "KSA",
+      "samples": 2058,
+      "width": 9.88,
+      "maxSpan": 3,
+      "areas": [
+        "shore"
+      ],
+      "nearestSampleMargin": 39.788,
+      "triangles": 230404
+    },
+    {
+      "code": "AUS",
+      "samples": 1759,
+      "width": 12.18,
+      "maxSpan": 3.001,
+      "areas": [
+        "shore"
+      ],
+      "nearestSampleMargin": 15.397,
+      "triangles": 154206
+    },
+    {
+      "code": "AZE",
+      "samples": 2001,
+      "width": 7.6,
+      "maxSpan": 3.027,
+      "areas": [
+        "old-town"
+      ],
+      "nearestSampleMargin": 7.605,
+      "triangles": 209254
+    },
+    {
+      "code": "MIA",
+      "samples": 1804,
+      "width": 9.703,
+      "maxSpan": 3.002,
+      "areas": [
+        "miami-stadium"
+      ],
+      "nearestSampleMargin": 23.887,
+      "triangles": 158866
+    },
+    {
+      "code": "MON",
+      "samples": 1112,
+      "width": 6.346,
+      "maxSpan": 3.025,
+      "areas": [
+        "harbour",
+        "pontoons"
+      ],
+      "nearestSampleMargin": 10.118,
+      "triangles": 138657
+    },
+    {
+      "code": "ESP",
+      "samples": 1552,
+      "width": 12.18,
+      "maxSpan": 3.007,
+      "areas": [
+        "olive-rise"
+      ],
+      "nearestSampleMargin": 49.217,
+      "triangles": 137522
+    },
+    {
+      "code": "CAN",
+      "samples": 1454,
+      "width": 12.18,
+      "maxSpan": 2.999,
+      "areas": [
+        "shore"
+      ],
+      "nearestSampleMargin": 71.044,
+      "triangles": 127348
+    },
+    {
+      "code": "AUT",
+      "samples": 1439,
+      "width": 12.18,
+      "maxSpan": 3.023,
+      "areas": [
+        "mountain-arch"
+      ],
+      "nearestSampleMargin": 24.084,
+      "triangles": 125646
+    },
+    {
+      "code": "GBR",
+      "samples": 1964,
+      "width": 12.18,
+      "maxSpan": 3,
+      "areas": [
+        "wing-roof"
+      ],
+      "nearestSampleMargin": null,
+      "triangles": 163042
+    },
+    {
+      "code": "HUN",
+      "samples": 1460,
+      "width": 12.18,
+      "maxSpan": 3.014,
+      "areas": [
+        "olive-rise"
+      ],
+      "nearestSampleMargin": 23.038,
+      "triangles": 127978
+    },
+    {
+      "code": "BEL",
+      "samples": 2335,
+      "width": 12.18,
+      "maxSpan": 3.029,
+      "areas": [
+        "fir-rise"
+      ],
+      "nearestSampleMargin": 25.8,
+      "triangles": 190170
+    },
+    {
+      "code": "NED",
+      "samples": 1420,
+      "width": 12.18,
+      "maxSpan": 3.006,
+      "areas": [
+        "dune-rise"
+      ],
+      "nearestSampleMargin": 25.569,
+      "triangles": 130150
+    },
+    {
+      "code": "ITA",
+      "samples": 1931,
+      "width": 12.18,
+      "maxSpan": 3,
+      "areas": [
+        "historic-banking"
+      ],
+      "nearestSampleMargin": 9.926,
+      "triangles": 162504
+    },
+    {
+      "code": "SGP",
+      "samples": 1647,
+      "width": 9.88,
+      "maxSpan": 3,
+      "areas": [
+        "bay-skyline"
+      ],
+      "nearestSampleMargin": null,
+      "triangles": 183108
+    },
+    {
+      "code": "JPN",
+      "samples": 1936,
+      "width": 12.18,
+      "maxSpan": 3.004,
+      "areas": [
+        "suzuka-wheel"
+      ],
+      "nearestSampleMargin": null,
+      "triangles": 163014
+    },
+    {
+      "code": "QAT",
+      "samples": 1806,
+      "width": 12.18,
+      "maxSpan": 3.001,
+      "areas": [
+        "sparse-rise"
+      ],
+      "nearestSampleMargin": 36.605,
+      "triangles": 189624
+    },
+    {
+      "code": "USA",
+      "samples": 1838,
+      "width": 12.18,
+      "maxSpan": 3.027,
+      "areas": [
+        "austin-observation-tower"
+      ],
+      "nearestSampleMargin": 27.04,
+      "triangles": 168796
+    },
+    {
+      "code": "MEX",
+      "samples": 1435,
+      "width": 12.18,
+      "maxSpan": 3.163,
+      "areas": [
+        "stadium-bowl",
+        "stadium-grandstands"
+      ],
+      "nearestSampleMargin": 9.639,
+      "triangles": 134356
+    },
+    {
+      "code": "BRA",
+      "samples": 1436,
+      "width": 12.18,
+      "maxSpan": 3.055,
+      "areas": [
+        "tropical-rise"
+      ],
+      "nearestSampleMargin": null,
+      "triangles": 127786
+    },
+    {
+      "code": "LVG",
+      "samples": 2067,
+      "width": 12.18,
+      "maxSpan": 3,
+      "areas": [
+        "strip-sphere"
+      ],
+      "nearestSampleMargin": null,
+      "triangles": 235266
+    },
+    {
+      "code": "UAE",
+      "samples": 1760,
+      "width": 12.18,
+      "maxSpan": 3.002,
+      "areas": [
+        "yas-underpass",
+        "yas-hotel",
+        "harbour",
+        "pontoons"
+      ],
+      "nearestSampleMargin": 0.6,
+      "triangles": 189334
+    }
+  ],
+  "pit": [
+    {
+      "hz": 120,
+      "seconds": 14.225,
+      "maxFrameTravel": 0.392,
+      "samplesBelowRoad": 637,
+      "stops": 1,
+      "lap": 2,
+      "served": 5,
+      "sameAfterRestore": true
+    },
+    {
+      "hz": 18,
+      "seconds": 14.278,
+      "maxFrameTravel": 2.611,
+      "samplesBelowRoad": 96,
+      "stops": 1,
+      "lap": 2,
+      "served": 5,
+      "sameAfterRestore": true
+    }
+  ],
+  "group": [
+    {
+      "hz": 120,
+      "kind": "DT",
+      "cars": 4,
+      "minimumTimingGapMetres": 25.942,
+      "playerStops": 0
+    },
+    {
+      "hz": 120,
+      "kind": "SG",
+      "cars": 4,
+      "minimumTimingGapMetres": 25.98,
+      "playerStops": 0
+    },
+    {
+      "hz": 120,
+      "kind": "REG",
+      "cars": 4,
+      "minimumTimingGapMetres": 25.802,
+      "playerStops": 1
+    },
+    {
+      "hz": 18,
+      "kind": "DT",
+      "cars": 4,
+      "minimumTimingGapMetres": 25.497,
+      "playerStops": 0
+    },
+    {
+      "hz": 18,
+      "kind": "SG",
+      "cars": 4,
+      "minimumTimingGapMetres": 27.37,
+      "playerStops": 0
+    },
+    {
+      "hz": 18,
+      "kind": "REG",
+      "cars": 4,
+      "minimumTimingGapMetres": 26.144,
+      "playerStops": 1
+    }
+  ]
+}
+
+
+Exit 0

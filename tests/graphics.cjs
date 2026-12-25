@@ -17,6 +17,9 @@ let prev=Infinity;
 for(const level of [0,1,2]){
  const m=Model.formula(2,1,false,0,false,level);
  const n=m.data.length/36;
+ const data=new Float32Array(m.data),idx=IndexedCar(data.slice());
+ for(let i=0;i<idx.indices.length;i++)for(let j=0;j<12;j++)assert(Object.is(idx.data[idx.indices[i]*12+j],data[12*i+j]));
+ console.log(JSON.stringify({level,tri:n,unique:idx.data.length/12,wasBytes:data.byteLength,nowBytes:idx.data.byteLength+idx.indices.byteLength}));
  assert(Number.isInteger(n)&&n<prev&&n>500);prev=n;
  let ends=[0,0,0],bits=new Set();
  for(let i=0;i<m.data.length;i+=12){

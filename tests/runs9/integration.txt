@@ -1,0 +1,4 @@
+PASS 19 tuning controls, pre-4.0 schema, rewind isolation, 60/120 Hz determinism, damp surface, ERS and swept impact 437812 checkpoint chars
+
+
+Exit 0

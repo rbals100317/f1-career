@@ -1,0 +1,4 @@
+{"clock":["fly","done"],"final":true,"pit":[1,5,1,0,true],"restart":["green",["NOR","PIA","LEC","SAI","VER"],["PIA","SAI"],6,0],"points":[25,18,15,12,11,8,6,4,2,1,0,0,0,0,0,0,0,0,0,0]}
+
+
+Exit 0

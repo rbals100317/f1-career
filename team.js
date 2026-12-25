@@ -181,7 +181,9 @@ globalThis.Season=(()=>{
   for(const c of positions){
    const i=positions.indexOf(c),id=c.reserve||c.id;
    let r=rows.find(x=>x.id===id);if(!r)rows.push(r={id,team:c.team,score:0,places:Array(20).fill(0)});
-   r.score+=(points[i]||0)+Number(c===fastest&&i<10);r.places[i]++;
+   const sprint=s.opts.mode==='sprint',short=s.shortened||s.noResume||!!s.settled&&s.sorted[0].completed<s.laps;
+   const table=short?Officials.scale(s):sprint?[8,7,6,5,4,3,2,1]:points;
+   r.score+=(table[i]||0)+Number(!sprint&&c===fastest&&i<10&&(!short||s.sorted[0].completed>=s.laps*.5&&table.length>0));if(!sprint)r.places[i]++;
   }
   for(const r of rows){const t=ts[r.team];t.score+=r.score;r.places.forEach((v,i)=>t.places[i]+=v)}
   const sort=(a,b)=>{let n=b.score-a.score;for(let i=0;!n&&i<20;i++)n=b.places[i]-a.places[i];return n};

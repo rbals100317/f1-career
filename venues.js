@@ -48,3 +48,73 @@ globalThis.TrackBook=[
  {"code":"LVG","country":"라스베이거스","city":"라스베이거스","en":"Las Vegas Strip","scene":"night","height":9,"turns":17,"sprint":0,"start":-79,"length":6201,"laps":50,"distance":309958,"sectors":[1589,3219,6201],"drs":[[354,593,1499],[3789,4236,5106]],"tip":"스트립 직선에서 최고속도를 낸 뒤 14번 코너를 대비해.","path":"0,0 fb,-h7 ik,-kt kw,-oq lo,-te jp,-xl gh,-10a ao,-12h 55,-13d -6,-132 -55,-11l -g1,-v1 -q4,-l2 -tz,-ii -12g,-gm -171,-gp -1fa,-jh -1jv,-m0 -1o4,-pm -1v5,-z5 -1y0,-177 -1zy,-7tw -1yh,-7xi -1vm,-7zc -ia,-7ye -3i,-7yi 48,-80a 7c,-82z g2,-8bh jz,-8h0 mz,-8my p6,-8s6 qg,-8yy rd,-972 r4,-9bt of,-9di h9,-9eb es,-9fv cm,-9j6 bs,-9oc c6,-9s4 j3,-a42 ka,-a78 n7,-acq m5,-aii gi,-am7 63,-and -204,-apc -2t0,-atk -32k,-ay5 -3d3,-b8z -3m5,-br2 -3zz,-cnj -48v,-cwv -4i3,-d37 -4rg,-d6o -564,-dbe -5mr,-deq -5p1,-de6 -5r7,-dci -5sw,-d6t -5um,-d2x -6bw,-c59 -6mn,-bl7 -6s8,-bb2 -6xz,-b19 -77w,-ak2 -7i3,-9wy -7nh,-9fh -7te,-8vd -7xd,-8h0 -80c,-82o -82q,-7o5 -858,-72w -85v,-6qh -86i,-6bp -868,-57n -863,-4ks -860,-43f -89c,-1kr -8ac,-a8 -8ad,d0 -8b9,14z -89p,178 -87j,17z -82e,17v -7yl,19c -7q2,1hv -7il,1m5 -78n,1o3 -61c,1p0 -4gp,1oc -364,1om -2jd,1ob -20q,1lp -1h8,1i0 -1c6,1fo -182,1d4 -14t,1a1"},
  {"code":"UAE","country":"아부다비","city":"야스 마리나","en":"Yas Marina","scene":"dusk","height":11,"turns":16,"sprint":0,"start":-65,"length":5281,"laps":58,"distance":306183,"sectors":[1184,3587,5281],"drs":[[1139,1614,2591],[2706,2821,3687]],"tip":"5번 헤어핀 출구와 7번 시케인 뒤, 두 번의 DRS 기회가 있어.","path":"0,0 1um,-91 1y5,-a7 20s,-cy 22m,-gq 22y,-ki 21z,-og 1rb,-1xq 1ph,-22n 1mz,-26b 1it,-29s 1fb,-2bi wf,-2he q5,-2kk lh,-2nq h9,-2rq e3,-2vg bp,-2yl 8u,-35f 7t,-3an 7q,-3gc 8v,-3n2 b0,-3u4 fp,-4c4 hd,-4pg hj,-4yy gp,-575 bh,-6de 81,-740 7c,-773 6p,-79l 4p,-7c5 1b,-7ey -r,-7fo -34,-7fx -5e,-7fj -7t,-7el -9m,-7cr -ap,-7b2 -c3,-788 -g8,-6vy -k5,-6e5 -1hh,-3mz -1uh,-2kk -21p,-1z5 -273,-1ij -2cq,-xw -2om,43 -2zz,12a -31a,15m -31m,184 -31a,19k -301,1b1 -2x5,1b4 -2mj,19u -2k7,19u -2ib,1c4 -2cb,1yy -2b2,238 -279,2cq -23t,2ji -1wc,2uc -1nu,348 -1d5,3de -3t,4d4 6j,4lh eo,4ra pj,4ya yu,53o 1dw,5ax 1ro,5h3 2c4,5qr 2kw,5ua 2pt,5ub 2v0,5t9 2zs,5qi 32b,5o2 340,5lo 35o,5i4 36n,5en 377,5bg 36r,565 35o,52a 346,4yj 31y,4v7 2ys,4s6 2uv,4pk 2qq,4nq 2kq,4mv 18z,4j1 133,4ia 10k,4hq xw,4gr 89,40r 5o,3yt 3x,3wl 22,3ru -3x,2zz -3j,2xs -25,2wa -2,2vp l8,2sj nq,2rh pc,2qn r1,2ox sp,2lq t4,2ht t6,1yi rm,1v8 pp,1t8 mt,1s4 iu,1r9 fd,1qt ar,1qn 67,1qz -128,1xt -162,1y3 -1ax,1xw -1fo,1x2 -1iy,1vz -1l4,1u0 -1nd,1rl -1zk,15i -25v,vc -276,sc -284,od -28f,kz -28h,gw -27s,e4 -266,c4 -245,b3 -1zi,a9"}
 ];
+
+// Art direction, terrain and height profiles are authored estimates. Keep them
+// out of the centreline data so a save never needs to embed a scenery asset.
+globalThis.CircuitSite=(()=>{
+ const sites={};
+ // Ground / pit colours / pavement / kerb paint / skyline height / cloud
+ // cover / vegetation / surface profile / horizon haze / runoff treatment.
+ for(const [id,soil,trim,road,paint,ridge,cloud,flora,kerb,haze,apron] of [
+  ['BHR','bf9c72','b17b49','615c5a','b42f2c',.077,.22,'sparse',2,1.15,'sand'],
+  ['KSA','9f927a','027e6c','55565e','197454',.026,.16,'palm',0,1.24,'coast'],
+  ['AUS','748058','397f62','535758','2c6454',.047,.43,'gum',1,.98,'park'],
+  ['AZE','907e70','416281','595859','bd4231',.108,.29,'avenue',0,1.2,'street'],
+  ['MIA','75865a','23b4c3','615f63','bf424c',.025,.59,'palm',1,1.06,'lagoon'],
+  ['MON','8d7c72','99323b','555556','c92f29',.281,.25,'avenue',1,.8,'street'],
+  ['ESP','999456','a8472a','656462','ce3824',.114,.26,'olive',2,1.12,'park'],
+  ['CAN','5d7945','328875','535859','bf3032',.061,.47,'avenue',3,.87,'park'],
+  ['AUT','688548','447863','515457','c43327',.335,.48,'fir',3,.84,'park'],
+  ['GBR','91905b','386869','5c6064','343a40',.048,.68,'hedge',2,1.02,'park'],
+  ['HUN','8f8348','476343','5d5755','c03c28',.141,.19,'olive',2,1.23,'park'],
+  ['BEL','46643b','385f4b','4f5253','bb3724',.248,.69,'fir',3,1.15,'park'],
+  ['NED','b4a06d','b45c27','545153','c83f24',.098,.57,'dune',2,.92,'park'],
+  ['ITA','627341','2c7151','5a5956','c33b2e',.091,.33,'broad',3,1.14,'park'],
+  ['SGP','536d57','304f5b','50525b','ca3838',.048,.61,'tropical',1,1.34,'street'],
+  ['JPN','51793c','368160','535457','cc3c34',.147,.37,'mixed',2,.94,'park'],
+  ['QAT','bfaa87','73485d','605e60','772743',.043,.12,'sparse',4,1.22,'sand'],
+  ['USA','928147','a4453e','5e5b59','c13228',.067,.29,'olive',3,1.02,'stars'],
+  ['MEX','728054','42826b','595856','b92d30',.174,.5,'avenue',2,1.42,'park'],
+  ['BRA','72864c','38754e','514e4f','257549',.13,.62,'tropical',3,1.21,'park'],
+  ['LVG','887a72','693b55','535260','af3043',.169,.18,'palm',0,.84,'street'],
+  ['UAE','b9a47e','008995','55565c','bf3035',.038,.3,'palm',1,.77,'marina']
+ ])sites[id]={soil:'#'+soil,trim:'#'+trim,road:'#'+road,paint:'#'+paint,ridge,cloud,flora,kerb,haze,apron};
+ const edge=[.208,.439,.78,1.04,1.18,1.26];
+ const heights=[
+  [.005,.013,.017,.017,.012,.003], [.005,.032,.042,.046,.041,.003],
+  [.005,.054,.058,.061,.064,.003], [.005,.057,.063,.032,.075,.003],
+  [.005,.052,.052,.03,.03,.003]
+ ];
+ function type(t,p,side){
+  const base=sites[t.code]?.kerb??2;
+  return Math.sign(p.bend)!==side?Math.min(1,base):base;
+ }
+ return {sites,edge,heights,type};
+})();
+
+// Dedicated pit road on the right of the Yas straight. 'd' stays on the
+// timing axis. The lateral crossing is fully below the racing surface.
+globalThis.YasExit=(()=>{
+ const ramp=(d,a,b)=>{const f=Math.max(0,Math.min(1,(d-a)/(b-a)));return f*f*(3-2*f)};
+ const entry=156,down=231,up=354,flat=444,merge=525;
+ function point(t,d,side=0){
+  const road=t.sample(d),lateral=(road.half+2.65)*(1-2*ramp(d,down,306))+4.1*ramp(d,flat,merge);
+  const p=t.sample(d,lateral+side);
+  const buried=ramp(d,entry,down)*(1-ramp(d,up,flat));
+  p.y+=buried*(road.y-p.y-6.3);
+  p.bank*=1-buried;p.xPit=lateral;
+  return p;
+ }
+ function sample(t,d){
+  const a=point(t,d),p=point(t,d-.85),q=point(t,d+.85);
+  const span=Math.hypot(q.x-p.x,q.z-p.z)||1.7;
+  a.dx=(q.x-p.x)/span;a.dz=(q.z-p.z)/span;a.slope=(q.y-p.y)/span;
+  a.metric=Math.hypot(span,q.y-p.y)/1.7;
+  return a;
+ }
+ function at(t,c,d,x){
+  const along=d-c.pitEnd+150;
+  return c.pit===3&&t.code==='UAE'&&along>=128?sample(t,along):t.sample(d,x);
+ }
+ return {entry,down,up,flat,merge,at,point,sample};
+})();

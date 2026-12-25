@@ -4,7 +4,7 @@ globalThis.Engineering=(()=>{
  const {clamp}=Grid;
  const rb=['RB19',1,0,1.13,.088,.13,.83,.91,1.03,1.014];
  const teams=[
-  ['MCL60',1,0,1.02,.078,.074,.96,.82,1.008,1.003],
+  ['MCL60',1,1,1.02,.078,.074,.96,.82,1.008,1.003],
   ['SF-23',0,1,1.15,.022,.165,1.07,.87,1.005,1.002],
   rb,
   ['W14',0,1,.56,.046,.028,1.06,1.10,1.015,.997],
@@ -45,19 +45,41 @@ globalThis.Engineering=(()=>{
  [3.56,.841,.796,.176,.31,.655,2.68,1,6,3,.086,.82],
  [3.58,.839,.796,.142,.34,.675,2.64,2,7,4,.09,.88],
  [3.57,.837,.794,.156,.33,.665,2.60,2,5,3,.08,.76]];
+ // Total section widths (F/R) of 355/450 mm at the widest sidewall, within the Art. 10.8 envelope.
+ for(const form of forms){form[1]-=.023;form[2]-=.022}
+ // Shape stations for each car. Values are visual estimates in metres, arranged in Grid.teams order.
+ // waist taper, shoulder fall, trough centre, lip reach, cover flare, front-wing rise, nose rake, sidepod shoulder bulge.
+ const bodySections=[
+ [.081,.057,.551,.048,.025,.012,.013,.016], [.023,-.031,.59,.009,.045,-.014,.002,.031],
+ [.102,.064,.492,.102,-.006,.016,-.014,.004],[-.038,-.024,.445,-.064,.065,-.011,.009,-.03],
+ [.094,.043,.525,.023,.009,.021,-.004,.012],[.037,.029,.518,.072,.033,.005,-.022,.026],
+ [.015,-.014,.585,.015,.041,-.009,.021,.012],[.069,.04,.541,.033,.017,.008,-.009,.015],
+ [.078,.034,.525,.082,.021,.019,-.016,.028],[.107,.06,.463,.044,-.011,.025,.017,.006]];
  const packNames=['저다운포스','중간 다운포스','고다운포스'];
  function profile(id,t,cfg,force){
-  const a=teams[id].slice(),f=forms[id].slice(),i=t.i??0;
+  const a=teams[id].slice(),f=forms[id].slice(),i=t.i??0,sections=bodySections[id].slice();
   let update='기본 사양';
   if(id===3&&i>=5){a.splice(3,3,1.01,.073,.076);f.splice(3,2,.157,.307);f[8]=7;update='MON · 와이드 포드'}
   if(id===1&&i>=6){a.splice(3,3,1.10,.057,.09);f[8]=6;update='ESP · 다운워시'}
   if(id===0&&i>=8){a.splice(3,3,1.112,.099,.122);f.splice(3,2,.123,.36);update='AUT · 인렛 / 플로어'}
   if(id===2&&i>=10){f.splice(3,2,.101,.373);a[4]=.109;update='HUN · 슬림 인렛'}
+  if(id===5&&i>=7){a[4]=.119;a[5]=.184;f[8]=6;update='CAN · 상단 채널'}
+  if(id===4&&i>=7){a[3]=1.03;a[4]=.073;f[9]=3;update='CAN · 입구와 플로어'}
+  if(id===8&&i>=12){a[4]=.095;f[8]=6;update='NED · 냉각 출구'}
+  if(id===7&&i>=14){a[3]=1.055;a[5]=.092;f[9]=4;update='SGP · 플로어'}
+  if(id===9&&i>=14){a[4]=.082;f[9]=4;update='SGP · 플로어 엣지'}
   if(id===6&&i>=17){a.splice(3,3,1.07,.083,.094);f[8]=5;update='USA · 사이드포드'}
+  if(update!=='기본 사양'){
+   sections[0]+=.012;sections[1]+=.012;sections[3]+=.011;
+   if(id===3)sections.splice(0,4,.063,.042,.51,.035);
+   if(id===1||id===6)sections.splice(0,4,.083,.052,.531,.046);
+  }
   const pack=force??(cfg.rw<19?-1:cfg.rw>25?1:0);
   const [wb,tf,tr,ih,iw,shoulder,tip,posts,vents,lips,rake,cut]=f;
-  return {a,wb,tf,tr,ih,iw,shoulder,tip,posts,vents,lips,rake,cut,pack,update,name:a[0]};
+  return {a,sections,wb,tf,tr,ih,iw,shoulder,tip,posts,vents,lips,rake,cut,pack,update,name:a[0]};
  }
  const circuitPack=t=>['AZE','KSA','BEL','ITA','LVG','CAN'].includes(t.code)?-1:['MON','HUN','NED','SGP','MEX','ESP'].includes(t.code)?1:0;
- return {ranges,teams,setup,forms,profile,circuitPack,packNames};
+ return {ranges,bodySections,teams,setup,forms,profile,circuitPack,packNames};
 })();
+
+if(typeof require==='function'&&!globalThis.Works)require('./works');

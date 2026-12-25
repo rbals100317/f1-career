@@ -1,0 +1,8 @@
+PASS FP, Q, SQ, ATA, returns, parc ferme and pit start
+PASS gearbox pair, wind tunnel and cost ceilings
+PASS jump, next lap invalidation, same fault for AI/player, DT and SG without service
+PASS red restart, soft touch, roll contact
+PASS PU ceiling, simulated scrape and mass disqualification
+
+
+Exit 0
