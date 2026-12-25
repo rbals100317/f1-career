@@ -251,13 +251,14 @@
  }
  function backup(g=v.slots[v.slot]){if(!g)return;
   const url=URL.createObjectURL(new Blob([SaveCodec.encode(g)],{type:'application/json'}));
-  let link=document.createElement('a');link.href=url;link.download='APEX-SHIFT-S'+pad(g.year)+'-R'+pad(g.round+1)+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
+  let link=document.createElement('a');link.hidden=true;document.body.appendChild(link);link.href=url;link.download='APEX-SHIFT-S'+pad(g.year)+'-R'+pad(g.round+1)+'.json';link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
  }
  function restore(){
   const id=v.slots.findIndex(g=>!g);if(id<0)return;
-  let input=document.createElement('input');input.type='file';input.accept='.json,application/json';
+  let input=document.createElement('input');input.type='file';input.accept='.json,application/json';input.hidden=true;
+  document.body.appendChild(input);input.oncancel=()=>input.remove();
   input.onchange=async()=>{
-   const f=input.files[0];if(!f)return;
+   const f=input.files[0];input.remove();if(!f)return;
    try{
     if(f.size>4700000)throw Error();
     const g=SaveCodec.decode(await f.text());

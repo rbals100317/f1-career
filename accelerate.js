@@ -1,6 +1,6 @@
 "use strict";
 // The race-result worker owns its copy of the session. Only complete checkpoints return to the UI.
-importScripts(...['venues','grid','engineering','road','power','suspension','tyres','vehicle','collision','weekend','trackside','notebook','team','race'].map(n=>n+'.js?v=2023-6'));
+importScripts(...['venues','grid','engineering','road','power','suspension','tyres','vehicle','collision','weekend','trackside','notebook','team','race'].map(n=>n+'.js?v=2023-6b'));
 self.onmessage=e=>{
  const {opts,state}=e.data,s=Racing.create(opts);
  if(!Racing.restore(s,state))throw Error('Invalid starting checkpoint');

@@ -353,7 +353,7 @@ globalThis.Racing=(function(){
     active=false;worker?.terminate();setTimeout(go,0);
    }
    try{
-    worker=new Worker(new URL('accelerate.js?v=2023-6',document.baseURI));
+    worker=new Worker(new URL('accelerate.js?v=2023-6b',document.baseURI));
     worker.onerror=e=>{e.preventDefault();fallback()};
     worker.onmessageerror=fallback;
     worker.onmessage=e=>{
@@ -394,6 +394,7 @@ globalThis.Racing=(function(){
   s.cars.forEach((c,i)=>{
    const defaults=c.health,src=h.cars[i];
    Object.assign(c,copy(src));
+   if(!src.launch&&h.time>0)c.launch=null; // A resumed pre-v6 car has no start telemetry.
    if(!src.design&&src.body){
     c.health={...defaults,...c.health};c.design=Engineering.profile(c.team,s.t,c.cfg);
     c.lapFuel=c.fuel;c.greenDist=Math.max(0,c.d);c.greenFuel=Math.max(0,c.startFuel-c.fuel);
@@ -431,9 +432,9 @@ globalThis.Officials=(()=>{
    if(c.pitStart){c.d=s.t.offset-s.cars.length*8-12;c.x=s.t.at(c.d).half+1.2;c.awake=5}
   }
  }
- function issue(s,c,reason,action=0,pts=0,detail=''){
+ function issue(s,c,reason,action=0,pts=0,detail='',other=null){
   const record={time:s.time,lap:c.lap,id:c.id,reason,action,pts,detail};
-  if(!/접촉 유발|밀어냄/.test(reason))Notebook.event(s,reason,c,null,record);
+  if(!/접촉 유발|밀어냄/.test(reason))Notebook.event(s,reason,c,other,record);
   s.control.pen.unshift(record);if(s.control.pen.length>80)s.control.pen.pop();
   c.stewards.push(record);c.points+=pts;
   if(action==='DSQ'){c.dsq=3;c.out=1;c.local='black'}
@@ -523,12 +524,21 @@ globalThis.Officials=(()=>{
    c.blue=(c.blue||0)+dt;if(c.blue>8){issue(s,c,'청색기 불이행',5,1);c.blue=0}
   }else c.blue=0;
   if(dangerous&&c.lap<s.laps&&c.pitTire<0){c.pitTire=c.tire;c.wingJob=1}
-  if(front&&gap<24&&Math.abs(c.lateral)>4.5&&Math.abs(here.bend)<.0015){
-   const side=Math.sign(c.lateral);
-   if(c.defSide&&side!==c.defSide&&s.time-c.defAt<1.1&&Math.abs(front.x-c.x)<2&&s.time-(c.defPen??-11)>10){
-    issue(s,c,'반복 진로 변경',5,1);c.defPen=s.time;
+  // A change of direction only concerns defence against an actual pursuing car.
+  if(s.race&&s.flag==='green'&&!c.pit&&Math.abs(c.lateral)>4.5&&Math.abs(here.bend)<.0015&&
+     Math.abs(s.t.at(c.d+58).bend)<.0025&&(!front||gap>15)&&!c.off&&!c.brake){
+   const rear=s.cars.find(a=>a!==c&&!a.pit&&!a.out&&!a.finish&&c.d-a.d>1&&c.d-a.d<24&&a.v>c.v-1&&Math.abs(a.x-c.x)<2.3);
+   if(rear){
+    const side=Math.sign(c.lateral);
+    if(c.defId!==rear.id||s.time-c.defAt>1.1){c.defSide=side;c.defX=c.x;c.defChanges=0}
+    if(side!==c.defSide&&Math.abs(c.x-c.defX)>1.1){
+     c.defChanges++;c.defSide=side;c.defX=c.x;
+     if(c.defChanges>=2&&s.time-(c.defPen??-11)>10){
+      issue(s,c,'반복 진로 변경',5,1,rear.code+' 후방 '+(c.d-rear.d).toFixed(1)+'m · 직선에서 재차 진로 차단',rear);c.defPen=s.time;
+     }
+    }
+    c.defId=rear.id;c.defAt=s.time;
    }
-   c.defAt=s.time;c.defSide=side;
   }
   const neutral=['sc','vsc'].includes(s.flag)||c.holdLine>c.d;
   if(s.flag==='sc'&&s.wet>.68&&s.control.restarts&&c.tire!==4&&!c.wetOffence){c.wetOffence=true;issue(s,c,'우천 재출발 웨트 미장착','SG')}
@@ -540,7 +550,7 @@ globalThis.Officials=(()=>{
   }
   if(c.noPass&&s.time-c.noPass.t<.6&&(s.flag!=='green'||c.holdLine>c.d)&&!c.unlap){
    const v=s.cars.find(x=>x.id===c.noPass.id);
-   if(v&&!v.pit&&!v.out&&v.v>9&&Racing.delta(c.d,v.d,s.t.length)>1&&s.time-(c.flagPen??-6)>5){issue(s,c,'추월 금지 위반',10,2);c.flagPen=s.time}
+   if(v&&!v.pit&&!v.out&&v.v>9&&Racing.delta(c.d,v.d,s.t.length)>1&&s.time-(c.flagPen??-6)>5){issue(s,c,'추월 금지 위반',10,2,'통제 구간에서 '+v.code+' 앞에 복귀',v);c.flagPen=s.time}
   }
   return Neutral.limit(s,c,front,gap,cap,dt,here);
  }
@@ -551,14 +561,14 @@ globalThis.Officials=(()=>{
    const tail={AUT:225,GBR:215,QAT:330,LVG:370,UAE:325}[s.t.code];
    if(tail&&Grid.wrap(c.d,s.t.length)>s.t.length-tail)c.invalidateNext=true;
    const n=c.limitCount;
-   if(s.race&&n>=4){issue(s,c,'트랙 리미트',n===4?5:10);if(n===5)c.limitCount=0}
+   if(s.race&&n>=4){issue(s,c,'트랙 리미트',n===4?5:10,0,'흰 선 이탈 누적 '+n+'회');if(n===5)c.limitCount=0}
    else if(c.player)Racing.tell(s,s.race?'트랙 리미트 · '+(n===3?'흑백기':'경고 '+n+'/3'):'랩 무효 · 트랙 리미트','warn',2);
   }
   if(!c.off&&c.hot>0){
    if(c.exitRank&&s.race){
     const near=s.cars.some(a=>a!==c&&!a.pit&&!a.out&&Math.abs(Racing.delta(c.d,a.d,s.t.length))<6&&Math.abs(c.x-a.x)<2.2);
-    if(near&&Math.abs(c.lateral)>5.5)issue(s,c,'위험한 트랙 복귀',10,2);
-    else if(c.rank<c.exitRank&&c.v>=c.exitV*.91)issue(s,c,'코스 이탈 후 이득',5);
+    if(near&&Math.abs(c.lateral)>5.5)issue(s,c,'위험한 트랙 복귀',10,2,'인접 차 6m 이내 · 횡속도 '+Math.abs(c.lateral).toFixed(1)+' m/s');
+    else if(c.rank<c.exitRank&&c.v>=c.exitV*.91)issue(s,c,'코스 이탈 후 이득',5,0,'복귀 시 '+(c.exitRank-c.rank)+'계단 상승 · 속도 유지');
     c.exitRank=0;
    }
    c.hot=Math.max(0,c.hot-dt);

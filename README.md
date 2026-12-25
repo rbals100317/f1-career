@@ -1,73 +1,48 @@
-# APEX SHIFT 2023 · 4.0
+# APEX SHIFT 2023 · 6.0
 
-한국어로 즐기는 3D 포뮬러 레이싱과 드라이버 커리어입니다. 브라우저에서 [게임을 시작](https://rbals100317.github.io/f1-career/)하거나 [서킷별 공식 자료와 구현 범위](CIRCUITS.md)를 확인하세요.
+[게임 열기](https://rbals100317.github.io/f1-career/)
 
-![APEX SHIFT](art/lights.webp)
+2023년 22개 그랑프리를 바탕으로 만든 비공식 드라이버 커리어 게임입니다. 브라우저에서 index.html을 열거나 이 폴더를 정적 웹 서버로 제공합니다. WebGL 2에서 3D 주행과 사건 심의를 사용할 수 있습니다. 별도 패키지 없이 Node.js 24로 `node build.cjs`를 실행하면 상위 폴더의 dist에 오프라인 HTML을 만듭니다.
 
-## 4.0 차량 물리
+## 시작하기
 
-타임 트라이얼이나 브리핑에서 **상세 차량 세팅**을 열어 19개 항목을 조절하세요. 레이스 중 **H**를 누르면 휠, 공력, 파워유닛 데이터가 차례로 표시됩니다. 주행은 120Hz이며 결과를 바로 보는 모드에서는 18Hz와 단순화한 서스펜션을 사용해 순위가 달라질 수 있습니다. [팀별 설계와 물리 모델, 12개 시험, 미구현 항목](PHYSICS.md)을 확인하세요.
+- 메인 메뉴의 저장 슬롯에서 JSON을 빈 슬롯으로 불러옵니다. 새 저장 키는 apex-shift-v6-입니다. 같은 출처의 예전 슬롯은 읽기만 합니다. 다른 파일이나 주소에서 옮길 때는 먼저 기존 버전에서 내보내세요.
+- 커리어의 연습 또는 예선에서 직접 주행, 시간제, 차고 열기를 선택합니다. P로 출차하고 다시 눌러 복귀합니다. ]로 1·4·12배속을 바꾸고 Y로 연습 프로그램, L로 피드백을 선택합니다. 결승 전략에서 연습 분석과 추천 정차를 확인하세요.
+- 출발 전 포메이션과 클러치 방식을 선택합니다. 수동이면 E와 W를 누르고 소등 후 E를 뗍니다. F로 조작을 인계합니다. Esc로 일시 정지 후 저장하거나 내보냅니다.
+- G와 숫자 0~6으로 무전을 요청하고 7·8·9로 수락·거절·유예합니다. [로 강수 관측, O로 챔피언십, M과 N으로 MFD를 조작합니다. Q는 설정에서 수동 DRS를 선택했을 때 사용합니다. C로 시점을 바꾸고 Z로 외부 HUD를 끕니다. 쉼표와 마침표를 누르면 고개를 돌립니다.
+- 같은 탭의 결승 결과에서 심의 영상, 랩 코치와 다른 선택을 엽니다. 영상과 연습 복사본은 탭 메모리에서만 유지합니다. 계약과 관계, 인터뷰, 팀 오더는 가상의 커리어 사건입니다.
 
-## 그래픽
+## 검증
 
-환경 설정에서 품질을 선택한 뒤 주행을 시작하세요. 처음 실행하면 HIGH로 시작합니다. 저장된 그래픽 설정과 커리어 슬롯은 유지됩니다.
-
-| 설정 | 렌더링 폭 상한 | 방향성 그림자 | 젖은 노면의 추가 렌더링 |
-|---|---:|---:|---|
-| LOW | 1280px | 접촉 그림자 | 재질 변화만 |
-| MEDIUM | 1600px | 1024px | 재질 변화만 |
-| HIGH | 1920px | 2048px | 가로·세로 50% |
-| ULTRA | 3200px | 4096px | 가로·세로 75% |
-
-- 실제 해상도는 창 크기, 픽셀 비율과 기기 제한에 따라 달라집니다. LOW와 MEDIUM은 프레임이 낮을 때 해상도를 조정합니다. HIGH와 ULTRA는 주행 중 자동으로 해상도를 바꾸지 않습니다.
-- Chrome 등 WebGL 2를 지원하는 브라우저를 권장합니다. WebGL 1에서는 경량 3D 모드로, WebGL을 사용할 수 없는 경우에는 2D 주행 화면으로 전환합니다.
-- [그래픽 변경 사항과 시험 방법](GRAPHICS.md)에서 모델, 조명, 검증 범위와 한계를 확인할 수 있습니다.
-
-## 커리어
-
-1. 2023년 개막전 기준 10개 팀 중 하나를 골라 팀메이트와 계약하세요. 기본 설정은 22라운드, 결승 100% 거리입니다. 6·12라운드 단축 시즌과 25%·50% 거리도 지원합니다.
-2. 부품 개발과 윙 세팅을 마치고 연습 주행으로 개발 포인트를 얻으세요. 예선에 참가하면 주요 차체 세팅이 잠깁니다.
-3. Q1, Q2, Q3에서는 20명, 15명, 10명이 차례로 기록을 겨룹니다. 연습과 예선은 세션별 플라잉 랩 한 번으로 압축했습니다. 헝가리와 이탈리아의 건조 예선은 하드·미디엄·소프트 순서입니다.
-4. 바쿠, 슈필베르크, 스파, 루사일, 오스틴, 상파울루에서는 별도 슛아웃과 스프린트가 진행됩니다. 스프린트 상위 8명은 8점부터 1점까지 받고, 결승 그리드는 원래 예선으로 정합니다.
-5. 결승은 선두가 예정 거리나 경기 시간 한도에 도달하면 체커기를 받습니다. 랩다운 차량도 그 뒤에 계측선을 통과하면 경기를 마칩니다. 결승 패스티스트 랩의 주인공이 10위 안에 들면 1점을 더 받습니다.
-6. 성적과 팀 목표를 통해 신뢰와 평판을 쌓고 다음 시즌 계약을 선택하세요.
-
-## 주행과 전략
-
-| 키 | 동작 |
-|---|---|
-| W / ↑ | 가속 |
-| S / ↓ | 제동 |
-| A · D / ← · → | 좌우 조향 |
-| Shift / Space | ERS 추월 |
-| P / T | 피트 요청 또는 취소 / 교체 타이어 순환 |
-| C / R | 카메라 전환 / 누르는 동안 후방 보기 |
-| B | 최대 약 4초 되감기, 세션당 3회 |
-| H | 텔레메트리 전환 |
-| F / V | 자동 주행 / 레이싱 라인 전환 |
-| Esc / M | 일시 정지 / 소리 전환 |
-
-- 민트색 선은 DRS 구간입니다. 결승 3랩, 스프린트 2랩부터 감지선에서 앞차와의 차이가 1초 미만이면 지정 구간에서 자동으로 열립니다. 제동하면 닫힙니다. 젖은 노면과 VSC에서는 비활성화됩니다.
-- 공력 모델에는 속도의 제곱에 따른 하중과 항력, 앞차의 후류, 고도별 공기 밀도와 윙 세팅이 반영됩니다. 계기판에 연료 잔량과 추정 다운포스가 표시됩니다. ERS는 MGU-K 출력 120 kW, 한 랩당 배터리 방출 4 MJ, 제동 회수 2 MJ를 상한으로 둡니다.
-- 마른 정규 결승에는 서로 다른 슬릭 2종을 사용하세요. 인터미디엇 또는 웨트를 쓰면 면제됩니다. 카타르 정규 결승은 새 세트로 최대 18랩입니다. 첫 정차를 예약하면 마모와 날씨에 따라 후속 정차를 요청합니다. 수동 선택 시 직접 관리해야 합니다.
-- 1랩 체험과 5랩 미만의 구버전 결승은 타이어 의무가 없습니다. 게임의 트랙 이탈 벌점과 VSC는 단순화했습니다. 모든 사고, 적기, 스튜어드 심의와 기술 검차를 재현하지는 않습니다.
-
-## 저장과 실행
-
-커리어 슬롯 3개와 진행 중인 단일 그랑프리 1개를 브라우저에 보관합니다. 매 랩과 일시 정지 시 저장합니다. 경기 중 **Esc → 저장하고 나가기**를 선택한 뒤 패독에서 **이어 달리기**를 누르세요. 세이브 파일은 슬롯 메뉴에서 내보내거나 빈 슬롯에 가져올 수 있습니다. 웹과 오프라인 파일은 저장 공간을 공유하지 않습니다.
-
-1.0의 커리어는 기존 일정과 랩 수를 유지하고 2023년 같은 팀 좌석에 상대 선수를 대응시킵니다. 경기 시작 전 패독 설정에서 정규 거리로 전환할 수 있습니다. 트랙이 달라져 이전 타임 트라이얼 기록은 분리했습니다.
-
-설치 없이 저장소의 `index.html`을 열 수 있습니다. 테스트는 Node.js에서 아래 명령으로 실행합니다.
+작업 디렉터리는 이 README가 있는 소스 폴더입니다. 아래 테스트의 가상 시드와 값은 실제 선수가 기록한 수치가 아닙니다.
 
 ```sh
-node tests/physics.cjs
-node tests/integration.cjs
-node tests/endurance.cjs
-node tests/graphics.cjs
-node tests/rules.cjs
+node tests/scenarios.cjs
+node tests/scenarios.cjs 32
+node tests/timed.cjs
+node tests/parity.cjs
+node tests/defence.cjs
+node tests/handover.cjs
 node tests/season.cjs
-node tests/season.cjs --full
+node tests/distance.cjs 21 5 11
+node tests/compare.cjs
 ```
 
-비공식 팬 프로젝트입니다. 실제 팀·선수 이름은 시즌 정보로 사용합니다. 차량 모델, 그래픽과 주행 코드는 이 게임을 위해 제작했으며 F1, FIA, 팀 또는 공식 게임사와 제휴하지 않았습니다.
+tests/scenarios.cjs의 45번은 FINAL_SAVE 환경변수에 지정한 경로로 최종전 연습 파일을 씁니다. 기존 세이브 경로를 지정하지 마세요. 이전 버전의 소스를 별도로 보유한 경우 `node tests/legacy.cjs <5.0 소스 폴더> <최종전 JSON>`으로 변환을 확인합니다. tests/browser.cjs와 tests/review.cjs의 비교 페이지는 로컬 시험용입니다.
+
+## 규정과 적용 범위
+
+세션 시계, 랩 인정, 무득점 및 동점, SC 및 VSC는 2023년 스포츠 규정 6·7·22·37~39·55·56조와 대회별 지침을 참고했습니다. [근거 자료 목록](evidence.json)과 아래 링크에서 개정판을 확인할 수 있습니다. 5.0의 기술 문서와 compliance.tsv는 해당 버전 당시의 기록입니다.
+
+- [Sporting Regulations S4 · 02.22](https://www.fia.com/sites/default/files/fia_2023_formula_1_sporting_regulations_-_issue_4_-_2023-02-22.pdf)
+- [Sporting Regulations S5 · 04.25](https://www.fia.com/sites/default/files/fia_2023_formula_1_sporting_regulations_-_issue_5_-_2023-04-25_0.pdf)
+- [Sporting Regulations S6 · 08.31](https://www.fia.com/sites/default/files/fia_2023_formula_1_sporting_regulations_-_issue_6_-_2023-08-31.pdf)
+- [Sporting Regulations S7 · 10.25](https://api.fia.com/sites/default/files/fia_2023_formula_1_sporting_regulations_-_issue_7_-_2023-10-25-v2.pdf)
+- [바쿠 이벤트 노트 V4](https://www.fia.com/sites/default/files/decision-document/2023%20Azerbaijan%20Grand%20Prix%20-%20Race%20Director%27s%20Event%20Notes%20V4.pdf)
+- [모나코 이벤트 노트 V3](https://www.fia.com/sites/default/files/decision-document/2023%20Monaco%20Grand%20Prix%20-%20Race%20Director%27s%20Event%20Notes%20V3.pdf)
+- [스파 이벤트 노트 V2](https://www.fia.com/sites/default/files/decision-document/2023%20Belgian%20Grand%20Prix%20-%20Race%20Director%27s%20Event%20Notes%20V2.pdf)
+- [몬차 이벤트 노트 V3](https://www.fia.com/sites/default/files/decision-document/2023%20Italian%20Grand%20Prix%20-%20Race%20Director%27s%20Event%20Notes%20v3.pdf)
+- [야스 마리나 이벤트 노트 V3](https://www.fia.com/sites/default/files/decision-document/2023%20Abu%20Dhabi%20Grand%20Prix%20-%20Race%20Director%27s%20Event%20Notes%20V3.pdf)
+
+연료와 마모 보정, 강수 경로와 예보 오차, SC 차량 속도와 수거 시간, AI 진로 평가, 벌칙의 정량 기준, 콕핏 비율, 차량 성능과 부품 개발 효과는 게임용 추정입니다. 일부 드라이버·팀·서킷 이름은 역사적 식별을 위해 사용하며 공식 인증 시뮬레이터가 아닙니다.
+
