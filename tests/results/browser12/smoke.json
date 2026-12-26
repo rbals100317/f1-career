@@ -1,0 +1,48 @@
+{
+  "version": 12,
+  "mode": "smoke",
+  "frames": 360,
+  "presets": [
+    3
+  ],
+  "ids": [],
+  "variants": [
+    "dry",
+    "wet",
+    "spa"
+  ],
+  "bundleSha256": "707bdde075837b7fa8715ab9da2b45672e5b07d1c361af2c113a63605f06b582",
+  "fileBytes": 12906667,
+  "cpu": "AMD Ryzen 9 3950X 16-Core Processor",
+  "memoryGiB": 128,
+  "rows": [
+    {
+      "sourceCareer": "APEX-SHIFT-11.0.html",
+      "title": "APEX SHIFT 2023 · 12.0 — F1 드라이버 커리어",
+      "careerUnchanged": true,
+      "wrongTeamRejected": true,
+      "modelMovingVertices": 185740,
+      "restored": true,
+      "throttleKmh": 309,
+      "beforeBrakeKmh": 325,
+      "brakedKmh": 220,
+      "savedAfterDrive": true,
+      "glError": 0,
+      "photo": {
+        "initMode": 4,
+        "width": 3840,
+        "height": 2160,
+        "bytes": 14257236,
+        "subframes": 16,
+        "downloads": 1,
+        "cancelledFirst": true,
+        "glError": 0
+      }
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "nvidia": "NVIDIA GeForce RTX 2080 Ti, 11264 MiB, 610.88",
+  "chrome": "159.0.8154.113",
+  "complete": true
+}

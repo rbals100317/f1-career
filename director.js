@@ -15,7 +15,7 @@ globalThis.Director=(()=>{
    </div></div><div class="homeID"><strong>${t.en.toUpperCase()}　${Engineering.teams[team][0]}</strong><span>${g?esc(g.code)+'　/　#'+g.number:'2023　/　'+t.name}</span></div>
    <footer><button data-act="slots" class="slot">${icon('save',17)}<span>저장 슬롯 <b>${pad(v.slot+1)}</b></span>${icon('down',16)}</button>
    <button class="go9" data-act="instant">${icon('play',16)}바로 주행　·　${circuits[v.lastTrack??21].city}</button><div class="spacer"></div>
-   <span class="deskHint"><kbd>↑</kbd><kbd>↓</kbd> 이동 <kbd>Enter</kbd> 선택</span><span class="version">V 11.0</span></footer></div>`
+   <span class="deskHint"><kbd>↑</kbd><kbd>↓</kbd> 이동 <kbd>Enter</kbd> 선택</span><span class="version">V 12.0</span></footer></div>`
  }
  function key(d){
   const cfg=Engineering.setup(d.tune,Engineering.circuitPack(circuits[d.track]));

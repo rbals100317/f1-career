@@ -10,28 +10,76 @@ globalThis.PitBay=(()=>{
  uniform vec3 eye,F,R,U;
  uniform vec2 lens;
  uniform float clock;
+ uniform vec3 neck12[4],root12[8],joint12[8],hand12[8];
  out vec3 n,w,col,uv;
+ mat2 swivel12(float t){float s=sin(t),c=cos(t);return mat2(c,s,-s,c);}
+ vec3 spine12(float i,float h){
+  float q=clock*(.79+.12*i)+i*3.27;
+  float lower=i<2.?.84:.39;
+  float t=smoothstep(lower,lower+.595,h);
+  return t*vec3((i>1.?.031:.012)*sin(q)+.007*sin(q*.43),
+   .006*sin(q*1.57)+(i>1.?.015*sin(q*.807):0.),.016*cos(q*.84));
+ }
+ // Two links, solved in bay space against the tool or keyboard every frame.
+ // Virtual elbow pole and segment lengths come from the posed source mesh.
+ vec3 rotate12(vec3 a,vec3 b,vec3 x){
+  vec3 v=cross(a,b);
+  return x+cross(v,x)+cross(v,cross(v,x))/max(.001,1.+dot(a,b));
+ }
  void main(){
   w=pos;n=normal;col=albedo;uv=mark;
-  if(mark.z>=5.0&&mark.z<9.0){
-   float phase=clock*(.84+.03*mark.z)+mark.z*3.2;
-   float hinge=smoothstep(.75,1.68,pos.y);
-   w.x+=.012*sin(phase)*hinge;w.z+=.019*cos(phase*.84)*hinge;
-  }else if(mark.z==11.){
+  int k=int(mark.z+.5);
+  if(k>=5&&k<=8||k==14){
+   float i=k==14?(pos.x>0.?3.:2.):float(k-5);
+   w+=spine12(i,pos.y);
+  }else if(k>=20&&k<=23||k>=56&&k<=59){
+   int i=k%4;
+   vec3 pivot=neck12[i];float q=clock*(.89+.082*float(i))+float(i)*3.14;
+   float reading=smoothstep(.29,.82,sin(.61*q));
+   mat2 glance=swivel12(.056*sin(q)+(.17-.028*float(i))*reading);
+   mat2 nod=swivel12(.032*cos(q*1.63)+.018*sin(q*2.97));
+   if(k>=56){
+    float blink=1.-smoothstep(.0,.121,abs(mod(q+.38*sin(q*.41),3.3)-1.65));
+    w.y=mix(w.y,mark.x,.974*blink);
+   }
+   w-=pivot;w.xy=nod*w.xy;w.xz=glance*w.xz;
+   n.xy=nod*n.xy;n.xz=glance*n.xz;
+   w+=pivot+spine12(float(i),pivot.y+.122);
+  }else if(k>=24&&k<48||k==12||k==13){
+   int j=k<24?13-k:k%8;
+   vec3 shoulder=root12[j],elbow=joint12[j],target=hand12[j];
+   vec3 root=shoulder+spine12(float(j/2),shoulder.y);
+   vec3 tap=vec3(0.);
+   if(j<2){
+    float q=clock*1.31+float(13-j)*2.9;
+    tap=vec3(.039*sin(q),.009*(.5+.5*sin(q*7.3))*smoothstep(-.7,.2,sin(q*.59)),.009*cos(q*.8));
+   }
+   if(k>=40){
+    w+=tap;
+   }else{
+    vec3 grip=target+tap,D=grip-root;
+    float d=max(.001,length(D)),a=length(elbow-shoulder),b=length(target-elbow);
+    vec3 axis=D/d,pole=elbow-shoulder;
+    float center=clamp((a*a-b*b+d*d)/(2.*d),.01,d-.01);
+    float reach=sqrt(max(.00009,a*a-center*center));
+    vec3 lateral=pole-axis*dot(axis,pole);
+    vec3 mid=root+axis*center+lateral*(reach/max(.0001,length(lateral)));
+    bool upper=k>=24&&k<32;
+    vec3 p=upper?shoulder:elbow,r=upper?elbow:target;
+    vec3 u=upper?root:mid,v=upper?mid:grip;
+    vec3 from=normalize(r-p),to=normalize(v-u);
+    float t=clamp(dot(pos-p,from)/length(r-p),0.,1.);
+    vec3 radial=rotate12(from,to,pos-mix(p,r,t));
+    float flex=sin(3.14159265*t);
+    // Low amplitude cloth folds compress at the elbow, not on the hard tools.
+    float fabric=dot(axis,pole)/a;
+    w=mix(u,v,t)+radial*(1.+.044*flex*sin(t*31.+fabric*5.));
+    n=rotate12(from,to,normal);
+   }
+  }else if(k==11){
    float p=clock*6.7;
-   mat2 r=mat2(cos(p),sin(p),-sin(p),cos(p));
+   mat2 r=swivel12(p);
    w.xy=r*(pos.xy-vec2(2.89,.61))+vec2(2.89,.61);n.xy=r*n.xy;
-  }else if(mark.z==12.||mark.z==13.){
-   float q=clock*1.31+mark.z*2.9;
-   float tap=1.-smoothstep(-4.38,-4.07,pos.z);
-   w.y+=tap*.009*(.5+.5*sin(q*7.3))*smoothstep(-.7,.2,sin(q*.59));
-   w.x+=tap*.047*sin(q);
-  }else if(mark.z==14.){
-   // Kneeling technicians lean towards their tools. Leave the target hand
-   // and the joint between tool and gauge fixed in bay space.
-   float reach=smoothstep(.3,.93,pos.y)*smoothstep(.2,.61,abs(pos.x-(pos.x>0.?1.01:-3.8)));
-   w.x+=.029*sin(clock*1.8+sign(pos.x))*reach;
-   w.y+=.022*sin(clock*1.1)*reach;
   }
   vec3 q=w-eye;float z=dot(q,F);
   gl_Position=vec4(dot(q,R)*lens.x,dot(q,U)*lens.y,z*1.000156-.124,z);
@@ -83,8 +131,16 @@ globalThis.PitBay=(()=>{
     float s=pow(max(0.,dot(reflect(-view,N),normalize(vec3(-.42,.82,.62)))),22.);
     c+=vec3(.15,.17,.19)*s*ao;
     if(kind>=5.&&kind<=8.||kind>=12.){
-      // Soft cloth rim under the ceiling strips.
-      c+=light*vec3(.075,.083,.097)*edge*edge*ao;
+      float u=(w.x+w.z*.667+w.y*.37)*1428.;
+      float sampleSpan=fwidth(u);
+      if(kind>=20.&&kind<24.){
+       float scatter=max(0.,N.y+.22)*smoothstep(.025,.17,col.r-col.b);
+       c+=light*vec3(.056,.022,.018)*scatter*ao;
+       c+=.034*light*pow(max(0.,dot(reflect(-view,N),normalize(vec3(.18,.8,-.5)))),16.);
+      }else if(kind<56.){
+       c*=1.+.047*cos(u)*cos((w.y-w.x*.54)*1224.)*(1.-smoothstep(.43,2.88,sampleSpan));
+       c+=light*vec3(.075,.083,.097)*edge*edge*ao;
+      }
     }
     c*=.83+.17*smoothstep(0.,.3,abs(w.y-2.17));
    }
@@ -119,6 +175,11 @@ globalThis.PitBay=(()=>{
   }
   gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
   const loc={};for(let k of 'eye F R U lens clock light gloss board hasCar polish glassSize capture contacts linear11'.split(' '))loc[k]=gl.getUniformLocation(p,k);
+  const poses12={};
+  for(const name of ['neck12','root12','joint12','hand12']){
+   poses12[name]=new Float32Array(name==='neck12'?12:24);
+   loc[name]=gl.getUniformLocation(p,name+'[0]');
+  }
   let count=0,last='',traceId=null,traceKey=0;
   gl.bindVertexArray(m);gl.bindBuffer(gl.ARRAY_BUFFER,vb);
   for(let i=0;i<4;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,48,12*i)}
@@ -611,15 +672,19 @@ globalThis.PitBay=(()=>{
     const face=['#d49972','#815136','#bd8264','#d2a181'][index],hair=['#3e2b25','#16151a','#3c3130','#51392b'][index];
     const p=(u,y,v)=>[x-fz*u*width+fx*v,y*size,z+fx*u*width+fz*v];
     const hip=kneel?.401:.851,sh=hip+.522,tilt=kneel?.165:.044;
-    const look=[.43,.092,.386,.836][index],co=Math.cos(look),si=Math.sin(look);
+    const look=[.32,.082,.42,.696][index],co=Math.cos(look),si=Math.sin(look);
     const head=(u,y,v)=>p(u,sh+.221+co*y-si*v,tilt+.052+co*v+si*y);
     const shell=(rows,col)=>{
-     const point=(r,i)=>p(Math.cos(i*Math.PI/8)*r[1],hip+r[0],r[3]+Math.sin(i*Math.PI/8)*r[2]);
-     for(let i=0;i<16;i++)for(let k=1;k<rows.length;k++){
-      const l=rows[k-1],h=rows[k],ang=(i+.5)*Math.PI/8,cs=Math.cos(ang),sn=Math.sin(ang);
-      const N=Model.unit([-fz*cs+fx*sn,(l[1]-h[1])/Math.max(.001,h[0]-l[0]),fx*cs+fz*sn]);
-      if(!h[1]&&!h[2])for(const q of [point(l,i),point(l,i+1),point(h,i)])v(q,N,col,b,0,0);
-      else quad(point(l,i),point(l,i+1),point(h,i+1),point(h,i),N,col,b);
+     const num=32;
+     const vertex=(j,i)=>{
+      const r=rows[j],t=i*Math.PI*2/num,c=Math.cos(t),s=Math.sin(t);
+      const l=rows[Math.max(0,j-1)],u=rows[Math.min(j+1,rows.length-1)];
+      const dy=((l[1]-u[1])*c*c+(l[2]-u[2])*s*s+(l[3]-u[3])*s)/Math.max(.003,u[0]-l[0]);
+      return [p(c*r[1],hip+r[0],r[3]+s*r[2]),Model.unit([-fz*c+fx*s,dy,fx*c+fz*s])];
+     };
+     for(let k=1;k<rows.length;k++)for(let i=0;i<num;i++){
+      const A=vertex(k-1,i),B=vertex(k-1,i+1),C=vertex(k,i+1),D=vertex(k,i);
+      for(const q of rows[k][1]?[A,B,C,C,D,A]:[A,B,D])v(...q,col,b,0,0);
      }
     };
     for(const f of [-1,1]){
@@ -641,42 +706,142 @@ globalThis.PitBay=(()=>{
     shell([[.092,.198,.152,.013],[.134,.19,.144,tilt*.18]],jet);
     tube(p(0,sh-.024,tilt),p(0,sh+.156,tilt+.034),.081,face,b,.063);
     tube(p(0,sh+.04,tilt),p(0,sh+.093,tilt+.017),.105,jet,b,.093);
+    // Seams, zipper and staggered fabric gathers at the waist.
+    for(const f of [-1,1]){
+     hose([p(f*.176,hip+.136,.047),p(f*.172,hip+.214,tilt*.4+.037),p(f*.211,hip+.39,tilt*.85+.045),p(f*.211,hip+.49,tilt+.048)],.0033,stripe,b);
+     for(let j=0;j<3;j++){
+      const y=hip+.151+j*.032;
+      hose([p(f*.161,y,tilt*.31+.049),p(f*.123,y+.017,tilt*.32+.099),p(f*.064,y+.021,tilt*.3+.121)],.0043,suit,b);
+     }
+    }
+    hose([p(0,hip+.143,tilt*.24+.141),p(0,hip+.237,tilt*.49+.131),p(0,hip+.382,tilt*.812+.151),p(0,sh,tilt+.117)],.0032,jet,b);
+    tube(p(0,sh,tilt+.117),p(.007,sh-.038,tilt+.129),.005,metal,b,.004);
     // Radio pack, antenna, wired earpiece and credentials on a lanyard.
     box(...p(-.111,hip+.128,-.122),.102,.146,.068,jet,b);
     tube(p(-.111,hip+.181,-.122),p(-.124,hip+.324,-.082),.008,black,b);
     hose([p(-.117,hip+.218,-.121),p(-.157,sh-.056,-.059),head(-.111,-.043,-.017)],.006,jet,b);
-    for(const f of [-1,1])tube(p(f*.093,sh+.042,tilt+.074),p(0,hip+.281,tilt*.53+.151),.006,jet,b);
+    for(const f of [-1,1])tube(p(f*.093,sh+.042,tilt+.074),p(f*.052,sh-.094,tilt*.87+.153),.006,jet,b);
+    for(const f of [-1,1])tube(p(f*.052,sh-.094,tilt*.87+.153),p(0,hip+.281,tilt*.53+.151),.006,jet,b);
     const badge=(u,v)=>p(u,hip+.223+v,tilt*.53+.149);
     quad(badge(-.046,-.056),badge(.046,-.056),badge(.046,.056),badge(-.046,.056),[fx,0,fz],chalk,b);
     tube(badge(-.041,.029),badge(.041,.029),.009,stripe,b);
-    // Sculpt cheek, jaw and brow in the tilted headset frame. A single
-    // continuous section avoids the overlap of the two old face ellipsoids.
-    const profile=[[-.127,.027,.027,.052],[-.106,.057,.069,.028],[-.069,.081,.097,.01],[-.037,.092,.106,.004],
-     [.005,.096,.103,0],[.037,.097,.108,0],[.071,.094,.101,-.002],[.105,.08,.086,-.008],[.129,.05,.056,-.011]];
-    const ringPoint=(k,j)=>{
-     const [y,rx,rz,cz]=profile[k],a=j*Math.PI/8;
-     const u=Math.sin(a),v=Math.cos(a),h=Math.max(0,k-1),t=Math.min(k+1,profile.length-1);
-     const dy=(profile[h][1]-profile[t][1])/(profile[t][0]-profile[h][0]);
-     const forward=v*co+dy*si;
-     return [head(rx*u,y,cz+rz*v),Model.unit([-fz*u+fx*forward,dy*co-v*si,fx*u+fz*forward])];
+    for(let j=0;j<3;j++)tube(badge(-.028,.011-.014*j),badge(.024-.009*j,.011-.014*j),.003,jet,b);
+    poses12.neck12.set(head(0,-.093,0),index*3);
+    {
+    const b=20+index;
+    // A continuous facial surface. The camera can approach within 30 cm in
+    // walk mode, so the bridge and nostrils are part of the cheek surface.
+    const profile=[[-.127,.027,.027,.052],[-.116,.047,.054,.038],[-.095,.066,.078,.021],[-.068,.08,.091,.016],[-.052,.087,.098,.009],
+     [-.032,.092,.106,.004],[-.015,.095,.107,.003],[.003,.096,.102,.001],[.017,.096,.104,0],[.033,.097,.109,0],
+     [.051,.098,.106,-.001],[.074,.094,.098,-.002],[.102,.084,.085,-.008],[.126,.059,.06,-.01],[.139,.031,.029,-.012]];
+    const jaw=[1.02,.93,1.039,.946][index],eyeX=[.034,.036,.032,.035][index];
+    const radial=y=>{
+     let j=0;while(j<profile.length-2&&profile[j+1][0]<y)j++;
+     const a=profile[j],r=profile[j+1],s=profile[Math.max(0,j-1)],t=profile[Math.min(profile.length-1,j+2)];
+     const h=r[0]-a[0],u=(y-a[0])/h,v=1-u;
+     const curve=i=>a[i]*v*v*(1+2*u)+r[i]*u*u*(1+2*v)+u*v*h*(v*(r[i]-s[i])/(r[0]-s[0])-u*(t[i]-a[i])/(t[0]-a[0]));
+     return [curve(1)*(1+(jaw-1)*Math.min(1,Math.max(0,-y*12))),curve(2),curve(3)];
     };
-    for(let k=1;k<profile.length;k++)for(let j=0;j<16;j++){
-     const A=ringPoint(k-1,j),B=ringPoint(k-1,j+1),C=ringPoint(k,j+1),D=ringPoint(k,j);
-     const material=k>6||k>3&&Math.cos((j+.5)*Math.PI/8)<-.24?hair:face;
-     for(const q of [A,B,C,C,D,A])v(...q,material,b,0,0);
+    const bell=u=>Math.exp(-u*u);
+    const sculpt=(x,y)=>{
+     const s=Math.abs(x),eye=bell((s-eyeX)/.023),zy=y+.031;
+     const brow=.0045*bell((y-.031)/.012)*eye;
+     const bridge=.013*bell((y+.011)/.037)*bell(x/.0105);
+     const nose=(.011+.001*(index%2))*bell(zy/.011)*bell(x/.011);
+     const ala=.009*bell((s-.012)/.005)*bell((y+.033)/.008);
+     const cheek=.005*bell((s-.044)/.022)*bell((y+.017)/.019);
+     const eyes=-.007*eye*bell((y-.009)/.014);
+     const lips=.0029*bell(s/.026)*(bell((y+.056)/.004)+bell((y+.067)/.005));
+     const chin=.004*bell(x/.023)*bell((y+.101)/.015);
+     return brow+bridge+nose+ala+cheek+eyes+lips+chin;
+    };
+    const front=(x,y,depth=0)=>{
+     const [rx,rz,cz]=radial(y);
+     return head(x,y,cz+rz*Math.sqrt(Math.max(0,1-(x/rx)**2))+sculpt(x,y)+depth);
+    };
+    const ys=[-.127,-.122,-.115,-.105,-.097,-.087,-.08,-.075,-.07,-.066,-.062,-.059,-.055,-.05,-.045,-.041,-.038,-.035,-.032,-.029,-.026,-.022,-.017,-.012,-.008,-.004,.001,.005,.009,.013,.017,.022,.03,.037,.045,.054,.066,.075,.084,.093,.102,.11,.119,.126,.133,.139];
+    const n=72,tone=rgb(face),hairBase=rgb(hair);
+    const rings=ys.map(y=>{
+     const [rx,rz,cz]=radial(y);
+     return Array.from({length:n},(_,j)=>{
+      const frac=(j-n/2)/(n/2),a=Math.PI*(.42*frac+.58*frac**3);
+      const x=rx*Math.sin(a),f=Math.cos(a),s=Math.abs(x);
+      const point=head(x,y,cz+rz*f+(f>0?sculpt(x,y):0));
+      const cheek=bell((s-.041)/.022)*bell((y+.027)/.024);
+      const occlusion=f<0?0:.23*bell((s-eyeX)/.021)*bell((y-.012)/.016)+.52*bell((s-.009)/.006)*bell((y+.038)/.0038)+.16*bell(s/.02)*bell((y+.046)/.004);
+      const stubble=index===0||index===2?.23*bell((y+.092)/.043):.04;
+      const blush=cheek*.084;
+      const hairline=[.072,.09,.065,.077][index]+.004*Math.cos(x*115)-.084*(1-f)**2;
+      const shade=y>hairline||f<-.33&&y>-.064?hairBase.map(q=>q*(.92+.15*Math.sin(19*j+y*54))):tone.map((q,i)=>q*(1-occlusion-stubble+(i===0?blush:-blush*.25)));
+      return {point,shade};
+     });
+    });
+    for(let i=0;i<rings.length;i++)for(let j=0;j<n;j++){
+     const row=rings[i],a=Model.sub(row[(j+1)%n].point,row[(j+n-1)%n].point);
+     const h=Model.sub(rings[Math.min(rings.length-1,i+1)][j].point,rings[Math.max(0,i-1)][j].point);
+     row[j].normal=Model.unit(Model.cross(a,h));
+    }
+    for(let i=1;i<rings.length;i++)for(let j=0;j<n;j++){
+     const k=(j+1)%n,A=rings[i-1][j],B=rings[i-1][k],C=rings[i][k],D=rings[i][j];
+     for(const q of [A,B,C,C,D,A])a.push(...q.point,...q.normal,...q.shade,0,0,b);
     }
     tube(head(0,-.127,.052),head(0,-.129,.052),.028,face,b,.001,12);
-    tube(head(0,.125,-.011),head(0,.144,-.011),.058,hair,b,.001,12);
-    tube(head(0,.016,.099),head(0,-.027,.119),.009,face,b,.013,7);
-    tube(head(0,-.027,.119),head(0,-.036,.107),.013,face,b,.011,7);
-    tube(head(-.021,-.062,.106),head(.021,-.062,.106),.0024,'#663b33',b);
+    tube(head(0,.137,-.011),head(0,.144,-.011),.037,hair,b,.001,12);
+    if(index!==1)for(let j=-6;j<=6;j++){
+     const x=.0096*j,fall=x*x*5,part=index===3?-.021:.013;
+     const q=head(x,.083-fall,.075-fall*1.14),r=head(x+part,.115-fall,.066-fall);
+     tube(q,r,.012,hair,b,.011,7);
+     tube(r,head(x+part*.35,.14-fall,.011),.011,hair,b,.01,7);
+     oval(...r,.011,.012,.012,hair,b,6);
+    }
+    const lip=['#994d40','#613627','#8a4e42','#a65948'][index];
+    // Taper each feature into the skin using the same head-space surface.
+    function stroke12(path,material){
+     for(let i=1;i<path.length;i++){
+      const [x,y,r,d]=path[i-1],[X,Y,R,D]=path[i];
+      tube(front(x,y,d),front(X,Y,D),r,material,b,R,7);
+     }
+    }
     for(const f of [-1,1]){
-     oval(...head(f*.037,.011,.097),.007,.004,.006,black,b,6);
-     tube(head(f*.021,.029,.105),head(f*.059,.031,.087),.004,hair,b);
-     oval(...head(f*.109,-.006,-.006),.034,.067,.061,jet,b,8);
-     oval(...head(f*.127,-.004,-.005),.026,.049,.043,stripe,b,8);
-     hose([head(f*.123,.042,-.006),head(f*.099,.128,-.008),head(f*.047,.167,-.008),head(0,.171,-.008)],.013,black,b);
-     const hand=hands[+(f>0)],arm=index===0?(f>0?12:13):b;
+     stroke12([[0,-.059,.0021,.0008],[f*.009,-.058,.0026,.0006],[f*.017,-.059,.002,.001],[f*.026,-.059,.0003,.0002]],lip);
+     stroke12([[0,-.064,.0025,.001],[f*.012,-.063,.0024,.001],[f*.026,-.059,.0003,.0003]],lip);
+     stroke12([[0,-.061,.001,.0024],[f*.012,-.061,.0009,.0028],[f*.026,-.059,.0002,.0008]],'#502c25');
+     stroke12([[f*.007,-.038,.0012,.0015],[f*.011,-.037,.0017,.002],[f*.014,-.036,.0003,.001]],'#4e2c26');
+     stroke12([[f*.013,.027,.0004,0],[f*.019,.028,.003,.0012],[f*.031,.03,.0036,.0012],[f*.043,.032,.0028,.0012],[f*.053,.031,.002,.0009],[f*.064,.026,.0003,0]],hair);
+     // Curved, almond-shaped opening. Vertices carry a blink target on the
+     // local eyelid centreline. The iris shares the surface with the sclera.
+     const eyeMark=56+index,iris=rgb(['#514234','#493024','#354942','#505a62'][index]);
+     const eye=(u,w)=>{
+      const x=f*(eyeX+.015*u),center=.009+.001*u;
+      const h=.0052*Math.sqrt(Math.max(.002,1-u*u));
+      const y=center+h*w,offset=.0022+.0025*(1-u*u)*(1-w*w);
+      const q=front(x,y,offset),r2=(3*u)**2+w*w;
+      const N=Model.unit([-fz*f*(.35+u*.45)+fx,(w*.47-.1)*co-si,fx*f*(.35+u*.45)+fz]);
+      let c=r2<.29?[.042,.041,.049]:r2<=1.18?iris:[.81,.767,.729];
+      if(w>.2&&w<.52&&u>=0&&u<.15)c=[.99,.98,.94];
+      if(w>.83)c=rgb(hair);
+      return [...q,...N,...c,front(x,center,offset)[1],0,eyeMark];
+     };
+     const rows=Array.from({length:23},(_,i)=>Array.from({length:11},(_,k)=>eye(i/11-1,k/5-1)));
+     for(let i=0;i<22;i++)for(let k=0;k<10;k++){
+      const A=rows[i][k],B=rows[i+1][k],C=rows[i+1][k+1],D=rows[i][k+1];
+      a.push(...A,...B,...C,...C,...D,...A);
+     }
+     oval(...head(f*.094,-.013,-.005),.014,.037,.024,face,b,8);
+     tube(head(f*.092,-.007,-.005),head(f*.115,-.007,-.005),.06,black,b,.057,16);
+     tube(head(f*.115,-.007,-.005),head(f*.135,-.007,-.005),.057,jet,b,.047,16);
+     tube(head(f*.135,-.007,-.005),head(f*.14,-.007,-.005),.047,stripe,b,.04,16);
+     tube(head(f*.14,-.007,-.005),head(f*.144,-.007,-.005),.04,jet,b,.001,16);
+     const rim=Array.from({length:11},(_,i)=>head(f*.125*Math.cos(i*.15708),.032+.125*Math.sin(i*.15708),-.008));
+     hose(rim,.012,black,b);
+     for(let j=1;j<10;j++)oval(...rim[j],.012,.012,.012,black,b,6);
+    }
+    hose([head(.119,.007,.012),head(.112,-.052,.081),head(.038,-.065,.155)],.006,jet,b);
+    oval(...head(.036,-.067,.155),.022,.012,.014,jet,b,6);
+    }
+    for(const f of [-1,1]){
+     const hand=hands[+(f>0)],j12=2*index+Number(f>0);
+     const arm=index===0?(f>0?12:13):32+j12,upper=24+j12,finger=40+j12;
      const shoulder=p(f*.204,sh-.035,tilt);
      let elbow=p(f*.268,sh-(index===1&&f>0?.147:.277),tilt+.092);
      if(kneel){
@@ -688,23 +853,33 @@ globalThis.PitBay=(()=>{
       const bend=Math.sqrt(Math.max(.0018,.325*.325-len*len*.25));
       elbow=shoulder.map((x,i)=>x+.49*delta[i]+radial[i]*bend);
      }
-     oval(...shoulder,.087,.083,.088,suit,b,8);
+     poses12.root12.set(shoulder,3*j12);
+     poses12.joint12.set(elbow,3*j12);
+     poses12.hand12.set(hand,3*j12);
+     oval(...shoulder,.087,.083,.088,suit,upper,8);
      const seam=shoulder.map((v,i)=>v*.51+elbow[i]*.49);
-     tube(shoulder,seam,.088,stripe,b,.079,10);
-     tube(seam,elbow,.079,suit,b,.068,10);
-     oval(...elbow,.07,.073,.07,suit,b,8);
+     tube(shoulder,seam,.088,stripe,upper,.079,10);
+     tube(seam,elbow,.079,suit,upper,.068,10);
+     oval(...elbow,.076,.078,.076,index?jet:suit,upper,12);
      const wrist=hand.map((v,i)=>v*.846+elbow[i]*.154);
-     tube(elbow,wrist,.067,index?jet:suit,arm,.045);
+     tube(elbow,wrist,.064,index?jet:suit,arm,.045,14);
      tube(wrist,hand,.047,index?black:face,arm,.041);
-     oval(...hand,.046,.036,.044,index?jet:face,arm,8);
+     oval(...hand,.046,.036,.044,index?jet:face,finger,8);
+     const thumb=(x,y,z)=>[hand[0]+fx*z-fz*f*x,hand[1]+y,hand[2]+fz*z+fx*f*x];
+     tube(thumb(-.027,0,0),thumb(-.047,-.007,.024),.014,index?black:face,finger,.012,6);
+     tube(thumb(-.047,-.007,.024),thumb(-.035,-.024,.035),.012,index?black:face,finger,.009,6);
      for(let j=0;j<4;j++){
       const a=(j-1.5)*.016;
       const tip=(v,dy)=>[hand[0]-fz*a+fx*v,hand[1]+dy,hand[2]+fx*a+fz*v];
-      tube(tip(.018,.002),tip(.064,-.011),.009,index?black:face,arm,.007,5);
+      const kn=tip(.035,.006),joint=tip(index?.043:.055,.001),dist=tip(index?.039:.068,index?-.019:-.009);
+      const last=tip(index?.022:.072-j*.002,index?-.031:-.024),skin=index?black:face;
+      tube(kn,joint,.0095,skin,finger,.009,6);
+      tube(joint,dist,.009,skin,finger,.008,6);
+      tube(dist,last,.008,skin,finger,.006,6);
+      tube(last,tip(index?.018:.074-j*.002,index?-.032:-.027),.006,skin,finger,.0004,6);
      }
     }
-    hose([head(.119,.007,.012),head(.112,-.052,.081),head(.038,-.065,.155)],.006,jet,b);
-    oval(...head(.036,-.067,.155),.022,.012,.014,jet,b,6);
+
    }
    if(d.crew){
     staff(desk,-4.018,0,0,[[desk-.119,1.094,-4.552],[desk+.113,1.094,-4.552]]);
@@ -749,6 +924,7 @@ globalThis.PitBay=(()=>{
    gl.activeTexture(gl.TEXTURE0+13);gl.bindTexture(gl.TEXTURE_2D,contacts);gl.uniform1i(loc.contacts,13);
    for(const [k,value]of Object.entries({eye,F,R,U}))gl.uniform3fv(loc[k],value);
    const s=(.75+.25*d.light/100)*(.89+d.pit[7]*.033),b=(d.temp-5300)/5000;
+   for(const k in poses12)gl.uniform3fv(loc[k],poses12[k]);
    gl.uniform3f(loc.light,s*(1-b*.19),s,s*(1+b*.42));gl.uniform1f(loc.hasCar,+d.car);
    gl.uniform1f(loc.gloss,[.85,.11,.45][d.finish]);gl.uniform1f(loc.clock,clock);gl.uniform2f(loc.lens,lx,ly);
    gl.drawArrays(gl.TRIANGLES,0,count);gl.bindVertexArray(null);return count/3
@@ -839,9 +1015,18 @@ globalThis.PitBay=(()=>{
   function person(x,z,fx,fz,hands,stand=false){
    // Use fixed body dimensions per crew member, independent of the tool path.
    const id=++member+c.team*19,wide=1+.052*Math.sin(2.39*id);
-   const h=(stand?1.236:.781)*(1+.037*Math.cos(1.91*id));
-   const p=(u,v,f)=>[x+fz*u+fx*f,v,z-fx*u+fz*f];
-   const hip=stand?.82:.38;
+   const reachX=.5*(hands[0][0]+hands[1][0])-x,reachZ=.5*(hands[0][2]+hands[1][2])-z;
+   const reach=fx*reachX+fz*reachZ;
+   const lean=Math.min(.135,Math.max(-.054,(reach-.46)*.58));
+   const shift=Math.max(-.101,Math.min(.101,(fz*reachX-fx*reachZ)*.35));
+   const settle=ease(step/.22),dip=lean*.34+.021*Math.sin(settle*Math.PI);
+   const h=(stand?1.236:.781)*(1+.037*Math.cos(1.91*id))-dip;
+   const hip=(stand?.82:.38)-.54*dip;
+   const p=(u,v,f)=>{
+    const w=ease((v-.29)/(h-.29));
+    u+=shift*w;f+=lean*w;
+    return [x+fz*u+fx*f,v,z-fx*u+fz*f];
+   };
    const head=p(0,h+.195,.212);
    rod(p(0,hip-.08,-.065),p(0,h,.135),.175*wide,suit,.227*wide,7);
    rod(p(0,h-.12,.067),p(0,h-.062,.098),.218*wide,trim,.226*wide,7);
@@ -864,10 +1049,29 @@ globalThis.PitBay=(()=>{
     rod(p(.082,h-.11,-.094),p(.082,h+.02,-.067),.009,rubber);
    }
    for(const side of [-1,1]){
-    const k=stand?p(side*.123,.425,.12):side<0?p(-.173,.112,.18):p(.16,.31,.276);
-    const heel=p(side*.162,.097,stand?.14*side:side<0?-.224:.142);
-    rod(p(side*.091,hip,.001),k,.101,suit,.082);rod(k,heel,.086,carbon,.067);
-    rod(heel,p(side*.162,.054,stand?.14*side+.157:side<0?-.357:.306),.081,rubber,.062);
+    // Alternate the weight transfer while clearing the wheel. Blend the
+    // stepping heel into its planted end position without translating the toe.
+    const travel=ease((settle-(side>0?.46:0))/.54);
+    const lift=Math.sin(Math.PI*travel),stride=.22*(settle-travel);
+    const heelF=(stand?.14*side:side<0?-.224:.142)+stride;
+    const heel=p(side*.162,.097+.056*lift,heelF);
+    const pelvis=p(side*.091,hip,.001);
+    const dx=heel[0]-pelvis[0],dy=heel[1]-pelvis[1],dz=heel[2]-pelvis[2];
+    const d2=Math.max(.001,dx*dx+dy*dy+dz*dz),d=Math.sqrt(d2);
+    const bias=stand?0:side<0?-.72:.24;
+    const axis=(fx*dx+bias*dy+fz*dz)/d2;
+    const legax=fx-axis*dx,legay=bias-axis*dy,legaz=fz-axis*dz;
+    const h2=Math.min(d-.02,Math.max(.02,(d2+.422**2-.41**2)/2/d));
+    const legbend=Math.sqrt(Math.max(.001,.422**2-h2*h2))/Math.max(.0001,Math.hypot(legax,legay,legaz));
+    const k=[pelvis[0]+dx*h2/d+legax*legbend,hip+dy*h2/d+legay*legbend,pelvis[2]+dz*h2/d+legaz*legbend];
+    k[1]=Math.max(k[1],.106+.035*lift);
+    rod(pelvis,k,.101,suit,.082);rod(k,heel,.086,carbon,.067);
+    const toe=p(side*.162,.056+.042*lift,heelF+(!stand&&side<0?-.133:.164));
+    rod(heel,toe,.081,rubber,.057);
+    if(!far){
+     rod([heel[0],heel[1]-.067,heel[2]],[toe[0],toe[1]-.027,toe[2]],.026,trim,.023,5);
+     bulb(...toe,.057,.054,rubber,6);
+    }
     const hand=hands[+(side>0)],shoulder=p(side*.193,h-.054,.114);
     // Law-of-cosines midpoint for an equal-length two-link chain. Project
     // the bend preference off the reach vector; out-of-range reaches extend.
@@ -882,7 +1086,18 @@ globalThis.PitBay=(()=>{
     if(!far){
      rod(shoulder,shoulder.map((u,i)=>u+.31*(elbow[i]-u)),.085,trim,.079);
      bulb(...elbow,.073,.076,suit,6);
-     bulb(...hand,.054,.055,rubber,6);
+     bulb(...hand,.049,.049,rubber,6);
+     if(c.player){
+      const atGrip=(a,b,r)=>[hand[0]+fz*a+fx*r,hand[1]+b,hand[2]-fx*a+fz*r];
+      for(let n=0;n<4;n++){
+       const a=(n-1.5)*.018;
+       const base=atGrip(a,.027,.014),joint=atGrip(a,.028,.041),tip=atGrip(a,-.005,.054);
+       rod(base,joint,.011,rubber,.0098,4);
+       rod(joint,tip,.0098,carbon,.009,4);
+       rod(tip,atGrip(a,-.021,.036),.009,rubber,.007,4);
+      }
+      rod(atGrip(side*.03,-.018,.007),atGrip(side*.044,-.022,.042),.015,rubber,.01,5);
+     }
      bulb(...k,.088,.098,carbon,6);
      rod(p(side*.119,h+.185,.207),p(side*.151,h+.185,.207),.048,carbon,.041,6);
      rod(p(side*.151,h+.185,.207),p(side*.155,h+.185,.207),.041,trim,.001,6);

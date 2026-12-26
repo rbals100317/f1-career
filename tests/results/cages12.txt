@@ -1,0 +1,31 @@
+MCL60 BHR vertices 111153 skin 2744 position digest 4db882482d38
+MCL60 AZE vertices 111597 skin 2744 position digest c8e47dc0e494
+MCL60 AUT vertices 111891 skin 3038 position digest 33c89d8b34d3
+MCL60 GBR vertices 111891 skin 3038 position digest c6b72ed7907d
+MCL60 SGP vertices 111891 skin 3038 position digest e6967157e287
+MCL60 UAE vertices 111891 skin 3038 position digest ee68083dbc7c
+SF-23 BHR vertices 112451 skin 3332 position digest f73529330f2f
+SF-23 ESP vertices 112157 skin 3038 position digest 9502f5ad329f
+RB19 BHR vertices 111642 skin 3038 position digest 3aadeb4e6f79
+RB19 AZE vertices 111642 skin 3038 position digest 03cc706e68e6
+RB19 HUN vertices 111642 skin 3038 position digest 2b0ef22039ce
+W14 BHR vertices 111813 skin 2744 position digest e40bec0c1173
+W14 MON vertices 112367 skin 2744 position digest e92598f433b2
+W14 BEL vertices 112367 skin 2744 position digest 6dac7a1ec993
+FW45 BHR vertices 111015 skin 2744 position digest 1965b453d1fa
+FW45 CAN vertices 111459 skin 2744 position digest df4ce22f8890
+AMR23 BHR vertices 112112 skin 3038 position digest bb040be0b735
+AMR23 CAN vertices 112406 skin 3332 position digest c768f2b99b4f
+VF-23 BHR vertices 112085 skin 3038 position digest c56298685d4a
+VF-23 USA vertices 112085 skin 3038 position digest 889213266170
+AT04 BHR vertices 110802 skin 3038 position digest 251d84a5bca1
+AT04 SGP vertices 111345 skin 3038 position digest 91b0203bc856
+A523 BHR vertices 111421 skin 3332 position digest 9b517f4532c0
+A523 NED vertices 111421 skin 3332 position digest cd8697fa2b7d
+A523 SGP vertices 111865 skin 3332 position digest b98081cb8489
+C43 BHR vertices 111600 skin 3038 position digest 0f971d06b16f
+C43 SGP vertices 112044 skin 3038 position digest 8f830ab8769e
+PASS 220 entries, 27 distinct L1 builds, 81438 skin vertices
+PASS isolated worker RB19 HUN 186422
+PASS isolated worker W14 BHR 186629
+PASS isolated worker C43 SGP 186740

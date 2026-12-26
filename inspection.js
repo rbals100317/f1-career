@@ -28,7 +28,7 @@ globalThis.Inspection=(()=>{
  <input type="range" id="pull10" min="0" max="100" value="0" aria-label="부품 분리 거리"><output id="read10" for="pull10">0%</output>
  <button id="take10">분리</button><button id="focus10">근접 보기</button><button id="open10">전체 분해</button><button id="join10">원위치</button>
  <select id="demo10" aria-label="기계 작동">${options(['정지','DRS 작동','서스펜션 작동','좌우 조향','차체 회전'])}</select>
- <select id="light10" aria-label="조명">${options(['중성 조명','웜 톤','역광','곡면 검사'])}</select></div>
+ <select id="light10" aria-label="조명">${options(['중성 조명','웜 톤','역광','곡면 검사'])}</select><button type="button" id="studyGPU12" hidden>렌더러 비교 · 광선 추적</button></div>
  <div class="note10"><span id="purpose10"></span><span id="counts10"></span></div>
  <details id="local10"><summary>외부 모델　·　<span id="current10">기본 차량</span></summary>
  <div class="benchOps"><input id="file10" aria-label="모델 파일" type="file" accept=".glb,.gltf,.bin" multiple><button id="restore10">기본 모델 복원</button><output id="status10" aria-live="polite"></output></div>
@@ -39,6 +39,18 @@ globalThis.Inspection=(()=>{
   const target=[0,0,0];
   const presets=[...document.querySelectorAll('.labDialog button[data-lab]')];
   const team=()=>+$('carPick').value;
+  let studio12;
+  if(globalThis.Study12&&model?.kind==='3D'){
+   $('studyGPU12').hidden=false;
+   $('studyGPU12').onclick=()=>{
+    if(raf){cancelAnimationFrame(raf);raf=null}
+    draw();
+    studio12=Study12.open(model.stats.study12,aux.me,+$('eventPick').value,aux.opts.number,[...pose()],()=>{
+     studio12=null;
+     if(!stop){last=0;wake()}
+    });
+   };
+  }
   const fixed=()=>{const m=Parts10.get(team());return m&&!m.live};
   function resetMode(){
    last=clock=0;frozen=false;
@@ -145,7 +157,7 @@ globalThis.Inspection=(()=>{
   $('carPick').addEventListener('change',()=>{$('status10').textContent='';info()});
   Parts10.ready.then(()=>{if(!stop){info();draw()}});
   info();
-  return {prepare,refresh:()=>{$('counts10').textContent=(model?.stats?.triangles||0).toLocaleString('ko-KR')+' TRI'},close(){stop=true;cancelAnimationFrame(raf);return changed}};
+  return {prepare,refresh:()=>{$('counts10').textContent=(model?.stats?.triangles||0).toLocaleString('ko-KR')+' TRI'},close(){stop=true;studio12?.close();cancelAnimationFrame(raf);return changed}};
  }
  return {markup,connect};
 })();

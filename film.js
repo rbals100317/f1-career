@@ -24,6 +24,8 @@ globalThis.Film11=(()=>{
  uniform vec4 optics; // exposure, speed, tan half diagonal scale, scene alpha
  uniform float sampleWeight;
  uniform int mode;
+ uniform vec4 centers12[8],velocity12[8],exhaust12[8];
+ uniform vec3 env12;
  in vec2 uv;out vec4 color;
  float Y(vec3 a){return dot(a,vec3(.2126,.7152,.0722));}
  float depth(vec2 q){return .062/(1.000078-texture(zbuf,q).r);}
@@ -48,12 +50,43 @@ globalThis.Film11=(()=>{
    if(mode==1){color=mix(texture(history,uv),src,sampleWeight);return;}
    vec3 c=src.rgb;
    float z=depth(uv);
+   #if QUALITY>=2
+   if(env12.z>0.){
+    vec2 blur=vec2(0.),heat=vec2(0.);
+    float gust=sin(uv.y*461.+env12.x*11.7+sin(uv.x*219.+env12.x*5.1)*3.6);
+    for(int i=0;i<8;i++){
+     if(float(i)>=env12.z)break;
+     vec4 p=centers12[i],motion=velocity12[i],e=exhaust12[i];
+     if(abs(z-p.z)<1.3+1.67*p.w){
+      vec2 off=(uv-p.xy)/motion.zw;
+      off.x/=1.+1.25*(1.-p.w);
+      blur+=motion.xy*(1.-smoothstep(.28,1.1,dot(off,off)));
+     }
+     if(e.w>.01&&z>e.z-.12){
+      vec2 r=(uv-e.xy)*e.z/(optics.z*texel*vec2(.17,.21));
+      heat+=vec2(.71*gust,.46*sin(env12.x*15.6+r.x*6.))*e.w*(1.-smoothstep(.07,1.,dot(r,r)))*clamp(16./e.z,0.,1.);
+     }
+    }
+    heat.y+=.48*gust*env12.y*smoothstep(44.,97.,z)*(1.-smoothstep(184.,330.,z))*(1.-smoothstep(.05,.24,abs(uv.y-.5)));
+    if(dot(heat,heat)>.002)c=mix(c,texture(hdr,uv+texel*heat*1.45).rgb,.77);
+    if(dot(blur,blur)>2.e-8){
+     vec2 front=uv+blur,back=uv-blur;
+     float guard=1.-smoothstep(.3,1.42,max(abs(depth(front)-z),abs(depth(back)-z)));
+     c=mix(c,.5*(texture(hdr,back).rgb+texture(hdr,front).rgb),.47*guard);
+    }
+   }
+   #endif
    if(z<60.){
     float r=clamp(.075+z*.032,.075,1.18);
     vec2 d=texel*clamp(optics.z*r/z,2.1,23.);
     float o=occ(d*vec2(.76,.34),z,r)+occ(d*vec2(-.28,.61),z,r)+occ(d*vec2(.25,-.15),z,r*.51);
     #if QUALITY>=3
      o+=occ(d*vec2(.1,.38),z,r*.64)+occ(d*vec2(.69,-.73),z,r*1.3);o*=.6;
+     // Depth-bounded diffuse bleed. Limit energy and suppress silhouette halos.
+     vec2 q1=uv+d*vec2(.71,.53),q2=uv-d*vec2(.71,.53);
+     vec3 bounce=min(texture(hdr,q1).rgb,vec3(1.55))*(1.-smoothstep(.02,r,abs(depth(q1)-z)))+
+                 min(texture(hdr,q2).rgb,vec3(1.55))*(1.-smoothstep(.02,r,abs(depth(q2)-z)));
+     c+=.036*min(1.,o)*bounce*sqrt(max(c,vec3(.01))); 
     #endif
     c*=1.-.113*o*(1.-smoothstep(24.,60.,z));
    }
@@ -91,7 +124,7 @@ globalThis.Film11=(()=>{
    g.attachShader(prog,s);g.deleteShader(s);
   }
   g.linkProgram(prog);if(!g.getProgramParameter(prog,g.LINK_STATUS))return null;
-  const loc={};for(const a of 'hdr zbuf history texel optics mode sampleWeight'.split(' '))loc[a]=g.getUniformLocation(prog,a);
+  const loc={};for(const a of 'hdr zbuf history texel optics mode sampleWeight env12 centers12[0] velocity12[0] exhaust12[0]'.split(' '))loc[a]=g.getUniformLocation(prog,a);
   const fbo=alloc('Framebuffer'),ms=alloc('Framebuffer'),msCol=alloc('Renderbuffer'),msZ=alloc('Renderbuffer');
   const rgb=alloc('Texture'),z=alloc('Texture'),acc=[alloc('Texture'),alloc('Texture')],targets=[alloc('Framebuffer'),alloc('Framebuffer')];
   let w=0,h=0,n=0,live=false,aw=0,ah=0,ok=false,exposure=1;
@@ -126,7 +159,7 @@ globalThis.Film11=(()=>{
    g.bindFramebuffer(F,live?n?ms:fbo:null);
    return live;
   }
-  function finish(ev,speed,lens,dt,phase){
+  function finish(ev,speed,lens,dt,phase,fx){
    if(!live)return;
    if(n){
     g.bindFramebuffer(g.READ_FRAMEBUFFER,ms);g.bindFramebuffer(g.DRAW_FRAMEBUFFER,fbo);
@@ -136,6 +169,10 @@ globalThis.Film11=(()=>{
    function bind(id,slot,t){g.activeTexture(g.TEXTURE0+slot);g.bindTexture(T,t);g.uniform1i(loc[id],slot)}
    bind('hdr',14,rgb);bind('zbuf',15,z);bind('history',11,rgb);
    g.uniform2f(loc.texel,1/w,1/h);
+   g.uniform3f(loc.env12,fx?.t||0,fx?.air||0,fx?.n||0);
+   if(fx?.n){
+    g.uniform4fv(loc['centers12[0]'],fx.centers);g.uniform4fv(loc['velocity12[0]'],fx.motion);g.uniform4fv(loc['exhaust12[0]'],fx.pipes);
+   }
    exposure=dt>0?exposure+(ev-exposure)*(1-Math.exp(-dt*2.48)):ev;
    g.uniform4f(loc.optics,exposure,speed,h*lens*.5,1);
    if(phase){

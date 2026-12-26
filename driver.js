@@ -289,8 +289,32 @@ globalThis.Pilot=(()=>{
   hudEl.style.opacity=[1,.9,.75][pref.opacity9]||1;
   hudEl.style.zoom=[1,.8,.9,1.1][pref.size9]||1;
   hudEl.dataset.variant=pref.hud9||0;
+  // Prime newly linked driver variants on the stationary grid. No racing ticks,
+  // game-clock advance, control edits or save writes occur in this stage.
+  let prepping=!!(ready&&race.race&&view.kind==='3D'&&pref.quality>=2),queuedStart=false;
+  function warmGrid(){
+   const start=performance.now();let frames=0,previous=start,steady=0,cold=false;
+   const target=(pref.quality>=3?32:16);
+   function step(){
+    if(dead||!prepping)return;
+    const stamp=performance.now();
+    if(stamp-previous>68)cold=true;
+    steady=stamp-previous<24?steady+1:0;previous=stamp;
+    render();frames++;
+    if(frames>=target&&steady>=9&&(!cold||stamp-start>2430)||stamp-start>3250){
+     prepping=false;view.stats.gridPrepMs=performance.now()-start;
+     view.stats.gridPrepFrames=frames;panel();if(queuedStart&&document.visibilityState==='visible')resume();return;
+    }
+    raf=requestAnimationFrame(step);
+   }
+   raf=requestAnimationFrame(step);
+  }
   function panel(){
    $('raceMenu').hidden=!paused;if(!paused)return;
+   if(prepping){
+    $('raceMenu').innerHTML='<div class="quickReady"><span>'+track.code+'　/　스타팅 그리드 준비 중</span>'+button('resume',queuedStart?'준비 후 자동 출발':'준비 후 출발','play','primary')+button('leave','나가기',null,'subtle')+'</div>';
+    return;
+   }
    if(ready&&opt.instant){
     $('raceMenu').innerHTML='<div class="quickReady"><span>'+track.city+'　/　'+assists[DriverInput.get(opt).preset]+'</span>'+button('resume','W · 가속으로 시작','play','primary')+button('leave','나가기',null,'subtle')+'</div>';return
    }
@@ -394,7 +418,7 @@ globalThis.Pilot=(()=>{
     const stamp=performance.now();
     if(cap&&stamp-lastTime<1000/cap-.6){nextFrame=lastTime+1000/cap;schedule();return}
     nextFrame=Math.max(stamp+6,nextFrame+1000/60);frame(stamp);
-   },Math.max(2,nextFrame-now+(missed>1?0:9)));
+   },Math.max(2,nextFrame-now+(missed>1?0:20)));
   }
   function pause(){
    if(paused||dead)return;
@@ -402,6 +426,7 @@ globalThis.Pilot=(()=>{
   }
   function resume(){
    if(!paused||dead||busy)return;
+   if(prepping){queuedStart=true;panel();return}
    if(counting){race.count=3;counting=false}
    paused=false;ready=false;panel();lastTime=performance.now();nextFrame=0;missed=0;stepTime=0;AudioFX.init();schedule();
   }
@@ -484,6 +509,7 @@ globalThis.Pilot=(()=>{
   const single={KeyG:'engineer',KeyO:'title',KeyZ:'toggleHUD',KeyQ:'drs',BracketLeft:'weather',BracketRight:'clock',KeyL:'report',KeyY:'program',Escape:'pause',KeyC:'camera',KeyF:'auto',KeyP:'pit',KeyT:'tyre',KeyU:'audio',KeyM:'mfd',KeyN:'fold',KeyJ:'wing',KeyK:'flap',KeyI:'limiter',KeyB:'rewind',KeyV:'guide',KeyH:'data'};
   function down(e){
    if(e.ctrlKey||e.metaKey||e.altKey)return;
+   if(prepping){if(e.code==='Enter'&&!e.repeat){e.preventDefault();resume()}return}
    if(e.code==='F8'&&!e.repeat&&view.kind==='3D'){e.preventDefault();action('photo9');return}
    const code=DriverInput.remap(pref,e.code);
    if(!paused&&(code==='Tab'||code==='Backquote')){e.preventDefault();if(!e.repeat)action(code==='Tab'?'tower':'proximity');return}
@@ -511,7 +537,7 @@ globalThis.Pilot=(()=>{
   }
   document.addEventListener('keydown',down);document.addEventListener('keyup',up);
   window.addEventListener('pagehide',savePoint);window.addEventListener('blur',blur);document.addEventListener('visibilitychange',visibility);window.addEventListener('resize',resize);
-  render();hud();panel();
+  render();hud();panel();if(prepping)warmGrid();
  }
  return {mount};
 })();

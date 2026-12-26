@@ -1621,9 +1621,9 @@ globalThis.World=(()=>{
   pack11();
   return {mesh,detail,trees,line,horizon,fence};
  }
- function atlas(number=27){
-  let canvas=document.createElement('canvas');canvas.width=1024;canvas.height=2048;
-  const ctx=canvas.getContext('2d');
+ function atlas(number=27,pixelScale=1){
+  let canvas=document.createElement('canvas');canvas.width=1024*pixelScale;canvas.height=2048*pixelScale;
+  const ctx=canvas.getContext('2d');if(pixelScale!==1)ctx.scale(pixelScale,pixelScale);
   const words=['A P E X    /    S H I F T','///  APEX   SHIFT','VELOCITY','P U L S E    +','VERTEX    MOTORSPORT','50','100','150','A P E X   S H I F T','D R S','APEX   ///   RS 23',String(clamp(Math.floor(+number||27),1,99)),'A P E X','F O R M U L A','88','P I T  L A N E'];
   for(let i=0;i<words.length;i++){
    const col=['#141620','#e5331e','#f5f5f6','#113d39','#242766','#fff','#fff','#fff','#101019'];

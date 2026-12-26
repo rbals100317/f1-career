@@ -90,12 +90,14 @@ globalThis.Engineering=(()=>{
    if(id===3)sections.splice(0,4,.063,.042,.51,.035);
    if(id===1||id===6)sections.splice(0,4,.083,.052,.531,.046);
   }
+  if(id===0&&i===21)update='UAE · 빔윙 추정';
+  if(id===2&&i>=10)f[8]+=2;
   const cooling=(cfg.duct??65)>=80||['BHR','MIA','SGP','QAT','MEX'].includes(t.code);
   if(cooling)f[8]=Math.min(11,f[8]+2);
   if((cfg.duct??65)<45)f[8]=Math.max(3,f[8]-1);
   const pack=force??(cfg.rw<19?-1:cfg.rw>25?1:0);
   const [wb,tf,tr,ih,iw,shoulder,tip,posts,vents,lips,rake,cut]=f;
-  return {a,sections,wb,tf,tr,ih,iw,shoulder,tip,posts,vents,lips,rake,cut,pack,update,cooling,name:a[0]};
+  return {a,sections,round12:i,wb,tf,tr,ih,iw,shoulder,tip,posts,vents,lips,rake,cut,pack,update,cooling,name:a[0]};
  }
  const circuitPack=t=>['AZE','KSA','BEL','ITA','LVG','CAN'].includes(t.code)?-1:['MON','HUN','NED','SGP','MEX','ESP'].includes(t.code)?1:0;
  return {ranges,bodySections,teams,setup,forms,profile,circuitPack,packNames,fitted};
