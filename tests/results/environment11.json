@@ -1,0 +1,280 @@
+{
+  "variants": [
+    [
+      190,
+      158,
+      10,
+      12
+    ],
+    [
+      270,
+      222,
+      26,
+      20
+    ],
+    [
+      362,
+      298,
+      34,
+      28
+    ],
+    [
+      442,
+      362,
+      38,
+      36
+    ],
+    [
+      522,
+      426,
+      43,
+      48
+    ]
+  ],
+  "results": [
+    {
+      "q": 2,
+      "code": "BHR",
+      "trees": 105,
+      "grass": 0,
+      "stoneGroups": 11810,
+      "minimumClumpSetbackM": 1.865
+    },
+    {
+      "q": 2,
+      "code": "KSA",
+      "trees": 271,
+      "grass": 0,
+      "stoneGroups": 0,
+      "minimumClumpSetbackM": null
+    },
+    {
+      "q": 2,
+      "code": "AUS",
+      "trees": 5792,
+      "grass": 26808,
+      "stoneGroups": 0,
+      "minimumClumpSetbackM": 1.862
+    },
+    {
+      "q": 2,
+      "code": "AZE",
+      "trees": 325,
+      "grass": 0,
+      "stoneGroups": 0,
+      "minimumClumpSetbackM": null
+    },
+    {
+      "q": 2,
+      "code": "MIA",
+      "trees": 5470,
+      "grass": 26256,
+      "stoneGroups": 0,
+      "minimumClumpSetbackM": 1.866
+    },
+    {
+      "q": 2,
+      "code": "MON",
+      "trees": 128,
+      "grass": 0,
+      "stoneGroups": 0,
+      "minimumClumpSetbackM": null
+    },
+    {
+      "q": 2,
+      "code": "ESP",
+      "trees": 5045,
+      "grass": 18840,
+      "stoneGroups": 0,
+      "minimumClumpSetbackM": 1.867
+    },
+    {
+      "q": 2,
+      "code": "CAN",
+      "trees": 4422,
+      "grass": 23112,
+      "stoneGroups": 0,
+      "minimumClumpSetbackM": 1.867
+    },
+    {
+      "q": 2,
+      "code": "AUT",
+      "trees": 6919,
+      "grass": 23016,
+      "stoneGroups": 3520,
+      "minimumClumpSetbackM": 1.86
+    },
+    {
+      "q": 2,
+      "code": "GBR",
+      "trees": 6553,
+      "grass": 28752,
+      "stoneGroups": 6380,
+      "minimumClumpSetbackM": 1.863
+    },
+    {
+      "q": 2,
+      "code": "HUN",
+      "trees": 7018,
+      "grass": 19512,
+      "stoneGroups": 0,
+      "minimumClumpSetbackM": 1.868
+    },
+    {
+      "q": 2,
+      "code": "BEL",
+      "trees": 24646,
+      "grass": 38280,
+      "stoneGroups": 6118,
+      "minimumClumpSetbackM": 1.855,
+      "terrainUnderRoadM": 6.072,
+      "terrainTriangles": 19360,
+      "distantTrees": 12748
+    },
+    {
+      "q": 0,
+      "code": "BEL",
+      "trees": 9935,
+      "grass": 0,
+      "stoneGroups": 0,
+      "minimumClumpSetbackM": null,
+      "terrainUnderRoadM": 5.975,
+      "terrainTriangles": 7344,
+      "distantTrees": 0
+    },
+    {
+      "q": 1,
+      "code": "BEL",
+      "trees": 14922,
+      "grass": 12760,
+      "stoneGroups": 2448,
+      "minimumClumpSetbackM": 1.866,
+      "terrainUnderRoadM": 5.975,
+      "terrainTriangles": 12040,
+      "distantTrees": 3024
+    },
+    {
+      "q": 3,
+      "code": "BEL",
+      "trees": 40072,
+      "grass": 73370,
+      "stoneGroups": 11013,
+      "minimumClumpSetbackM": 1.855,
+      "terrainUnderRoadM": 5.975,
+      "terrainTriangles": 29376,
+      "distantTrees": 28174
+    },
+    {
+      "q": 4,
+      "code": "BEL",
+      "trees": 56734,
+      "grass": 118030,
+      "stoneGroups": 17131,
+      "minimumClumpSetbackM": 1.846,
+      "terrainUnderRoadM": 5.982,
+      "terrainTriangles": 40960,
+      "distantTrees": 44836
+    },
+    {
+      "q": 5,
+      "code": "BEL",
+      "trees": 72702,
+      "grass": 153120,
+      "stoneGroups": 22026,
+      "minimumClumpSetbackM": 1.832,
+      "terrainUnderRoadM": 5.999,
+      "terrainTriangles": 49280,
+      "distantTrees": 60804
+    },
+    {
+      "q": 2,
+      "code": "NED",
+      "trees": 4461,
+      "grass": 15528,
+      "stoneGroups": 6450,
+      "minimumClumpSetbackM": 1.866
+    },
+    {
+      "q": 2,
+      "code": "ITA",
+      "trees": 6683,
+      "grass": 35256,
+      "stoneGroups": 3340,
+      "minimumClumpSetbackM": 1.855
+    },
+    {
+      "q": 2,
+      "code": "SGP",
+      "trees": 534,
+      "grass": 0,
+      "stoneGroups": 0,
+      "minimumClumpSetbackM": null
+    },
+    {
+      "q": 2,
+      "code": "JPN",
+      "trees": 8888,
+      "grass": 26328,
+      "stoneGroups": 7110,
+      "minimumClumpSetbackM": 1.866
+    },
+    {
+      "q": 2,
+      "code": "QAT",
+      "trees": 310,
+      "grass": 0,
+      "stoneGroups": 0,
+      "minimumClumpSetbackM": null
+    },
+    {
+      "q": 2,
+      "code": "USA",
+      "trees": 5977,
+      "grass": 26904,
+      "stoneGroups": 0,
+      "minimumClumpSetbackM": 1.866
+    },
+    {
+      "q": 2,
+      "code": "MEX",
+      "trees": 4482,
+      "grass": 22152,
+      "stoneGroups": 0,
+      "minimumClumpSetbackM": 1.865
+    },
+    {
+      "q": 2,
+      "code": "BRA",
+      "trees": 6437,
+      "grass": 17208,
+      "stoneGroups": 0,
+      "minimumClumpSetbackM": 1.866
+    },
+    {
+      "q": 2,
+      "code": "LVG",
+      "trees": 269,
+      "grass": 0,
+      "stoneGroups": 0,
+      "minimumClumpSetbackM": null
+    },
+    {
+      "q": 2,
+      "code": "UAE",
+      "trees": 1343,
+      "grass": 0,
+      "stoneGroups": 8585,
+      "minimumClumpSetbackM": 1.869,
+      "parkway": 289,
+      "paddock": 23
+    }
+  ],
+  "legacy": {
+    "q": 0,
+    "code": "UAE",
+    "trees": 0,
+    "grass": 0,
+    "stoneGroups": 0,
+    "minimumClumpSetbackM": null
+  }
+}

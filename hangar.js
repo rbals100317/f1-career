@@ -41,7 +41,7 @@ globalThis.PitBay=(()=>{
  in vec3 n,w,col,uv;out vec4 outColor;
  uniform sampler2D board,polish,contacts;
  uniform vec2 glassSize;
- uniform float capture;
+ uniform float capture,linear11;
  uniform vec3 light,eye;uniform float gloss,hasCar;
  void main(){
   vec3 c=col,view=normalize(eye-w);float kind=round(uv.z);
@@ -95,7 +95,20 @@ globalThis.PitBay=(()=>{
     float overhead=smoothstep(.0,.85,R.y);
     c+=light*vec3(.86,.93,1.)*(.27*stripe+.12*edge+.1*overhead);
    }
-   outColor=vec4(c,1.);
+   // A brushed work surface catches the two fluorescent runs and the light boxes.
+   if(kind==0.||kind==4.){
+    vec3 ray=reflect(-view,N);
+    vec2 ceiling=w.xz+ray.xz*(3.55-w.y)/max(.12,ray.y);
+    float b=exp(-pow(abs(abs(ceiling.x)-2.15)*2.83,2.))*smoothstep(.11,.45,ray.y)*(1.-smoothstep(3.77,5.,abs(ceiling.y)));
+    float edgeRim=pow(max(0.,edge),3.4);
+    float brush=sin((w.y+w.x*.011)*2506.)*(1.-smoothstep(.23,2.,fwidth(w.y)*2506.));
+    c+=light*(.25*b+.021*edgeRim+.008*brush)*ao;
+   }
+   float distanceToStrip=abs(abs(w.x)-2.15);
+   c*=.96+.11*exp(-distanceToStrip*distanceToStrip);
+   vec3 radiance=max(c,vec3(.0001));
+   radiance=radiance*radiance*(kind==2.?3.24:kind==3.?1.22:1.04);
+   outColor=vec4(linear11>.5?radiance:c,1.);
  }`;
  function create(gl,allocate){
   const p=allocate('Program'),m=allocate('VertexArray'),vb=allocate('Buffer'),map=allocate('Texture'),contacts=allocate('Texture');
@@ -105,7 +118,7 @@ globalThis.PitBay=(()=>{
    gl.attachShader(p,x);gl.deleteShader(x)
   }
   gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
-  const loc={};for(let k of 'eye F R U lens clock light gloss board hasCar polish glassSize capture contacts'.split(' '))loc[k]=gl.getUniformLocation(p,k);
+  const loc={};for(let k of 'eye F R U lens clock light gloss board hasCar polish glassSize capture contacts linear11'.split(' '))loc[k]=gl.getUniformLocation(p,k);
   let count=0,last='',traceId=null,traceKey=0;
   gl.bindVertexArray(m);gl.bindBuffer(gl.ARRAY_BUFFER,vb);
   for(let i=0;i<4;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,48,12*i)}
@@ -665,7 +678,16 @@ globalThis.PitBay=(()=>{
      hose([head(f*.123,.042,-.006),head(f*.099,.128,-.008),head(f*.047,.167,-.008),head(0,.171,-.008)],.013,black,b);
      const hand=hands[+(f>0)],arm=index===0?(f>0?12:13):b;
      const shoulder=p(f*.204,sh-.035,tilt);
-     const elbow=p(f*.268,sh-(index===1&&f>0?.147:.277),tilt+.092);
+     let elbow=p(f*.268,sh-(index===1&&f>0?.147:.277),tilt+.092);
+     if(kneel){
+      // Bend the elbow around a pole outside the torso, with a fixed wrist target.
+      const delta=Model.sub(hand,shoulder),len=Math.max(.001,Math.hypot(...delta));
+      const axis=delta.map(n=>n/len),pole=Model.sub(elbow,shoulder);
+      const along=axis.reduce((a,x,i)=>a+x*pole[i],0);
+      const radial=Model.unit(pole.map((x,i)=>x-along*axis[i]));
+      const bend=Math.sqrt(Math.max(.0018,.325*.325-len*len*.25));
+      elbow=shoulder.map((x,i)=>x+.49*delta[i]+radial[i]*bend);
+     }
      oval(...shoulder,.087,.083,.088,suit,b,8);
      const seam=shoulder.map((v,i)=>v*.51+elbow[i]*.49);
      tube(shoulder,seam,.088,stripe,b,.079,10);
@@ -700,8 +722,8 @@ globalThis.PitBay=(()=>{
      staff(3.382,-1.211,-1.725,1,[[3.047,.995,-1.068],[3.316,1.551,-1.344]]);
     }
     if(l[10]>=4&&d.car){
-     const f=d.facing===1?-1:1,A=[.912,.255,2.494*f],B=[1.136,.541,2.614*f];
-     staff(1.476,2.684*f,-Math.PI/2,3,f>0?[B,A]:[A,B],true);
+     const f=d.facing===1?-1:1,A=[.964,.309,2.462*f],B=[1.136,.553,2.654*f];
+     staff(1.397,2.619*f,-Math.PI/2,3,f>0?[B,A]:[A,B],true);
      tube(A,B,.016,metal,10);
      tube(B,[1.199,.619,2.645*f],.024,black);
      tube(A,[.856,.188,2.464*f],.021,black);
@@ -719,11 +741,11 @@ globalThis.PitBay=(()=>{
    gl.generateMipmap(gl.TEXTURE_2D);
    gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);count=a.length/12
   }
-  return (d,eye,F,R,U,lx,ly,clock,w,h,capture)=>{
+  return (d,eye,F,R,U,lx,ly,clock,w,h,capture,linear=false)=>{
    if(traceId!==d.trace){traceId=d.trace;traceKey++}
    const key=JSON.stringify([d.team,d.driver,d.no,d.pit,d.paint,d.second,d.trim,d.wall,d.finish,d.floor,d.lights,d.display,d.cab,d.table,d.rack,d.logo,d.flag,d.crew,d.number,d.name,d.palmares,d.cfg,d.car,d.facing,d.tire,traceKey]);
    if(key!==last){build(d);last=key}
-   gl.useProgram(p);gl.bindVertexArray(m);gl.activeTexture(gl.TEXTURE0+12);gl.bindTexture(gl.TEXTURE_2D,map);gl.uniform1i(loc.board,12);gl.uniform1i(loc.polish,6);gl.uniform2f(loc.glassSize,w,h);gl.uniform1f(loc.capture,+!!capture);
+   gl.useProgram(p);gl.bindVertexArray(m);gl.activeTexture(gl.TEXTURE0+12);gl.bindTexture(gl.TEXTURE_2D,map);gl.uniform1i(loc.board,12);gl.uniform1i(loc.polish,6);gl.uniform2f(loc.glassSize,w,h);gl.uniform1f(loc.capture,+!!capture);gl.uniform1f(loc.linear11,+linear);
    gl.activeTexture(gl.TEXTURE0+13);gl.bindTexture(gl.TEXTURE_2D,contacts);gl.uniform1i(loc.contacts,13);
    for(const [k,value]of Object.entries({eye,F,R,U}))gl.uniform3fv(loc[k],value);
    const s=(.75+.25*d.light/100)*(.89+d.pit[7]*.033),b=(d.temp-5300)/5000;

@@ -15,7 +15,7 @@ globalThis.Director=(()=>{
    </div></div><div class="homeID"><strong>${t.en.toUpperCase()}　${Engineering.teams[team][0]}</strong><span>${g?esc(g.code)+'　/　#'+g.number:'2023　/　'+t.name}</span></div>
    <footer><button data-act="slots" class="slot">${icon('save',17)}<span>저장 슬롯 <b>${pad(v.slot+1)}</b></span>${icon('down',16)}</button>
    <button class="go9" data-act="instant">${icon('play',16)}바로 주행　·　${circuits[v.lastTrack??21].city}</button><div class="spacer"></div>
-   <span class="deskHint"><kbd>↑</kbd><kbd>↓</kbd> 이동 <kbd>Enter</kbd> 선택</span><span class="version">V 10.0</span></footer></div>`
+   <span class="deskHint"><kbd>↑</kbd><kbd>↓</kbd> 이동 <kbd>Enter</kbd> 선택</span><span class="version">V 11.0</span></footer></div>`
  }
  function key(d){
   const cfg=Engineering.setup(d.tune,Engineering.circuitPack(circuits[d.track]));
@@ -85,33 +85,117 @@ globalThis.Director=(()=>{
  function reel(s){
   return {opts:{...s.opts,ghost:null,record:false},night:s.night,wet:s.wet,book:{clips:s.book.clips.slice(-6)}}
  }
- function saveFrame(canvas,name){
-  canvas.toBlob(blob=>{if(!blob)return;const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='APEX-'+name+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),4000)},'image/png')
+ function saveFrame(canvas,name,valid=()=>true){
+  return new Promise(resolve=>canvas.toBlob(blob=>{
+   if(!blob||!valid()){resolve(false);return}
+   const url=URL.createObjectURL(blob),a=document.createElement('a');
+   a.href=url;a.download='APEX-'+name+'.png';a.click();
+   setTimeout(()=>URL.revokeObjectURL(url),4000);resolve(true)
+  },'image/png'))
  }
  function photo(s,view,source,reset){
   if(document.getElementById('photodesk')||view.kind!=='3D')return;
   const root=document.createElement('div');root.id='photodesk';
-  const params=[['angle','회전',-180,180,-48],['height','높이 (cm)',14,1200,109],['radius','거리 (cm)',95,3500,840],['target','초점 높이 (cm)',0,240,53],['lens','렌즈 (mm)',16,140,45],['tilt','기울기',-45,45,0],['ev','노출 (%)',40,180,100],['contrast','대비 (%)',45,170,100],['saturation','채도 (%)',0,180,100]];
-  root.innerHTML=`<div class="stage9"><canvas width="1600" height="900"></canvas></div><section><h2>포토 모드</h2><p class="dim">드래그로 회전 · 휠로 거리 조절</p>${params.map(([id,n,a,b,x])=>`<label for="ph${id}">${n}<output>${x}</output></label><input id="ph${id}" type="range" min="${a}" max="${b}" value="${x}">`).join('')}<button class="btn wide primary" id="shot9">4K PNG 저장</button><button class="btn wide secondary" id="close9">돌아가기</button></section>`;
+  const params=[['angle','회전',-180,180,-48],['height','높이 (cm)',14,1200,109],['radius','거리 (cm)',95,3500,840],['target','초점 높이 (cm)',0,240,53],['lens','렌즈 (mm)',16,140,45],['tilt','기울기',-45,45,0]];
+  if(view.film)params.push(['focus','초점 거리 (cm)',0,5000,0],['aperture','조리개',12,220,28]);
+  params.push(['ev','노출 (%)',40,180,100],['contrast','대비 (%)',45,170,100],['saturation','채도 (%)',0,180,100]);
+  const sampling=view.film?'<label for="phsamples">4K 누적 촬영</label><select id="phsamples"><option value="1">1회 · 빠른 저장</option><option value="4">4회 · 표준</option><option value="16">16회 · 정밀</option></select>':'<p class="dim">현재 설정에서는 단일 프레임으로 저장해.</p>';
+  root.innerHTML='<div class="stage9"><canvas width="1600" height="900"></canvas></div><section><h2>포토 모드</h2><p class="dim">드래그로 회전 · 휠로 거리 조절</p>'+sampling+
+   params.map(([id,n,a,b,x])=>'<label for="ph'+id+'">'+n+'<output>'+x+'</output></label><input id="ph'+id+'" type="range" min="'+a+'" max="'+b+'" value="'+x+'">').join('')+
+   '<div style="position:sticky;bottom:0;background:var(--pane);padding:8px 0"><div id="shotStatus11" class="dim" role="status"></div><button class="btn wide primary" id="shot9">4K PNG 저장</button><button class="btn wide secondary" id="close9">돌아가기</button></div></section>';
   document.body.append(root);
   const canvas=root.querySelector('canvas'),ctx=canvas.getContext('2d'),controls=Object.fromEntries(params.map(([k])=>[k,root.querySelector('#ph'+k)]));
-  function draw(w=1600){
+  const samples=root.querySelector('#phsamples'),shot=root.querySelector('#shot9'),back=root.querySelector('#close9'),status=root.querySelector('#shotStatus11');
+  if(samples)samples.value=view.cinema?'16':'4';
+  let raf=0,settle=0,closed=false,busy=false,serial=0;
+  const total=()=>samples?+samples.value:1;
+  function configure(w){
    const p=s.photo9={width:w,heightPx:w*9/16};
-   for(const [k,el] of Object.entries(controls)){el.previousElementSibling.querySelector('output').textContent=el.value;p[k]=+el.value}
-   canvas.width=w;canvas.height=p.heightPx;view.render(0,false);
-   ctx.filter=`brightness(${p.ev}%) contrast(${p.contrast}%) saturate(${p.saturation}%)`;
-   ctx.drawImage(source,0,0,w,p.heightPx)
+   for(const [k,el] of Object.entries(controls)){
+    p[k]=+el.value;
+    el.previousElementSibling.querySelector('output').textContent=k==='aperture'?'f/'+(p[k]/10).toFixed(1):k==='focus'&&!p[k]?'자동':el.value;
+   }
+   return p
   }
-  let raf=0;
-  const request=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>draw())};
-  const close=()=>{cancelAnimationFrame(raf);document.removeEventListener('keydown',keyDown,true);root.remove();delete s.photo9;reset()};
-  const keyDown=e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();close()}};
+  function render(p,index,n){
+   if(n>1){
+    const dim=Math.sqrt(n);
+    p.phase={index,total:n,dx:(index%dim+.5)/dim-.5,dy:(Math.floor(index/dim)+.5)/dim-.5};
+   }else delete p.phase;
+   view.render(0,false);
+   if(index+1!==n)return;
+   if(canvas.width!==p.width||canvas.height!==p.heightPx){canvas.width=p.width;canvas.height=p.heightPx}
+   ctx.filter='brightness('+p.ev+'%) contrast('+p.contrast+'%) saturate('+p.saturation+'%)';
+   ctx.drawImage(source,0,0,p.width,p.heightPx);
+   delete p.phase;
+  }
+  const cancel=()=>{serial++;cancelAnimationFrame(raf);clearTimeout(settle)};
+  const live=id=>!closed&&root.isConnected&&id===serial;
+  function preview(){
+   if(busy||closed)return;
+   cancel();
+   const id=serial,p=configure(1600),multi=total()>1;
+   for(const el of [controls.focus,controls.aperture])if(el)el.disabled=!multi;
+   render(p,0,1);
+   if(!multi)return;
+   // A quick 2 × 2 preview after the last input lets focus be judged before saving.
+   settle=setTimeout(()=>{
+    let i=0;
+    function step(){
+     if(!live(id))return;
+     try{render(p,i,4)}catch{
+      samples.value='1';status.textContent='누적 촬영을 사용할 수 없어 단일 촬영으로 전환했어.';preview();return
+     }
+     if(++i<4)raf=requestAnimationFrame(step)
+    }
+    raf=requestAnimationFrame(step)
+   },200)
+  }
+  function request(){
+   if(closed||busy)return;
+   cancel();status.textContent='';raf=requestAnimationFrame(preview)
+  }
+  function setBusy(b){
+   busy=b;shot.disabled=b;shot.textContent=b?'렌더링 중…':'4K PNG 저장';
+   back.textContent=b?'취소하고 돌아가기':'돌아가기';
+   for(const el of root.querySelectorAll('input,select'))el.disabled=b;
+  }
+  function capture(){
+   if(closed||busy)return;
+   cancel();setBusy(true);
+   const id=serial,n=total(),p=configure(3840);
+   let i=0;
+   status.textContent='4K · 0 / '+n;
+   async function step(){
+    if(!live(id))return;
+    try{
+     render(p,i,n);i++;
+     status.textContent='4K · '+i+' / '+n;
+     if(i<n){raf=requestAnimationFrame(step);return}
+     status.textContent='PNG 파일을 만드는 중…';
+     const saved=await saveFrame(canvas,s.t.code,()=>live(id));
+     if(!live(id))return;
+     status.textContent=saved?'3840 × 2160 · '+n+'회 촬영 완료':'PNG 저장을 다시 시도해 줘.';
+    }catch{
+     if(!live(id))return;
+     if(n>1)samples.value='1';
+     status.textContent=n>1?'누적 촬영을 완료하지 못했어. 단일 촬영으로 다시 시도해 줘.':'4K 저장에 실패했어. 그래픽 설정을 확인해 줘.';
+    }
+    if(live(id)){setBusy(false);preview()}
+   }
+   raf=requestAnimationFrame(step)
+  }
+  function close(){
+   if(closed)return;
+   closed=true;cancel();document.removeEventListener('keydown',keyDown,true);root.remove();delete s.photo9;reset()
+  }
+  function keyDown(e){e.stopPropagation();if(e.key==='Escape'){e.preventDefault();close()}}
   document.addEventListener('keydown',keyDown,true);
-  canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId);
-  canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId)){controls.angle.value=+controls.angle.value-e.movementX;controls.height.value=+controls.height.value+e.movementY;request()}};
-  canvas.onwheel=e=>{e.preventDefault();controls.radius.value=+controls.radius.value+e.deltaY*.5;request()};
-  root.oninput=request;root.querySelector('#close9').onclick=close;root.querySelector('#shot9').onclick=()=>{draw(3840);saveFrame(canvas,s.t.code);request()};
-  draw();return close
+  canvas.onpointerdown=e=>{if(!busy)canvas.setPointerCapture(e.pointerId)};
+  canvas.onpointermove=e=>{if(!busy&&canvas.hasPointerCapture(e.pointerId)){controls.angle.value=+controls.angle.value-e.movementX;controls.height.value=+controls.height.value+e.movementY;request()}};
+  canvas.onwheel=e=>{e.preventDefault();if(!busy){controls.radius.value=+controls.radius.value+e.deltaY*.5;request()}};
+  root.oninput=request;back.onclick=close;shot.onclick=capture;
+  preview();return close
  }
  return {home,key,gridPanel,trialPanel,record,ghostData,extra,display,layout,vault,reel,saveFrame,photo}
 })();

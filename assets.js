@@ -85,7 +85,7 @@ globalThis.Parts10=(()=>{
   for(const id of roots)visit(id,I,0);
   const idsOut=new Uint32Array(size),low=[Infinity,Infinity,Infinity],high=low.map(v=>-v);
   let max=Math.min(size,1000000),data=new Float32Array(max*12),edits=new Float32Array(max*4);
-  let vertices=0,cursor=0,live=0,raw,level=0,maxDelta=0;
+  let vertices=0,cursor=0,live=0,raw,level=0,maxDelta=0,binding=0;
   for(const q of queue){
    const {m,nm,part,mat,base,pos,index,count,nor,color,uv,rest,ids,stamp}=q,map=new Map();
    for(let j=0;j<count;j++){
@@ -100,19 +100,32 @@ globalThis.Parts10=(()=>{
      check(Number.isFinite(at[j])&&Math.abs(at[j])<=6,'미터 단위와 차량 원점을 확인해 줘.');
      low[j]=Math.min(low[j],at[j]);high[j]=Math.max(high[j],at[j]);
     }
-    const match=stamp&&rest&&ids&&stamp(i)>=10010&&stamp(i)<=10019;
+    // Changes in generated topology move vertex IDs, even when the visible
+    // shell is similar. Never decode a v10 ID against the v11 vertex buffer.
+    const code=stamp?stamp(i):0;
+    const series=code>=11010&&code<=11019?11010:code>=10010&&code<=10019?10010:0;
+    const match=series&&rest&&ids;
+    if(series||/^AS1[01]\./.test(doc.extras?.binding||'')){
+     check(match,'차량의 바인딩 정보가 손상됐어. TEXCOORD_1~3을 유지한 파일을 선택해 줘.');
+     check(!binding||binding===series,'10.0과 11.0의 바인딩을 한 파일에 섞을 수 없어.');
+    }
     if(match){
-     check(stamp(i)===10010+team,'다른 팀의 모델이야. 해당 팀을 먼저 선택해 줘.');
+     check(code===series+team,'다른 팀의 모델이야. 해당 팀을 먼저 선택해 줘.');
      if(!raw){
       level=stamp(i,1)-2;check(Number.isInteger(level)&&level>=-1&&level<=5);
-      raw=IndexedCar(new Float32Array(Model.formula(2,1,level>0,0,false,level).data)).data;
+      binding=series;
+      raw=IndexedCar(new Float32Array(Model.formula(2,1,level>0,0,false,level,series===10010).data)).data;
      }
      const id=ids(i,1)-1;
      check(nat(id)&&id*12<raw.length&&stamp(i,1)===level+2,'바인딩 UV가 변경됐어. 원본의 TEXCOORD_1~3을 유지해 줘.');
      data.set(raw.subarray(id*12,id*12+12),dst);
      edits.set([rest(i)-at[0],at[1]-rest(i,1),at[2]-ids(i),1],k);
      maxDelta=Math.max(maxDelta,Math.hypot(edits[k],edits[k+1],edits[k+2]));check(maxDelta<2,'바인딩 오차가 너무 커. 원점과 축을 확인해 줘.');
-     for(let j=0;j<3;j++)if(base[j]!==1)data[dst+6+j]=Math.sqrt(Math.max(0,(color?color(i,j):1)*base[j]));
+     const flag=data[dst+7]>8;
+     if(base.some((v,j)=>j<3&&v!==1)){
+      for(let j=0;j<3;j++)data[dst+6+j]=Math.sqrt(Math.max(0,(color?color(i,j):1)*base[j]));
+      if(flag)data[dst+7]+=16;
+     }
      live++;
     }else{
      const a=nor?nor(i):0,b=nor?nor(i,1):1,c=nor?nor(i,2):0;
@@ -127,7 +140,7 @@ globalThis.Parts10=(()=>{
   }
   const span=high.map((x,j)=>x-low[j]);
   check(vertices&&data.every(Number.isFinite)&&edits.every(Number.isFinite)&&span[0]<3.4&&span[1]<2.15&&span[2]<7&&span[0]>1&&span[2]>2.5,'차량 크기와 좌표를 확인해 줘. +Z가 전방이고 단위는 m야.');
-  const model={revision:1,team,name:file.name,lod:level,vertices,live,span,maxDelta,data:data.slice(0,vertices*12),edits:edits.slice(0,vertices*4),indices:vertices<=65535?new Uint16Array(idsOut):idsOut,version:Date.now(),textures:doc.images?.length||0};
+  const model={revision:1,binding,team,name:file.name,lod:level,vertices,live,span,maxDelta,data:data.slice(0,vertices*12),edits:edits.slice(0,vertices*4),indices:vertices<=65535?new Uint16Array(idsOut):idsOut,version:Date.now(),textures:doc.images?.length||0};
   return model;
  }
  let opening;

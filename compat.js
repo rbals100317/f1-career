@@ -19,6 +19,7 @@ globalThis.CompatView=(()=>{
   }
   world=base+m*p;
   N=m*nor;color=col.r< -3.5?rubber:col.r< -2.5?accent:col.r< -1.5?stripe:col.r<-.5?paint:col;
+  if(color.g>8.)color.g-=16.;
   uv=vec3(mod(tag.x,32.),tag.yz);
   vec3 d=world-eye;
   depth=dot(d,forward);

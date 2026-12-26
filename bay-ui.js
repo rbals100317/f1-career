@@ -136,7 +136,7 @@ globalThis.BayUI=(()=>{
   }
   function begin(){
    if(dead||document.hidden)return;
-   const q=v.pref.bayQuality??1;
+   const q=(v.pref.bayQuality??3)===3?(v.pref.quality??2):v.pref.bayQuality;
    try{
     if(!view||q!==quality){
      dispose();cv=document.createElement('canvas');quality=q;box.replaceChildren(cv);

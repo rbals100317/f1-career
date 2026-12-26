@@ -158,14 +158,24 @@ globalThis.Model=(()=>{
   [[-.012, .014,-.018, .014],[ .016, .026,-.013,-.012],[ .021,.008,.017,-.005]], // A523
   [[-.008,-.022,-.031,-.006],[ .001,-.017,-.024, .009],[-.016,.002,.007, .006]]  // C43
  ];
- const stations=cages.map((row,id)=>row.concat(lofts[id]));
+ // AS11 controls in grid order. Outboard incidence gradient, spoon depth [m],
+ // roll-hoop taper and carbon wheel cover dishing [m]. Artistic fits.
+ const aero11=[
+  [-.108,.021,.086,.003],[-.044,.017,.176,.006],[-.133,.026,.064,.005],
+  [-.069,.019,.025,.004],[-.089,.013,.137,.006],[-.148,.029,.108,.007],
+  [-.051,.022,.153,.005],[-.081,.014,-.079,.003],[-.124,.023,-.031,.006],
+  [-.094,.015,-.048,.007]
+ ];
+ const stations=cages.map((row,id)=>row.concat(lofts[id],[aero11[id]]));
  const cageShader=stations[0].map((_,c)=>
   'const vec4 station'+c+'[10]=vec4[10]('+stations.map(row=>
    'vec4('+row[c].map(n=>n.toFixed(5)).join(',')+')').join(',')+');'
  ).join('\n');
  // One rig across all seven tessellations. Team and compound are instanced,
  // never baked into the shared GPU mesh. LOD -1 is the editable source.
- function formula(teamId=2,tire=1,simple=false,paint=0,open=false,lod=simple?2:0){
+ // AS10.1 binds vertex numbers, not positions. Preserve the exact original
+ // topology when reading old GLBs. AS11.1 has its own signed station table.
+ function formula(teamId=2,tire=1,simple=false,paint=0,open=false,lod=simple?2:0,legacy=false){
   const mesh=new Mesh(),master=lod===-1,bench=lod<=0,near=lod<=1,far=lod>=4;
   const level=clamp(lod+1,0,6),steps=[6,4,3,2,1,1,1][level],n=[64,44,32,22,16,12,8][level];
   const radial=[48,32,24,18,14,10,8][level];
@@ -254,6 +264,11 @@ globalThis.Model=(()=>{
    const saved=sectionMark;sectionMark=mesh.data.length;
    build();articulate(id);sectionMark=saved;
   }
+  // Flag AS11 surfaces without touching any of the exported UV channels or
+  // changing the integer part/material namespace. Decoded before CAR shading.
+  function station11(start){
+   for(let i=start+7;i<mesh.data.length;i+=12)mesh.data[i]+=16;
+  }
   // Turned parts follow a measured axial profile, with independent corner
   // bands for the machined bevel and end faces. Avoid a pole at radius zero.
   function lathe(p,axis,profile,color,mat=15,N=radial){
@@ -274,9 +289,39 @@ globalThis.Model=(()=>{
   function flange(z,w,h,y,col,m,curve=.62){
    surface(1,radial,(u,v)=>[(u?w:.0002)*signed(Math.cos(v*tau),curve),y+(u?h:.0002)*signed(Math.sin(v*tau),curve),z],col,m,true);
   }
+  // Continuous rubber or paint return around a fairing edge. The endpoints
+  // coincide with the outer shell, so a removed panel also has a visible rim.
+  function reveal(section,bore,back,shape,col=carbon,mat=14,N=radial){
+   const [z,x,y,w,h]=section;
+   const rows=[[0,0],[bore*.68,0],[bore,Math.sign(back)*bore*.31],[bore,back]];
+   surface(3,N,(u,v)=>{
+    const [r,d]=rows[Math.round(u*3)];
+    return [x+(w-r)*signed(Math.cos(v*tau),shape),y+(h-r)*signed(Math.sin(v*tau),shape),z+d];
+   },col,mat,true);
+  }
   // Carbon survival cell, anti-intrusion nose, sculpted top and airbox.
   sectionMark=mesh.data.length;
    shell([[-.568,0,.367,.368,.274],[-.521,0,.37,.383,.281],[-.23,0,.362,.362,.282],[.17,0,.354,.352,.283],[.58,0,.355,.295,.244],[1.17,0,.362,.219,.194],[1.46,0,.348,.177,.168],[1.67,0,.33,.154,.144],[2.049,0,.276,.125,.113]],base,4,.67);
+   if(!legacy&&near){
+    // Service seam around the upper damper cover and quick releases along
+    // the sides of the nose. Bind the strip to the same survival-cell cage.
+    const tub=[[.58,0,.355,.295,.244],[1.17,0,.362,.219,.194],[1.46,0,.348,.177,.168],[1.67,0,.33,.154,.144],[2.049,0,.276,.125,.113]];
+    const lid=(t,a,r=0)=>{
+     const [z,x,y,w,h]=spline(tub,t);
+     return [x+(w+r)*signed(Math.sin(a),.67),y+(h+r)*signed(Math.cos(a),.67),z];
+    };
+    for(const k of [-1,1]){
+     surface(36,1,(u,v)=>lid(.20+u*.59,k*(.815+v*.014),.0026),dark,14);
+     for(const t of [.235,.364,.617,.755]){
+      const p=lid(t,k*.749,.002);
+      const D=unit([k*.611,.78,.31]);
+      lathe(p,D,[[-.004,.0065],[.001,.0065],[.0015,.004],[.0015,.001]],alloy,15,9);
+     }
+    }
+    for(const t of [.2,.79]){
+     surface(24,1,(u,v)=>lid(t+v*.0016,1.65*(u-.5),.0023),carbon,14);
+    }
+   }
    if(near){
     flange(-.565,.371,.277,.368,carbon,14);
     flange(2.048,.125,.113,.276,black,14);
@@ -298,6 +343,31 @@ globalThis.Model=(()=>{
    sectionMark=mesh.data.length;
    shell([[-2.211,0,.324,.107,.091],[-2.01,0,.333,.173,.143],[-1.72,0,.32,.193,.167],[-1.445,0,.308,.243,.184],[-1.23,0,.315,.293,.207],[-.884,0,.36,.343,.255],[-.723,0,.363,.363,.268],[-.521,0,.37,.383,.281]],base,4,.69);
    shell([[-2.12,0,.435,.041,.029],[-1.72,0,.478,.112,.085],[-1.33,0,.54,.168,.139],[-.84,0,.63,.255,.237],[-.59,0,.696,.216,.325],[-.423,0,.74,.189,.342],[-.32,0,.73,.166,.346],[-.279,0,.723,.11,.254]],base,4,.89);
+   if(!legacy&&!far){
+    // Roll-hoop fairing closes the open front of the engine cowl. The
+    // visible front face below the intake is a removable carbon seat back.
+    reveal([-.279,0,.723,.11,.254],.009,-.04,.89);
+    flange(-.286,.106,.248,.723,'#14171b',14,.89);
+    if(near){
+     reveal([-.521,0,.37,.383,.281],.006,-.037,.69);
+     reveal([-2.211,0,.324,.107,.091],.006,.051,.69);
+     reveal([-2.12,0,.435,.041,.029],.004,.036,.89);
+     for(const k of [-1,1]){
+      // Carbon lower lip of the cooling cannon, with an internal wall
+      // continuing into the hollow cover in the exploded view.
+      reveal([-2.04,k*.095,.455,.039,.044],.0037,.06,.76);
+      const spine=[[-2.04,.095,.455,.039,.044],[-1.66,.12,.507,.084,.077],[-1.09,.163,.566,.126,.114],[-.73,.168,.648,.128,.144],[-.41,.12,.729,.08,.13]];
+      const cut=(u,a,r)=>{
+       const [z,x,y,w,h]=spline(spine,u);
+       return [k*(x+(w+r)*signed(Math.cos(a),.76)),y+(h+r)*signed(Math.sin(a),.76),z];
+      };
+      for(const t of [.19,.51,.712]){
+       surface(21,1,(u,v)=>cut(t+v*.0016,-.96+u*2.21,.0025),dark,14);
+       if(bench)for(const a of [-.31,.69])capBolt(cut(t+.013,a,.002),[k*Math.cos(a),Math.sin(a),0],.0044);
+      }
+     }
+    }
+   }
    articulate(22);
    if(!far){
     // Cooling exit around the exhaust, fairing and gearbox.
@@ -307,7 +377,7 @@ globalThis.Model=(()=>{
      shell([[-2.04,k*.095,.455,.039,.044],[-1.66,k*.12,.507,.084,.077],[-1.09,k*.163,.566,.126,.114],[-.73,k*.168,.648,.128,.144],[-.41,k*.12,.729,.08,.13]],base,4,.76,16,2);
      ellipse(k*.103,.454,-2.041,.036,.04,.005,black,14);
      articulate(22);
-     if(near)for(let j=0;j<6;j++){
+     if(legacy&&near)for(let j=0;j<6;j++){
       let z=1.052+.039*j;
       tube([.112*k,.498,z],[.154*k,.472,z+.026],.003,alloy,15,5)
      }
@@ -316,13 +386,31 @@ globalThis.Model=(()=>{
   if(!far){
     sectionMark=mesh.data.length;
    shell([[-.45,0,.972,.126,.077],[-.33,0,.968,.148,.119],[-.275,0,.966,.138,.119],[-.247,0,.967,.107,.092]],edge,4,.81,18,2);
-   ellipse(0,.965,-.252,.12,.097,.014,black,14,.79);
-   for(const k of [-1,1])tube([0,1.064,-.238],[.084*k,.882,-.238],.009);
+   if(legacy||!near){
+    ellipse(0,.965,-.252,.12,.097,.014,black,14,.79);
+    for(const k of [-1,1])tube([0,1.064,-.238],[.084*k,.882,-.238],.009);
+   }else{
+    shell([[-.274,0,.968,.088,.066],[-.254,0,.966,.094,.077],[-.237,0,.966,.104,.081]],'#12161c',14,.75,36,2);
+    flange(-.273,.089,.068,.968,'#07090c',14,.75);
+    // An inclined web with a profiled nose casts a narrow shadow into the intake.
+    for(const k of [-1,1]){
+     sweep([[0,1.047,-.243,.006,.009],[k*.021,1.01,-.244,.0052,.013],[k*.044,.946,-.246,.004,.013],[k*.076,.895,-.249,.009,.009]],carbon,14,[0,0,1],10,8);
+     for(let i=0;i<3;i++){
+      const x=k*(.018+.019*i);
+      tube([x,.914,-.268],[x,1.014,-.268],.0017,'#272d35',15,5);
+     }
+    }
+   }
    if(near){
     // Split inlet, radiused rim, carbon return and internal roll-hoop.
     shell([[-.253,0,.966,.13,.107],[-.235,0,.966,.117,.094],[-.233,0,.966,.105,.082],[-.254,0,.966,.098,.081]],edge,4,.77,26,2);
-    shell([[-.257,0,.966,.094,.077],[-.237,0,.966,.105,.082]],dark,14,.75,26,2);
-    tube([0,.87,-.232],[0,1.041,-.232],.008,dark);
+    if(legacy){
+     shell([[-.257,0,.966,.094,.077],[-.237,0,.966,.105,.082]],dark,14,.75,26,2);
+     tube([0,.87,-.232],[0,1.041,-.232],.008,dark);
+    }else{
+     tube([0,.87,-.245],[0,1.041,-.245],.0049,dark);
+     lathe([0,1.076,-.368],[0,1,0],[[-.004,.038],[.009,.036],[.014,.024],[.036,.024],[.04,.026]],carbon,14,20);
+    }
    }
    tube([0,1.065,-.368],[0,1.142,-.368],.023,dark);
    shell([[-.436,0,1.138,.07,.006],[-.39,0,1.14,.116,.024],[-.35,0,1.14,.119,.025],[-.317,0,1.14,.106,.023],[-.299,0,1.14,.011,.014]],edge,4,.59,near?20:10,2);
@@ -330,7 +418,15 @@ globalThis.Model=(()=>{
     tube([k*.077,1.141,-.326],[k*.077,1.141,-.308],.017,carbon,14,12);
     tube([k*.077,1.141,-.308],[k*.077,1.141,-.306],.015,black,16,12,.0005);
     tube([k*.091,1.14,-.394],[k*.092,1.14,-.421],.016,alloy,15,12,.011);
+    if(!legacy){
+     const F=[k*.077,1.141,-.305];
+     lathe(F,[0,0,1],[[-.008,.016],[.001,.016],[.003,.014],[.003,.011],[0,.011]],dark,14,18);
+     tube(F,add(F,[0,0,.002]),.011,'#1b2e42',16,16,.0002);
+     tube([k*.092,1.14,-.42],[k*.092,1.14,-.422],.011,black,16,16,.0002);
+     capBolt([k*.044,1.162,-.365],[0,1,0],.004);
+    }
    }
+   if(!legacy)station11(sectionMark);
    articulate(26);
    sectionMark=mesh.data.length;
    const vane=[[-.47,1.081,.82],[-.62,1.058,.78],[-.92,.951,.695],[-1.24,.846,.559],[-1.61,.728,.456],[-1.911,.619,.419],[-1.977,.584,.437]];
@@ -395,7 +491,24 @@ globalThis.Model=(()=>{
    }
    for(let k of [-1,1]){
     const points=[[-.335,.583,.237],[-.18,.808,.279],[.15,.907,.28],[.39,.947,.226],[.535,.957,.127],[.575,.956,0]];
-    sweep(points.map(([z,y,x],j)=>[k*x,y,z,j===0?.041:.026,j===0?.038:.018]),black,14);
+    if(legacy)sweep(points.map(([z,y,x],j)=>[k*x,y,z,j===0?.041:.026,j===0?.038:.018]),black,14);
+    else {
+     // Stiff collar, centre ridge and aerodynamic strip share a smooth
+     // radius through the transition from rear post to horizontal halo.
+     const halo=[[-.306,.633,.234,.043,.036],[-.254,.738,.26,.033,.029],[-.159,.819,.278,.028,.024],[.017,.875,.285,.027,.021],[.191,.917,.273,.026,.02],[.373,.945,.232,.026,.02],[.51,.955,.158,.027,.02],[.564,.956,.084,.028,.02],[.575,.956,0,.029,.021]];
+     sweep(halo.map(([z,y,x,w,h])=>[k*x,y,z,w,h]),'#181b22',14,[0,1,0],near?40:15,near?14:7);
+     if(near){
+      const lip=(t,v)=>{
+       const [z,y,x,w,h]=spline(halo,t);
+       return [k*(x+w*(.36+.34*v)),y+h-.002+.0095*v*Math.sin(Math.PI*(t-.24)/.568),z];
+      };
+      surface(26,3,(u,v)=>lip(.24+u*.568,v),carbon,14);
+      surface(26,1,(u,v)=>add(lip(.24+u*.568,1),[k*v*.0022,0,0]),dark,14);
+      sweep([[k*.232,.604,-.31,.069,.063],[k*.247,.674,-.273,.06,.044],[k*.259,.734,-.249,.039,.033],[k*.266,.768,-.222,.032,.027]],base,4,[0,0,1],12,12);
+      lathe([k*.287,.685,-.268],[k,0,0],[[-.025,.018],[.002,.017],[.003,.012],[.001,.002]],dark,14,16);
+      capBolt([k*.29,.685,-.268],[k,0,0],.009,alloy);
+     }
+    }
     sweep([[k*.217,.655,-.326,.072,.05],[k*.258,.677,-.191,.044,.049],[k*.266,.652,.098,.036,.034],[k*.248,.644,.314,.031,.029],[k*.19,.621,.493,.023,.026],[k*.087,.608,.549,.019,.022],[0,.603,.559,.016,.021]],base,4);
     if(near){
      // Lower rim, head rest and halo brackets. Rear brackets attach to the survival cell.
@@ -405,6 +518,35 @@ globalThis.Model=(()=>{
     }
    }
    sweep([[0,.958,.56,.025,.022],[0,.926,.577,.019,.018],[0,.782,.591,.014,.014],[0,.657,.593,.023,.015],[0,.606,.583,.037,.02]],black,14,[1,0,0],near?12:5,near?12:6);
+   if(!legacy)assembly(30,()=>{
+    // A lined, curved coaming spans the gap between the survival cell,
+    // halo foot and instrument panel. Supports stay in the tub when stripped.
+    const frame=[[-.308,.65,.25,.184,.571],[-.132,.663,.272,.184,.545],[.107,.649,.271,.204,.545],[.327,.644,.243,.201,.534],[.468,.627,.203,.158,.512],[.541,.61,.129,.084,.48],[.573,.613,.088,.024,.478],[.599,.612,.058,.006,.477]];
+    for(const k of [-1,1]){
+     const seat=(u,v,r=0)=>{
+      const [z,y,w,x,b]=spline(frame,u);
+      return [k*(x+(w-x)*v),y+.009*Math.sin(PI*v)+r,z];
+     };
+     const seg=near?36:12;
+     surface(seg,near?6:2,(u,v)=>seat(u,v),base,4);
+     for(const s of [0,1])surface(seg,3,(u,v)=>{
+      const [z,y,w,x,b]=spline(frame,u);
+      return [k*((s?w:x)+(s?.026:-.006)*v),y+(b-y)*v,z];
+     },s?base:carbon,s?4:14);
+     if(near){
+      surface(seg,2,(u,v)=>seat(u,.06*v,.0013),edge,4);
+      surface(seg,2,(u,v)=>seat(u,.95+.046*v,.0014),carbon,14);
+      // Glare shield, raised rim, retaining studs.
+      sweep([[k*.211,.64,.339,.012,.009],[k*.178,.64,.465,.011,.018],[k*.11,.641,.534,.011,.028],[k*.025,.651,.56,.013,.031],[0,.653,.561,.013,.031]],'#17191e',14,[0,1,0],17,9);
+      for(const t of [.285,.448,.649,.866])capBolt(seat(t,.63,.01),[0,1,0],.0048,alloy);
+     }
+    }
+    shell([[.536,0,.602,.025,.025],[.567,0,.594,.072,.045],[.603,0,.58,.078,.042],[.641,0,.567,.052,.027],[.675,0,.559,.007,.011]],carbon,14,.72,near?24:10,near?3:1);
+    if(near){
+     lathe([0,.612,.59],[0,1,0],[[-.011,.036],[.012,.037],[.02,.031],[.026,.024]],'#363a43',14,18);
+     for(const k of [-1,1])capBolt([k*.044,.623,.594],[0,1,0],.0053);
+    }
+   });
   }
   const rim=.098+Grid.spec.floorRaise/1000;
   // Venturi tunnels, stepped floor edges and diffuser.
@@ -435,7 +577,34 @@ globalThis.Model=(()=>{
      surface(13,8,arc,carbon,14,true);
      for(let i=0;i<4;i++)tube(arc(i/4,0),arc((i+1)/4,0),.006,alloy,15,6);
     }
-    for(let j=0;j<3;j++)tube([k*.76,.125,-1.114+j*.075],[k*.79,.168,-1.056+j*.075],.014,black);
+    if(legacy)for(let j=0;j<3;j++)tube([k*.76,.125,-1.114+j*.075],[k*.79,.168,-1.056+j*.075],.014,black);
+    else{
+     // Flow guide over the floor edge. Locate all fasteners from edgeSkin
+     // instead of pasting rods across the air next to the sidepod.
+     const camber=(u,v,d=0)=>{
+      const t=.356+.494*u-.012*v;
+      const lift=.013+.014*Math.sin(PI*u);
+      const p=edgeSkin(t,.881+.121*v,d+lift*Math.sin(PI*u)**.57*(.3+.7*v*v));
+      p[0]+=k*.014*v*Math.sin(PI*u);return p;
+     };
+     const N=bench?44:26;
+     surface(N,6,(u,v)=>camber(u,v),carbon,14);
+     surface(N,3,(u,v)=>camber(u,v,-.004),black,14);
+     for(const s of [0,1])surface(N,1,(u,v)=>camber(u,s,-.004*v),dark,14);
+     for(let i=0;i<7;i++){
+      const u=.124+.122*i;
+      surface(3,3,(a,b)=>{
+       const p=camber(u+.014*a,.94-.05*b,-.002);
+       const q=edgeSkin(.356+.494*(u+.014*a)-.012,.99,-.005);
+       return add(scale(p,1-b),scale(q,b));
+      },alloy,15);
+      if(bench)capBolt(camber(u+.007,.89),[0,1,0],.0037,alloy);
+     }
+     for(let i=0;i<3;i++){
+      const t=.347+.027*i;
+      surface(9,3,(u,v)=>edgeSkin(t+.019*u,.915-.066*u+v*.015,.001+.018*v*Math.sin(PI*u*.85)),carbon,14);
+     }
+    }
    }
    articulate(18);
    // Undercut sidepod, recessed inlet, shoulder and cooling channels.
@@ -458,7 +627,7 @@ globalThis.Model=(()=>{
      }
      for(let j=0;j<5;j++)tube([k*.355,.382+j*.029,.192],[k*.666,.382+j*.029,.192],.0024,dark,14,4);
     }else ellipse(k*.534,.496,.37,.184,.063,.007,black,14,.55);
-    tube([k*.338,.429,.447],[k*.731,.429,.43],.013,edge,4);
+    if(legacy||!near)tube([k*.338,.429,.447],[k*.731,.429,.43],.013,edge,4);
     // The rear-facing glass is set into the housing. Previously an extra
     // bulb of painted bodywork projected back through the glass.
     shell([[.298,.59*k,.666,.108,.037],[.311,.59*k,.666,.113,.04],[.37,.59*k,.66,.102,.036],[.409,.59*k,.654,.054,.021],[.414,.59*k,.654,.001,.001]],base,4,.58,near?22:12,near?3:1);
@@ -490,7 +659,28 @@ globalThis.Model=(()=>{
      }
      foil(u=>[k*(.486+.2*u),.71+.014*Math.sin(u*PI),.4,.088,.075],black,14,.069,8);
      // Overhanging intake shelf with a recessed radiator grid.
-     surface(16,5,(u,v)=>[k*(.332+.409*u),.429-.015*Math.sin(PI*u)+.011*v,.442-.025*u+.062*Math.sin(v*1.45)],base,4);
+     if(legacy)surface(16,5,(u,v)=>[k*(.332+.409*u),.429-.015*Math.sin(PI*u)+.011*v,.442-.025*u+.062*Math.sin(v*1.45)],base,4);
+     else{
+      // Return the sides of the overhanging lower lip into the pod. This
+      // closes the wafer-thin silver shelf and anchors the mirror to its fairing.
+      const ledge=(u,v,d=0)=>{
+       const curve=Math.sin(PI*u),rise=.035*(1-curve)**2;
+       return [k*(.327+.414*u),.414+rise-.012*curve+.008*v+d,.412+.049*v+.053*curve*v];
+      };
+      surface(28,5,(u,v)=>ledge(u,v),base,4);
+      surface(28,4,(u,v)=>ledge(u,v,-.012+.009*v),carbon,14);
+      surface(28,2,(u,v)=>ledge(u,1,-.003*v),edge,4);
+      for(const u of [0,1])surface(8,2,(v,t)=>ledge(u,v,(-.012+.009*v)*t),base,4);
+      surface(28,2,(u,v)=>ledge(u,.937+.062*v,.0009),edge,4);
+      reveal([.442,k*.534,.496,.221,.092],.006,-.023,.624,base,4,32);
+      // The same opening cage drives the lip, internal vanes and grille.
+      for(const s of [-1,1]){
+       const X=k*(.534+s*.083);
+       surface(6,6,(u,v)=>[X+k*.008*(.5-u),.433+.126*v,.384+.061*u-.018*(v-.5)**2],carbon,14);
+      }
+      sweep([[k*.581,.581,.358,.027,.012],[k*.613,.623,.357,.013,.009],[k*.622,.647,.354,.017,.008]],dark,14,[1,0,0],8,8);
+      if(bench)for(const d of [-1,1])capBolt([k*(.59+d*.089),.694,.323],[0,1,0],.0042,alloy);
+     }
      const cols=bench?12:7,rows=bench?5:3;
      for(let i=0;i<rows;i++){
       const y=.496+.097*(i/(rows-1)-.5);
@@ -521,11 +711,17 @@ globalThis.Model=(()=>{
    sectionMark=mesh.data.length;
    function station(j,u){
     const shoulder=Math.exp(-((u-.49)**2)/.061),tip=u**6,b=u*u;
+    if(!legacy){
+     // Sweep inboard elements back into the sides of the impact structure.
+     // At full span the last 4 cm turn upwards into the endplate foot.
+     const center=Math.max(0,1-u/.26)**3,rise=.018*u**22;
+     return [k*u*(.9675-.0014*Math.sin(j*.85)),.078+[0,.049,.098,.149][j]+.026*b+.008*shoulder-.002*j*tip+rise,2.891-[0,.198,.351,.472][j]-.076*b-.032*tip-.017*j*center,[.218,.171,.143,.144][j]+.004*shoulder-.014*tip,[.138,.224,.303,.411][j]+.033*b-.151*tip-.063*center];
+    }
     return [k*u*(.966-.004*Math.sin(j*.85)),.077+[0,.049,.103,.16][j]+.032*b+.007*shoulder-.002*j*tip,2.891-[0,.198,.351,.472][j]-.078*b-.03*tip,[.218,.171,.143,.144][j]+.004*shoulder-.007*tip,[.143,.23,.308,.422][j]+.033*b-.124*tip];
    }
    for(let j=0;j<4;j++){
     if(lod>=5&&j%2===1)continue;
-    foil(u=>station(j,u),j===2?accent:j===3?base:carbon,j>=2?4:14,.084,near?28:7);
+    foil(u=>station(j,u),j===2?accent:j===3?base:carbon,j>=2?4:14,.084,near?(legacy?28:38):7);
    }
    if(!far){
     const cap=[[2.811,.117,.019],[2.68,.179,.105],[2.4,.221,.16],[2.172,.232,.158],[2.119,.212,.035]];
@@ -571,10 +767,39 @@ globalThis.Model=(()=>{
      // Retainer rail is set inboard of the plate to avoid exposed rod ends.
      sweep([.18,.32,.49,.68,.82].map(t=>[...add(wingCap(t,.185),[-k*.012,0,0]),.006,.006]),carbon,14,[1,0,0],12,7);
     }
-    tube([k*.962,.382,2.19],[k*.965,.295,2.612],.009,edge,4);
+    if(legacy)tube([k*.962,.382,2.19],[k*.965,.295,2.612],.009,edge,4);
+    else{
+     // A rolled foot and an outside flick replace the detached straight
+     // rod. Sample width and height directly from each endplate station.
+     const flick=(u,v,h=0)=>{
+      const s=Math.sin(PI*u),p=wingCap(.29+.547*u,.687+.129*u+.029*v*v);
+      return [p[0]+k*v*(.003+.022*s),p[1]+.029*s*v+h,p[2]-.012*s*v];
+     };
+     const count=near?21:8;
+     surface(count,5,(u,v)=>flick(u,v),base,4);
+     if(near){
+      surface(count,4,(u,v)=>flick(u,v,-.005+.003*v),carbon,14);
+      surface(count,2,(u,v)=>flick(u,1,-.002*v),edge,4);
+      surface(count,2,(u,v)=>flick(u,.851+.147*v,.0007),edge,4);
+      for(const t of [0,1])surface(5,1,(u,v)=>flick(t,u,(-.005+.003*u)*v),carbon,14);
+      surface(23,5,(u,v)=>{
+       const p=wingCap(.05+.86*u,.017),s=.105+.895*Math.sin(PI*u);
+       return [p[0]+k*.019*s*v,p[1]+.0115*v*v*s,p[2]];
+      },carbon,14);
+      // Return between the mainplane and plate. Finite width at both ends.
+      for(let j=0;j<4;j++){
+       const [x,y,z,ch,beta]=station(j,1);
+       surface(14,4,(u,v)=>{
+        const f=.05+.83*u,lift=.103*f*(1-f)*ch;
+        return [x-k*.023*(1-v)**2,y+f*ch*Math.sin(beta)+.009*v*v+lift,z-f*ch*Math.cos(beta)];
+       },carbon,14);
+      }
+     }
+    }
     // Shallow nose pylons terminate beneath the top flap.
     arm([k*.077,.195,2.357],[k*.122,.106,2.631],.049,.011);
    }
+   if(!legacy)station11(sectionMark);
    articulate(13);
    for(let z of [-1.82,1.74]){
     const rear=z<0,w=rear?.450:.355,x=k*(rear?.770:.8175),R=.36,part=rear?64:32;
@@ -779,7 +1004,25 @@ globalThis.Model=(()=>{
     }else ring(far?[[-.5,.001],[-.5,.314],[-.395,.358],[0,.362],[.395,.358],[.5,.314],[.5,.001]]:
      [...inner,crown(-.217),crown(0),crown(.217),...outer],'#27272a');
     if(!far){
-     ring([[.482,.229],[.503,.224],[.504,.213],[.496,.206],[.481,.18],[.482,.076],[.5,.057],[.506,.044],[.499,.001]],'#1d2026',14);
+     if(!legacy&&near){
+      const mark=mesh.data.length;
+      // Continuous dished aero cover, with shallow curved ribs and stepped
+      // inner and outer returns. No open spokes over a solid disc.
+      const disk=[[.482,.229],[.503,.224],[.504,.213],[.496,.206],[.49,.197],[.489,.188],[.493,.181],[.489,.176],[.483,.161],[.477,.148],[.473,.127],[.476,.109],[.482,.087],[.488,.076],[.497,.07],[.5,.057],[.506,.044],[.499,.001]];
+      const count=master?180:bench?144:90;
+      surface(disk.length-1,count,(u,v)=>{
+       const [f,r]=disk[Math.round(u*(disk.length-1))],phi=tau*v;
+       const dish=.022*(1-clamp((r-.072)/.156,0,1));
+       const rib=.0028*Math.sin(Math.PI*clamp((r-.076)/.105,0,1))*Math.pow(.5+.5*Math.cos(18*(phi+r*1.91)),3);
+       return [x+k*(w*f-dish+rib),R+r*Math.cos(phi),z-k*r*Math.sin(phi)];
+      },'#282c31',14,true);
+      station11(mark);
+      if(bench)for(let j=0;j<9;j++){
+       const a=tau*(j+.5)/9;
+       const p=[x+k*(w*.496-.002),R+.205*Math.cos(a),z+.205*Math.sin(a)];
+       lathe(p,[k,0,0],[[-.005,.0055],[.001,.005],[.002,.003],[.002,.001]],'#797d84',part+15,8);
+      }
+     }else ring([[.482,.229],[.503,.224],[.504,.213],[.496,.206],[.481,.18],[.482,.076],[.5,.057],[.506,.044],[.499,.001]],'#1d2026',14);
      if(near){
       // Inner bead, barrel, balance strips and the surface moulding seam.
       ring([[-.486,.23],[-.491,.219],[-.483,.208],[-.437,.202],[.379,.198],[.468,.205],[.482,.229]],'#353842',15);
@@ -825,10 +1068,10 @@ globalThis.Model=(()=>{
        }
       }
       ring([[.498,.243],[.506,.248],[.501,.251]],'#383840',5,60);
-      ring([[.488,.191],[.493,.19],[.491,.185]],'#383b42',14,60);
+      if(legacy)ring([[.488,.191],[.493,.19],[.491,.185]],'#383b42',14,60);
       tube([x+k*w*.469,R+.195,z],[x+k*w*.493,R+.195,z],.005,alloy,part+15,6);
       tube([x+k*w*.493,R+.195,z],[x+k*w*.496,R+.195,z],.004,black,part+14,6,.001);
-      for(let j=0;j<18;j++){
+      if(legacy)for(let j=0;j<18;j++){
        const point=(u,v,r)=>[x+k*(w*(.486+.013*v)-.022*(1-clamp((r-.072)/.156,0,1))),R+r*Math.cos(u),z+r*Math.sin(u)];
        let a=j*tau/18;
        mesh.quad(point(a,0,.076),point(a+.055,0,.076),point(a+.227,1,.202),point(a+.21,1,.202),'#4a4e54',part+15);
@@ -857,8 +1100,31 @@ globalThis.Model=(()=>{
     for(const u of [0,1])surface(9,1,(v,d)=>endPanel(u,v,.009*d),dark,14);
     for(let j=0;j<6;j++)capBolt(endPanel(.21+.123*j,.37),[k,0,0],.0055);
    }
-   tube([k*.558,.487,-2.19],[k*.582,.803,-2.588],.016,dark);
-   tube([k*.58,.598,-2.41],[k*.581,.812,-2.582],.012,'#e32218',7);
+   if(legacy||!near){
+    tube([k*.558,.487,-2.19],[k*.582,.803,-2.588],.016,dark);
+    tube([k*.58,.598,-2.41],[k*.581,.812,-2.582],.012,'#e32218',7);
+   }else{
+    // Return and diffusion lens wrap the actual lower edge of each endplate.
+    const strip=(u,v,r)=>{
+     const p=endPanel(.385+.461*u,.027+v*.076,-r);
+     p[2]-=.004*u;return p;
+    };
+    surface(24,5,(u,v)=>strip(u,v,.003),dark,14);
+    for(const s of [0,1])surface(24,2,(u,v)=>strip(u,s,.003*v),black,14);
+    for(let i=0;i<12;i++){
+     const s=i/12,t=(i+.9)/12;
+     surface(3,3,(u,v)=>strip(s+(t-s)*u,.157+.66*v,.004+.003*Math.sin(PI*v)),'#e52a14',7);
+    }
+    // Inner endplate cove joins the mainplane's swept leading edge.
+    surface(16,8,(u,v)=>{
+     const x=.473+.069*Math.sin(PI*v*.5),w=x/.5665;
+     return [k*x,.685+.122*w**4+.373*u*Math.sin(.362-.201*w*w)+.018*Math.sin(PI*u)+.061*(1-Math.cos(v*PI*.5)),-2.063-.37*u];
+    },base,4);
+    for(const u of [.24,.395,.7]){
+     const p=endPanel(u,.755);
+     lathe(p,[k,0,0],[[-.003,.009],[.001,.009],[.002,.006],[.001,.002]],'#595f69',15,10);
+    }
+   }
    articulate(27);
    if(!far){
     sectionMark=mesh.data.length;
@@ -911,13 +1177,48 @@ globalThis.Model=(()=>{
   shell([[-2.492,0,.254,.062,.088],[-2.424,0,.264,.084,.126],[-2.14,0,.286,.13,.135],[-1.97,0,.316,.173,.153]],dark,14,.52,near?16:8,1);
   articulate(33);
   sectionMark=mesh.data.length;
-  tube([0,.437,-2.192],[0,.437,-2.507],.078,'#9c8978',15,near?32:9,.073);
-  tube([0,.437,-2.508],[0,.437,-2.513],.066,black,14,near?24:9,.001);
-  if(near)for(let j=0;j<4;j++)tube([0,.437,-2.42-.022*j],[0,.437,-2.427-.022*j],.084,silver,15,18);
+  if(legacy||!near){
+   tube([0,.437,-2.192],[0,.437,-2.507],.078,'#9c8978',15,near?32:9,.073);
+   tube([0,.437,-2.508],[0,.437,-2.513],.066,black,14,near?24:9,.001);
+   if(near)for(let j=0;j<4;j++)tube([0,.437,-2.42-.022*j],[0,.437,-2.427-.022*j],.084,silver,15,18);
+  }else{
+   // A hollow, rolled outlet. Thin mixed-colour heat bands sit flush
+   // with the tapered wall. Internal soot is set 15 cm inside the exit.
+   const p=[0,.437,-2.19],axis=[0,0,-1],seg=master?64:bench?48:30;
+   lathe(p,axis,[[0,.077],[.102,.076],[.227,.074],[.312,.073],[.319,.073],[.321,.071],[.319,.069]],'#9d8975',15,seg);
+   lathe(p,axis,[[.319,.069],[.31,.068],[.232,.068],[.166,.066],[.164,.001]],'#1a1517',14,seg);
+   for(const [a,b,c] of [[.151,.179,'#907660'],[.179,.22,'#786a6d'],[.22,.247,'#70697b'],[.247,.297,'#807b78']]){
+    lathe(p,axis,[[a,.0778-.012*a],[b,.0778-.012*b]],c,15,seg);
+   }
+   for(const a of [.152,.246,.299]){
+    const r=.0778-.012*a;
+    lathe(p,axis,[[a-.003,r-.0004],[a,r+.0013],[a+.003,r-.0004]],'#a59988',15,seg);
+   }
+   if(bench)for(const k of [-1,1]){
+    const boss=[.072*k,.437,-2.361];
+    tube(boss,[k*.096,.437,-2.361],.012,'#a6895d',15,10);
+    capBolt([k*.093,.437,-2.361],[k,0,0],.009);
+    line([[k*.096,.437,-2.361],[k*.107,.428,-2.337],[k*.107,.417,-2.262],[k*.083,.401,-2.204]],.0026,'#736e61',15,[0,1,0]);
+   }
+  }
   articulate(32);
   sectionMark=mesh.data.length;
   const lampRows=near?5:2;
-  for(let i=0;i<lampRows;i++)box(0,.192+i*.134/lampRows,-2.484,.104,.112/lampRows,.015,'#c41209',7);
+  if(legacy||!near)for(let i=0;i<lampRows;i++)box(0,.192+i*.134/lampRows,-2.484,.104,.112/lampRows,.015,'#c41209',7);
+  else{
+   // A recessed rain light with individual convex lenses, perimeter
+   // gasket and a heat-spreading backplate fixed into the crash structure.
+   reveal([-2.492,0,.254,.062,.088],.005,.032,.52);
+   flange(-2.491,.06,.086,.254,black,14,.52);
+   shell([[-2.51,0,.249,.053,.072],[-2.505,0,.249,.059,.078],[-2.478,0,.249,.06,.078]],carbon,14,.36,28,2);
+   flange(-2.509,.053,.072,.249,'#39151b',14,.36);
+   for(let i=-2;i<=2;i++)for(let j=-1;j<=1;j++){
+    const pt=[j*.032,.249+i*.026,-2.508];
+    lathe(pt,[0,0,-1],[[0,.0124],[.004,.0124],[.006,.0099]],'#632428',15,12);
+    lathe(pt,[0,0,-1],[[.004,.01],[.007,.0099],[.009,.006],[.01,.0005]],'#e4200e',7,12);
+   }
+   for(const k of [-1,1])for(const t of [-1,1])capBolt([.046*k,.249+t*.067,-2.508],[0,0,-1],.0047,alloy);
+  }
   articulate(33);
   if(near){
    // Survival cell seat shell, shoulder straps, buckle and a padded collar.
@@ -937,7 +1238,7 @@ globalThis.Model=(()=>{
      }
     });
     sectionMark=mesh.data.length;
-    for(let j=0;j<5;j++){
+    if(legacy)for(let j=0;j<5;j++){
      const z=-.61+j*.145;
      tube([k*.825,.104,z],[k*.84,.11,z+.096],.009,alloy,15,6);
     }
@@ -1282,5 +1583,5 @@ globalThis.Model=(()=>{
   }
   return mesh;
  }
- return {Mesh,formula,palette,patch,rgb,add,sub,scale,unit,cross,cages,lofts,cageShader};
+ return {Mesh,formula,palette,patch,rgb,add,sub,scale,unit,cross,cages,lofts,aero11,cageShader};
 })();

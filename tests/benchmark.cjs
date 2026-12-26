@@ -91,7 +91,7 @@ function speed(){
  for(let j=0;j<hz*42;j++){step(1);if(!t100&&c.v>=100/3.6)t100=r(s.time);if(!t200&&c.v>=200/3.6)t200=r(s.time)}
  return {t100,t200,v42:r(c.v*3.6)}
 }
-const data={version:fs.existsSync(path.join(root,'assets.js'))?'10.0':V?.hardware?'9.0':V?V.names[0]==='EASY'?'8.0':'7.0':'6.0',steering:bench(),brake:brake(),wetBrake:brake(true),peaks:[peak(60),peak(160),peak(290),peak(160,true),peak(110,false,true)],straight:speed(),tracks:[]};
+const data={version:fs.existsSync(path.join(root,'film.js'))?'11.0':fs.existsSync(path.join(root,'assets.js'))?'10.0':V?.hardware?'9.0':V?V.names[0]==='EASY'?'8.0':'7.0':'6.0',steering:bench(),brake:brake(),wetBrake:brake(true),peaks:[peak(60),peak(160),peak(290),peak(160,true),peak(110,false,true)],straight:speed(),tracks:[]};
 for(const i of [5,13,15,11,9,21])for(const a of [false,true]){const row=lap(i,a);data.tracks.push(row);console.log(JSON.stringify(row))}
 console.log(JSON.stringify({...data,tracks:undefined}));
 if(process.argv[3])fs.writeFileSync(process.argv[3],JSON.stringify(data,null,2));

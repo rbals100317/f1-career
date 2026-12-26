@@ -252,8 +252,8 @@
    ${Director.display(v.pref)}
    <details class="driverGroup"><summary>시점 · 무전 · 미러</summary>${PitWall.settings(v.pref)}</details>
    ${field('기본 카메라',seg('pref:cam',['추격','온보드','콕핏'],v.pref.cam))}
-   ${field('그래픽',seg('pref:quality',['LOW','MEDIUM','HIGH','ULTRA'],v.pref.quality))}
-   ${field('개러지 배경',seg('pref:bayQuality',['LOW','MEDIUM','HIGH'],v.pref.bayQuality??1))}
+   <div class="quality11">${field('그래픽',seg('pref:quality',['PERFORMANCE','BALANCED','HIGH','ULTRA','EXTREME','CINEMATIC'],v.pref.quality))}<p class="dim">${['낮은 렌더 해상도와 간결한 배경으로 주행에 집중해.','동적 그림자와 소형 환경 반사를 사용해.','정밀 노면과 HDR, 근거리 그림자를 사용해.','차체 반사와 식생이 더 정밀해지고 우천 반사가 선명해져.','높은 내부 해상도와 긴 가시거리로 렌더링해.','차량 감상과 F8 촬영용이야. 4K에서 16회 누적하고 주행은 EXTREME으로 실행해.'][v.pref.quality]} · 다음 장면부터 적용</p></div>
+   ${field('개러지 배경',seg('pref:bayQuality',['낮음','보통','높음','그래픽 연동'],v.pref.bayQuality??3))}
    ${field('메뉴 프레임 제한',seg('pref:bayRate',['20 FPS','12 FPS'],v.pref.bayRate??0))}
    ${field('엔진음 · 효과음',seg('pref:sound',['끔','켬'],+v.pref.sound))}
    <details class="driverGroup"><summary>개발자 모드</summary>${field('프레임 표시',seg('pref:fps',['끔','켬'],+!!v.pref.fps))}</details>
@@ -331,8 +331,12 @@
  }
  function launch(instant=false){
   hide();clearGarage(true);v.page='race';document.body.classList.add('playing');window.scrollTo(0,0);
+  const venue=C.circuit(v.g);
+  host.innerHTML='<div class="gridLoad11"><div>'+U.map(venue.i)+'</div><small>APEX SHIFT　 /　 '+venue.code+'</small><strong>'+venue.city+'</strong><span>차량과 서킷을 준비하고 있어.</span></div>';
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
   try{Pilot.mount(host,{...options(),instant},v.pref,done,(saved)=>v.quick&&v.draft.scenario!=null?goHome():screen(v.mode==='time'?'time':saved?(v.quick?'menu':'hub'):'brief'),savePrefs,v.g.checkpoint,saveRun)}
   catch(e){console.error(e);AudioFX.stop();screen(v.mode==='time'?'time':'brief');notify('주행 화면을 열 수 없어. 설정에서 그래픽을 낮춰 봐.')}
+  }));
  }
  function simulate(){
   if(v.busy)return;

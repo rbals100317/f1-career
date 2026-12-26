@@ -1,0 +1,121 @@
+[
+  {
+    "id": "Asphalt010",
+    "license": "CC0-1.0",
+    "origin": "https://ambientcg.com/a/Asphalt010",
+    "mirror": "https://github.com/zuujis-cc0/ambientcg-materials-asphalt",
+    "inputs": {
+      "Asphalt010_1K-JPG_Color.jpg": "412598f9cfa046ff222a76ecd66fde576e42f5141938ffe3be2e2c0e9082e5c8",
+      "Asphalt010_1K-JPG_NormalGL.jpg": "2dce239d12302f29d57ad92fe92377ca0533a17628a535a5d07677c10884617e",
+      "Asphalt010_1K-JPG_Roughness.jpg": "5f0f9ee453565de9fdf838140a425f59b215ca3c87a3c269e39247d6f688c13f"
+    },
+    "mean": [
+      65,
+      66,
+      71
+    ],
+    "rough": 207
+  },
+  {
+    "id": "Grass004",
+    "license": "CC0-1.0",
+    "origin": "https://ambientcg.com/a/Grass004",
+    "mirror": "https://github.com/zuujis-cc0/ambientcg-materials-grass",
+    "inputs": {
+      "Grass004_1K-JPG_Color.jpg": "9e1c60da44b34a9738b1256ba827541f097dc583521b1d281e61b5f4b4217bc5",
+      "Grass004_1K-JPG_NormalGL.jpg": "8014a81d896a5c589b60612a769bc39eb1213e48d96f6146f485ea36e9e9610f",
+      "Grass004_1K-JPG_Roughness.jpg": "706580983860f942e141acdd68c4128dd683be50fcc5d85b7c67a9a3a8c7bac0"
+    },
+    "mean": [
+      96,
+      109,
+      48
+    ],
+    "rough": 67
+  },
+  {
+    "id": "Gravel004",
+    "license": "CC0-1.0",
+    "origin": "https://ambientcg.com/a/Gravel004",
+    "mirror": "https://github.com/zuujis-cc0/ambientcg-materials-gravel",
+    "inputs": {
+      "Gravel004_1K-JPG_Color.jpg": "9ed847effe57e71a174a7689c2a0c844229ca63e79e287923afb03361e7878d3",
+      "Gravel004_1K-JPG_NormalGL.jpg": "0567ea64618c86bb921874c00c7653225df0460670747a69888bfc6239f54058",
+      "Gravel004_1K-JPG_Roughness.jpg": "368180ea3386eb95d585949a53cf60992fde26465ae2cc98ede0d4974f10f445"
+    },
+    "mean": [
+      130,
+      128,
+      122
+    ],
+    "rough": 137
+  },
+  {
+    "id": "Concrete008",
+    "license": "CC0-1.0",
+    "origin": "https://ambientcg.com/a/Concrete008",
+    "mirror": "https://github.com/zuujis-cc0/ambientcg-materials-concrete",
+    "inputs": {
+      "Concrete008_1K-JPG_Color.jpg": "205976ce28a526eb1c11440500ba7ceb7db24c3e4a1fa402813c6cb8344d0c7d",
+      "Concrete008_1K-JPG_NormalGL.jpg": "799416c9406e55c4932aad00ebc99494939e5b70b30e59627957e18b183e659b",
+      "Concrete008_1K-JPG_Roughness.jpg": "aa836f6a4ba579f5c08c96c820d363c15c121a447976db75901ed2152d84a085"
+    },
+    "mean": [
+      161,
+      161,
+      161
+    ],
+    "rough": 133
+  },
+  {
+    "id": "Ground003",
+    "license": "CC0-1.0",
+    "origin": "https://ambientcg.com/a/Ground003",
+    "mirror": "https://github.com/zuujis-cc0/ambientcg-materials-ground",
+    "inputs": {
+      "Ground003_1K-JPG_Color.jpg": "97849943ad98437d84fbb257a5d498134fbe52308ebb3985dab6577514a86037",
+      "Ground003_1K-JPG_NormalGL.jpg": "34a57939216340045f33d3337a38f1af588df8077914c70b0b186fe127271edf",
+      "Ground003_1K-JPG_Roughness.jpg": "548d3a9c6dc73ad9938d4fdc36237c7cfe21bb2b7bf1ae7e4dc18e7a158a5986"
+    },
+    "mean": [
+      131,
+      125,
+      75
+    ],
+    "rough": 176
+  },
+  {
+    "id": "Metal006",
+    "license": "CC0-1.0",
+    "origin": "https://ambientcg.com/a/Metal006",
+    "mirror": "https://github.com/zuujis-cc0/ambientcg-materials-metal",
+    "inputs": {
+      "Metal006_1K-JPG_Color.jpg": "9e31077ca1335740972c6f67be0dcb9681caa6b2b414fa57b111cf3d3c4bad8d",
+      "Metal006_1K-JPG_NormalGL.jpg": "105a6d86e5c920dcb7ad4d9f8a5b04ed6a440c04d1ecb8f2f50f5346bd0accb4",
+      "Metal006_1K-JPG_Roughness.jpg": "503592df8c8ff159d49c2078b33f9ac0160e69c515104b21dd25e3e33b9f981c"
+    },
+    "mean": [
+      150,
+      153,
+      157
+    ],
+    "rough": 49
+  },
+  {
+    "id": "Rock001",
+    "license": "CC0-1.0",
+    "origin": "https://ambientcg.com/a/Rock001",
+    "mirror": "https://github.com/zuujis-cc0/ambientcg-materials-rock",
+    "inputs": {
+      "Rock001_1K-JPG_Color.jpg": "3c4e4915ff214401ac0709c6e5f385d95439ca9692dbda2551e97f0b060aeb38",
+      "Rock001_1K-JPG_NormalGL.jpg": "8826b435cbfa9ae7c4c925d1d5777b8304922a1745c2e2386576cf028398c2ad",
+      "Rock001_1K-JPG_Roughness.jpg": "30ac605ba3060ff8714be873c0411cf1f0b6e4dc0ac7c123d1a73546a01e3dc6"
+    },
+    "mean": [
+      116,
+      116,
+      108
+    ],
+    "rough": 108
+  }
+]

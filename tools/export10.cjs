@@ -1,5 +1,5 @@
 'use strict';
-// APEX SHIFT 10.0 • Editable inspection meshes from the production CAR vertex shader.
+// APEX SHIFT 11.0 • Editable inspection meshes from the production CAR vertex shader.
 // node tools/export10.cjs [output directory] [round 1..22] [LOD list -1,0,1,2,3,4,5]
 // Open the printed loopback URL in a WebGL 2 browser. No external packages or network.
 const fs=require('node:fs'),http=require('node:http'),path=require('node:path'),crypto=require('node:crypto');
@@ -59,7 +59,10 @@ async function run(round,levels,states,rig){
  const gl=document.createElement('canvas').getContext('webgl2');
  if(!gl)throw Error('WebGL 2 required');
  const program=gl.createProgram();
- for(const [type,src] of [[gl.VERTEX_SHADER,Lighting.vert],[gl.FRAGMENT_SHADER,Lighting.frag]]){
+ // Transform feedback operates before rasterization. A neutral fragment
+ // keeps the geometry export independent of post effects and scene samplers.
+ const fragment='#version 300 es\nprecision highp float;out vec4 C;void main(){C=vec4(0.);}';
+ for(const [type,src] of [[gl.VERTEX_SHADER,Lighting.vert],[gl.FRAGMENT_SHADER,fragment]]){
   const sh=gl.createShader(type);
   gl.shaderSource(sh,src.replace('#version 300 es','#version 300 es\n#define QUALITY 2\n#define CAR'));
   gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));
@@ -97,13 +100,51 @@ async function run(round,levels,states,rig){
    gl.getBufferSubData(gl.TRANSFORM_FEEDBACK_BUFFER,0,output);
    const err=gl.getError();if(err||!output.every(Number.isFinite))throw Error('Invalid GPU readback '+err);
    const name=design.name+(level===-1?'-MASTER':'-L'+level)+'.glb';
-   const glb=encode(m,output,design.name,level,team);
+   const checks=level===0?checkMotion(m,output):null;
+   const glb=encode(m,output,design.name,level,team,checks);
    const reply=await fetch(name,{method:'POST',body:glb}),text=await reply.text();
    if(!reply.ok)throw Error(text);log(text);
   }
  }
  log('Complete');
- function encode(m,out,name,level,team){
+ // Check the *same production vertex program* used to generate this model.
+ // Read post-shader positions for moving AND stationary parts. Re-upload
+ // the initial rig before returning to the next chassis.
+ function checkMotion(m,base){
+  const source=states.slice(),n=base.length/10,scratch=new Float32Array(base.length);
+  const parts=Uint8Array.from({length:n},(_,i)=>m.data[12*i+9]>>5);
+  const pose=(flap=0,nose=0)=>{
+   gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,31,1,gl.RGBA,gl.FLOAT,states);
+   gl.vertexAttrib4f(6,0,0,1,flap);
+   gl.uniform1f(gl.getUniformLocation(program,'noseShift'),nose);
+   gl.beginTransformFeedback(gl.POINTS);gl.drawArrays(gl.POINTS,0,n);gl.endTransformFeedback();
+   gl.getBufferSubData(gl.TRANSFORM_FEEDBACK_BUFFER,0,scratch);
+   if(gl.getError()||!scratch.every(Number.isFinite))throw Error('Invalid pose readback');
+   const moved=Array(41).fill(0);
+   for(let i=0;i<n;i++){
+    const j=i*10;
+    if(base[j+9]<.5||scratch[j+9]<.5)continue;
+    const dx=scratch[j]-base[j],dy=scratch[j+1]-base[j+1],dz=scratch[j+2]-base[j+2];
+    moved[parts[i]]=Math.max(moved[parts[i]],dx*dx+dy*dy+dz*dz);
+   }
+   states.set(source);return moved.map(d=>Math.sqrt(d));
+  };
+  const hit=(a,k,lo,hi=Infinity)=>{
+   if(a[k]<lo||a[k]>hi)throw Error('Unexpected travel of part '+k+': '+a[k]);
+  };
+  states[32]=states[36]=.22;
+  const turn=pose();hit(turn,1,.06,.12);hit(turn,15,.024);hit(turn,2,0,.000001);
+  states[16]+=.027;
+  const bump=pose();hit(bump,1,.02699,.02701);hit(bump,6,.016);hit(bump,40,.003);hit(bump,2,0,.000001);
+  const flap=pose(1);hit(flap,3,.08,.115);hit(flap,14,.07,.11);hit(flap,27,0,.000001);
+  states.set([1,1,1,1,.37,0,0,1],92);
+  const lift=pose(0,1);
+  for(const [k,v] of [[1,.37],[2,.37],[9,.65],[13,Math.hypot(.04,.92)],[22,Math.hypot(1.05,.24)],[27,Math.hypot(.46,.82)],[18,.57],[29,Math.hypot(.21,.44)],[4,Math.hypot(.56,.28)],[28,0]])hit(lift,k,v-.00001,v+.00001);
+  const reset=pose();
+  if(reset.some(x=>x>.000001))throw Error('Position changed after pose reset');
+  return {unit:'m',steerFront:turn[1],travelFront:bump[1],rocker:bump[40],flap:flap[3],actuator:flap[14],sidepod:lift[9],floor:lift[18],nose:lift[29],reset:Math.max(...reset)};
+ }
+ function encode(m,out,name,level,team,checks){
   const count=m.data.length/12,coords=new Float32Array(count*3),normals=new Float32Array(count*3),colors=new Uint16Array(count*4);
   const min=[1e3,1e3,1e3],max=[-1e3,-1e3,-1e3];
   for(let i=0;i<count;i++){
@@ -146,7 +187,7 @@ async function run(round,levels,states,rig){
    uv[0][i*2]=m.data[i*12+10];uv[0][i*2+1]=m.data[i*12+11];
    uv[1][i*2]=coords[i*3];uv[1][i*2+1]=coords[i*3+1];
    uv[2][i*2]=coords[i*3+2];uv[2][i*2+1]=i+1;
-   uv[3][i*2]=10010+team;uv[3][i*2+1]=level+2;
+   uv[3][i*2]=11010+team;uv[3][i*2+1]=level+2;
   }
   const attributes={POSITION:attr(coords,'VEC3',5126,count,{min,max}),NORMAL:attr(normals,'VEC3',5126,count),COLOR_0:attr(colors,'VEC4',5123,count,{normalized:true})};
   uv.forEach((v,i)=>attributes['TEXCOORD_'+i]=attr(v,'VEC2',5126,count));
@@ -166,7 +207,7 @@ async function run(round,levels,states,rig){
    const label=names[part]||'Assembly '+part;
    nodes.push({name:label,mesh:meshes.length,extras:{apexPart:part}});meshes.push({name:label,primitives});
   }
-  const doc={asset:{version:'2.0',generator:'APEX SHIFT 10 / AS10.1'},extras:{name,team,round,level,binding:'AS10.1'},scene:0,scenes:[{nodes:nodes.map((o,i)=>i)}],nodes,meshes,materials,buffers:[{byteLength:total}],bufferViews,accessors};
+  const doc={asset:{version:'2.0',generator:'APEX SHIFT 11 / AS11.1'},extras:{name,team,round,level,binding:'AS11.1',...(checks?{checks}:{})},scene:0,scenes:[{nodes:nodes.map((o,i)=>i)}],nodes,meshes,materials,buffers:[{byteLength:total}],bufferViews,accessors};
   const json=new TextEncoder().encode(JSON.stringify(doc)),size=(json.length+3)&~3;
   const bytes=new Uint8Array(28+size+total),v=new DataView(bytes.buffer);
   [0x46546c67,2,bytes.length,size,0x4e4f534a].forEach((n,i)=>v.setUint32(4*i,n,true));

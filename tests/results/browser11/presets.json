@@ -1,0 +1,664 @@
+{
+  "version": 11,
+  "mode": "presets",
+  "frames": 360,
+  "presets": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "ids": [],
+  "variants": [
+    "dry",
+    "wet",
+    "spa"
+  ],
+  "bundleSha256": "21b676a07d876befd1036ed18526745a13679896e99ca35adf620f38f1c40981",
+  "fileBytes": 12794438,
+  "cpu": "AMD Ryzen 9 3950X 16-Core Processor",
+  "memoryGiB": 128,
+  "rows": [
+    {
+      "id": "p0",
+      "q": 0,
+      "width": 1280,
+      "height": 720,
+      "ticks": 1943,
+      "camera": "chase",
+      "track": "BEL",
+      "seed": 715,
+      "time": 16.192,
+      "night": 0,
+      "wet": 0,
+      "field": 1,
+      "distance": 1055.105,
+      "offset": -0.573,
+      "kmh": 242.26,
+      "water": "e628375ab7ef021b074cbb54e2b4df1fe9bb11b40cdacf6b46d861a6c6c9b33f",
+      "inputSha256": "850e364ea6801edbd3300e76563985effb904566ad16a11b59247467124453c7",
+      "actualCamera": {
+        "eye": [
+          128.7693328857422,
+          -19.14555549621582,
+          -631.3616333007812
+        ],
+        "right": [
+          -0.6528316736221313,
+          0,
+          0.7575029730796814
+        ],
+        "up": [
+          0.05958215892314911,
+          0.99690181016922,
+          0.051349129527807236
+        ],
+        "forward": [
+          0.7551560997962952,
+          -0.07865600287914276,
+          0.650809109210968
+        ],
+        "lens": [
+          0.9781065583229065,
+          1.7388561964035034
+        ]
+      },
+      "actualLight": {
+        "sunDir": [
+          0.533733069896698,
+          0.7614696621894836,
+          -0.36782193183898926
+        ],
+        "rain": 0,
+        "night": 0,
+        "dusk": 0,
+        "bayLight": [
+          1,
+          1,
+          1
+        ],
+        "studio": 0
+      },
+      "glError": 0,
+      "hdr": false,
+      "samples": null,
+      "filmMiB": null,
+      "shadowMaps": [
+        2,
+        0
+      ],
+      "cube": 1,
+      "probeHDR": false,
+      "reflected": false,
+      "localWater": 0,
+      "particles": 0,
+      "crowns11": 0,
+      "tufts11": 0,
+      "stoneClusters11": 0,
+      "luma": {
+        "avg": 121.361,
+        "sd": 47.689,
+        "darkPct": 0,
+        "whitePct": 0
+      },
+      "draws": 9,
+      "triangles": 181907,
+      "visibleCars": 1,
+      "trees": 221,
+      "textureMiB": 44.685,
+      "image": "p0.webp",
+      "bytes": 251552
+    },
+    {
+      "id": "p1",
+      "q": 1,
+      "width": 1600,
+      "height": 900,
+      "ticks": 1943,
+      "camera": "chase",
+      "track": "BEL",
+      "seed": 715,
+      "time": 16.192,
+      "night": 0,
+      "wet": 0,
+      "field": 1,
+      "distance": 1055.105,
+      "offset": -0.573,
+      "kmh": 242.26,
+      "water": "e628375ab7ef021b074cbb54e2b4df1fe9bb11b40cdacf6b46d861a6c6c9b33f",
+      "inputSha256": "850e364ea6801edbd3300e76563985effb904566ad16a11b59247467124453c7",
+      "actualCamera": {
+        "eye": [
+          128.7693328857422,
+          -19.14555549621582,
+          -631.3616333007812
+        ],
+        "right": [
+          -0.6528316736221313,
+          0,
+          0.7575029730796814
+        ],
+        "up": [
+          0.05958215892314911,
+          0.99690181016922,
+          0.051349129527807236
+        ],
+        "forward": [
+          0.7551560997962952,
+          -0.07865600287914276,
+          0.650809109210968
+        ],
+        "lens": [
+          0.9781065583229065,
+          1.7388561964035034
+        ]
+      },
+      "actualLight": {
+        "sunDir": [
+          0.533733069896698,
+          0.7614696621894836,
+          -0.36782193183898926
+        ],
+        "rain": 0,
+        "night": 0,
+        "dusk": 0,
+        "bayLight": [
+          1,
+          1,
+          1
+        ],
+        "studio": 0
+      },
+      "glError": 0,
+      "hdr": false,
+      "samples": null,
+      "filmMiB": null,
+      "scans": 14,
+      "shadowMaps": [
+        1024,
+        0
+      ],
+      "cube": 64,
+      "probeHDR": false,
+      "reflected": false,
+      "localWater": 0,
+      "particles": 0,
+      "crowns11": 21,
+      "tufts11": 0,
+      "stoneClusters11": 19,
+      "luma": {
+        "avg": 121.555,
+        "sd": 48.041,
+        "darkPct": 0,
+        "whitePct": 0
+      },
+      "draws": 20,
+      "triangles": 397818,
+      "visibleCars": 1,
+      "trees": 442,
+      "textureMiB": 67.484,
+      "image": "p1.webp",
+      "bytes": 466522
+    },
+    {
+      "id": "p2",
+      "q": 2,
+      "width": 1920,
+      "height": 1080,
+      "ticks": 1943,
+      "camera": "chase",
+      "track": "BEL",
+      "seed": 715,
+      "time": 16.192,
+      "night": 0,
+      "wet": 0,
+      "field": 1,
+      "distance": 1055.105,
+      "offset": -0.573,
+      "kmh": 242.26,
+      "water": "e628375ab7ef021b074cbb54e2b4df1fe9bb11b40cdacf6b46d861a6c6c9b33f",
+      "inputSha256": "850e364ea6801edbd3300e76563985effb904566ad16a11b59247467124453c7",
+      "actualCamera": {
+        "eye": [
+          128.7693328857422,
+          -19.14555549621582,
+          -631.3616333007812
+        ],
+        "right": [
+          -0.6528316736221313,
+          0,
+          0.7575029730796814
+        ],
+        "up": [
+          0.05958215892314911,
+          0.99690181016922,
+          0.051349129527807236
+        ],
+        "forward": [
+          0.7551560997962952,
+          -0.07865600287914276,
+          0.650809109210968
+        ],
+        "lens": [
+          0.9781065583229065,
+          1.7388561964035034
+        ]
+      },
+      "actualLight": {
+        "sunDir": [
+          0.533733069896698,
+          0.7614696621894836,
+          -0.36782193183898926
+        ],
+        "rain": 0,
+        "night": 0,
+        "dusk": 0,
+        "bayLight": [
+          1,
+          1,
+          1
+        ],
+        "studio": 0
+      },
+      "glError": 0,
+      "hdr": true,
+      "samples": 4,
+      "filmMiB": 118.7,
+      "scans": 14,
+      "shadowMaps": [
+        2048,
+        1024
+      ],
+      "cube": 128,
+      "probeHDR": true,
+      "reflected": false,
+      "localWater": 0,
+      "particles": 0,
+      "crowns11": 121,
+      "tufts11": 63,
+      "stoneClusters11": 58,
+      "luma": {
+        "avg": 125.519,
+        "sd": 50.189,
+        "darkPct": 0.208,
+        "whitePct": 0
+      },
+      "draws": 36,
+      "triangles": 689816,
+      "visibleCars": 1,
+      "trees": 883,
+      "textureMiB": 140.383,
+      "image": "p2.webp",
+      "bytes": 728482
+    },
+    {
+      "id": "p3",
+      "q": 3,
+      "width": 1920,
+      "height": 1080,
+      "ticks": 1943,
+      "camera": "chase",
+      "track": "BEL",
+      "seed": 715,
+      "time": 16.192,
+      "night": 0,
+      "wet": 0,
+      "field": 1,
+      "distance": 1055.105,
+      "offset": -0.573,
+      "kmh": 242.26,
+      "water": "e628375ab7ef021b074cbb54e2b4df1fe9bb11b40cdacf6b46d861a6c6c9b33f",
+      "inputSha256": "850e364ea6801edbd3300e76563985effb904566ad16a11b59247467124453c7",
+      "actualCamera": {
+        "eye": [
+          128.7693328857422,
+          -19.14555549621582,
+          -631.3616333007812
+        ],
+        "right": [
+          -0.6528316736221313,
+          0,
+          0.7575029730796814
+        ],
+        "up": [
+          0.05958215892314911,
+          0.99690181016922,
+          0.051349129527807236
+        ],
+        "forward": [
+          0.7551560997962952,
+          -0.07865600287914276,
+          0.650809109210968
+        ],
+        "lens": [
+          0.9781065583229065,
+          1.7388561964035034
+        ]
+      },
+      "actualLight": {
+        "sunDir": [
+          0.533733069896698,
+          0.7614696621894836,
+          -0.36782193183898926
+        ],
+        "rain": 0,
+        "night": 0,
+        "dusk": 0,
+        "bayLight": [
+          1,
+          1,
+          1
+        ],
+        "studio": 0
+      },
+      "glError": 0,
+      "hdr": true,
+      "samples": 4,
+      "filmMiB": 118.7,
+      "scans": 14,
+      "shadowMaps": [
+        3072,
+        2048
+      ],
+      "cube": 256,
+      "probeHDR": true,
+      "reflected": false,
+      "localWater": 0,
+      "particles": 0,
+      "crowns11": 203,
+      "tufts11": 325,
+      "stoneClusters11": 103,
+      "luma": {
+        "avg": 124.399,
+        "sd": 49.47,
+        "darkPct": 0.208,
+        "whitePct": 0
+      },
+      "draws": 41,
+      "triangles": 1146734,
+      "visibleCars": 1,
+      "trees": 1958,
+      "textureMiB": 175.477,
+      "image": "p3.webp",
+      "bytes": 744742
+    },
+    {
+      "id": "p4",
+      "q": 4,
+      "width": 2240,
+      "height": 1260,
+      "ticks": 1943,
+      "camera": "chase",
+      "track": "BEL",
+      "seed": 715,
+      "time": 16.192,
+      "night": 0,
+      "wet": 0,
+      "field": 1,
+      "distance": 1055.105,
+      "offset": -0.573,
+      "kmh": 242.26,
+      "water": "e628375ab7ef021b074cbb54e2b4df1fe9bb11b40cdacf6b46d861a6c6c9b33f",
+      "inputSha256": "850e364ea6801edbd3300e76563985effb904566ad16a11b59247467124453c7",
+      "actualCamera": {
+        "eye": [
+          128.7693328857422,
+          -19.14555549621582,
+          -631.3616333007812
+        ],
+        "right": [
+          -0.6528316736221313,
+          0,
+          0.7575029730796814
+        ],
+        "up": [
+          0.05958215892314911,
+          0.99690181016922,
+          0.051349129527807236
+        ],
+        "forward": [
+          0.7551560997962952,
+          -0.07865600287914276,
+          0.650809109210968
+        ],
+        "lens": [
+          0.9781065583229065,
+          1.7388561964035034
+        ]
+      },
+      "actualLight": {
+        "sunDir": [
+          0.533733069896698,
+          0.7614696621894836,
+          -0.36782193183898926
+        ],
+        "rain": 0,
+        "night": 0,
+        "dusk": 0,
+        "bayLight": [
+          1,
+          1,
+          1
+        ],
+        "studio": 0
+      },
+      "glError": 0,
+      "hdr": true,
+      "samples": 4,
+      "filmMiB": 161.5,
+      "scans": 14,
+      "shadowMaps": [
+        4096,
+        3072
+      ],
+      "cube": 384,
+      "probeHDR": true,
+      "reflected": false,
+      "localWater": 0,
+      "particles": 0,
+      "crowns11": 382,
+      "tufts11": 811,
+      "stoneClusters11": 160,
+      "luma": {
+        "avg": 123.431,
+        "sd": 48.829,
+        "darkPct": 0.222,
+        "whitePct": 0
+      },
+      "draws": 54,
+      "triangles": 1900163,
+      "visibleCars": 1,
+      "trees": 4057,
+      "textureMiB": 228.633,
+      "image": "p4.webp",
+      "bytes": 1019794
+    },
+    {
+      "id": "p5",
+      "q": 5,
+      "width": 3840,
+      "height": 2160,
+      "ticks": 8092,
+      "camera": "photo",
+      "subframes": 16,
+      "track": "UAE",
+      "seed": 715,
+      "time": 67.433,
+      "night": 0.68,
+      "wet": 0,
+      "field": 1,
+      "distance": 4250.397,
+      "offset": -0.133,
+      "kmh": 177.932,
+      "pose": {
+        "angle": -48,
+        "height": 109,
+        "radius": 840,
+        "target": 53,
+        "lens": 45,
+        "tilt": 0,
+        "width": 3840,
+        "heightPx": 2160,
+        "aperture": 28,
+        "focus": 840,
+        "phase": {
+          "index": 15,
+          "total": 16,
+          "dx": 0.375,
+          "dy": 0.375
+        }
+      },
+      "water": "1d07187ad9c692a776d9fe2d584527a7a2eae3e6882552c0ce903645641c9105",
+      "inputSha256": "1cf5d9b58b4259c73af829c3cf10b5b6ad86872dc22d2896fa159615f8ae5d0d",
+      "actualCamera": {
+        "eye": [
+          -21.909757614135742,
+          2.2060484886169434,
+          536.6657104492188
+        ],
+        "right": [
+          -0.4985080361366272,
+          0,
+          0.8668850660324097
+        ],
+        "up": [
+          0.05766433849930763,
+          0.9977851510047913,
+          0.0331602618098259
+        ],
+        "forward": [
+          0.8649650812149048,
+          -0.06651900708675385,
+          0.49740391969680786
+        ],
+        "lens": [
+          2.5,
+          4.44444465637207
+        ]
+      },
+      "actualLight": {
+        "sunDir": [
+          0.6184841990470886,
+          0.1835259050130844,
+          -0.764065146446228
+        ],
+        "rain": 0,
+        "night": 0.6800000071525574,
+        "dusk": 0.3199999928474426,
+        "bayLight": [
+          1,
+          1,
+          1
+        ],
+        "studio": 0
+      },
+      "glError": 0,
+      "hdr": true,
+      "samples": 0,
+      "filmMiB": 221.5,
+      "scans": 14,
+      "shadowMaps": [
+        4096,
+        4096
+      ],
+      "cube": 512,
+      "probeHDR": true,
+      "reflected": true,
+      "localWater": 0,
+      "particles": 0,
+      "crowns11": 0,
+      "tufts11": 0,
+      "stoneClusters11": 0,
+      "luma": {
+        "avg": 84.265,
+        "sd": 52.647,
+        "darkPct": 0.389,
+        "whitePct": 0
+      },
+      "draws": 22,
+      "triangles": 695498,
+      "visibleCars": 1,
+      "trees": 78,
+      "textureMiB": 321.912,
+      "image": "p5.webp",
+      "bytes": 1216912
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "nvidia": "NVIDIA GeForce RTX 2080 Ti, 11264 MiB, 610.88",
+  "chrome": "159.0.8154.113",
+  "platform": {
+    "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 2080 Ti (0x00001E04) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "maxTextureSize": 16384,
+    "maxSamples": 8,
+    "webglExtensions": [
+      "EXT_clip_control",
+      "EXT_color_buffer_float",
+      "EXT_color_buffer_half_float",
+      "EXT_conservative_depth",
+      "EXT_depth_clamp",
+      "EXT_disjoint_timer_query_webgl2",
+      "EXT_float_blend",
+      "EXT_polygon_offset_clamp",
+      "EXT_render_snorm",
+      "EXT_texture_compression_bptc",
+      "EXT_texture_compression_rgtc",
+      "EXT_texture_filter_anisotropic",
+      "EXT_texture_mirror_clamp_to_edge",
+      "EXT_texture_norm16",
+      "KHR_parallel_shader_compile",
+      "NV_shader_noperspective_interpolation",
+      "OES_draw_buffers_indexed",
+      "OES_sample_variables",
+      "OES_shader_multisample_interpolation",
+      "OES_texture_float_linear",
+      "OVR_multiview2",
+      "WEBGL_blend_func_extended",
+      "WEBGL_clip_cull_distance",
+      "WEBGL_compressed_texture_s3tc",
+      "WEBGL_compressed_texture_s3tc_srgb",
+      "WEBGL_debug_renderer_info",
+      "WEBGL_debug_shaders",
+      "WEBGL_lose_context",
+      "WEBGL_multi_draw",
+      "WEBGL_polygon_mode",
+      "WEBGL_provoking_vertex",
+      "WEBGL_shader_pixel_local_storage",
+      "WEBGL_stencil_texturing"
+    ],
+    "webgpu": {
+      "available": true,
+      "vendor": "nvidia",
+      "architecture": "turing",
+      "fallback": false,
+      "features": [
+        "depth32float-stencil8",
+        "rg11b10ufloat-renderable",
+        "texture-formats-tier1",
+        "bgra8unorm-storage",
+        "texture-compression-bc",
+        "dual-source-blending",
+        "core-features-and-limits",
+        "float32-filterable",
+        "indirect-first-instance",
+        "float32-blendable",
+        "depth-clip-control",
+        "texture-compression-bc-sliced-3d",
+        "timestamp-query",
+        "shader-f16",
+        "texture-formats-tier2",
+        "clip-distances",
+        "primitive-index",
+        "texture-component-swizzle",
+        "subgroups"
+      ],
+      "device": true
+    },
+    "decodedMaps": 14
+  },
+  "complete": true
+}

@@ -95,21 +95,39 @@ globalThis.Surface=(()=>{
      }
     }
    }else{
-    let crowns=[];
-    for(let i=0;i<(pine?165:105);i++){
-     let t=r(),h=pine?30+365*t:203+Math.sin(i*2.399)*Math.sqrt(t)*155,
-      dx=pine?(r()-.5)*(53+t*(k===1?225:325)):Math.cos(i*2.399)*Math.sqrt(t)*(k===5?136:188);
-     let x=255+dx,y=h+(pine?Math.abs(dx)*.15:0),rad=pine?10+r()*16:24+r()*29;
-     line(254,h+(pine?-3:90),x,y,1+r()*3,'#413e28');crowns.push({x,y,rad,shade:r()});
+
+    const branches=[],cx=255,variant=k%4;
+    const count=pine?194:145;
+    for(let i=0;i<count;i++){
+     const az=i*2.39996+2*r(),t=(i+r())/count,side=Math.sin(az);
+     const span=pine?(26+Math.pow(t,.83)*(k===1?119:175)):Math.sqrt(Math.max(0,1-(2*t-1)**2))*(k===5?147:190);
+     const dx=side*span*(.62+.42*r()),x=cx+dx+14*Math.sin(t*10+variant);
+     const y=(pine?24+361*t:43+306*t)+(pine?Math.abs(dx)*.19:dx*.09)+(r()-.5)*28;
+     const h=pine?y-.04*Math.abs(dx):y+55+.19*Math.abs(dx);
+     const baseX=cx+dx*.44,baseY=h*.42+y*.58+(pine?12:9);
+     line(cx,h,baseX,baseY,1.86+2.1*r(),'#534331');line(baseX,baseY,x,y,1.1+r(),'#433b29');
+     const radius=(pine?14+19*r():24+30*r())*(.77+.25*Math.sin(t*3.14));
+     branches.push({x,y,radius,depth:.27*Math.cos(az)+r()*.4+.57,side});
     }
-    crowns.sort((a,b)=>b.y-a.y);
-    for(const {x,y,rad,shade} of crowns){
-     let v=.52+shade*.39+(1-y/450)*.27+(x/512)*.13;
-     for(let j=0;j<(pine?72:128);j++){
-      const t=r()*6.283,d=Math.sqrt(r())*rad,l=Math.cos(t)*d,h=Math.sin(t)*d;
-      let c=(.7+r()*.38-h/rad*.3)*v,sz=2+r()*6.5;
-      ctx.fillStyle='rgb('+Math.floor((pine?54:66)*c)+','+Math.floor((pine?79:91)*c)+','+Math.floor((pine?60:44)*c)+')';
-      ctx.beginPath();ctx.ellipse(x+l,y+h,sz*(pine?.46:.696),sz*.973,(j*.65)%3.14,0,6.283);ctx.fill();
+    branches.sort((a,b)=>a.depth-b.depth);
+    const paint=new Array(48);
+    for(let j=0;j<paint.length;j++){
+     const v=.32+j*.035;
+     paint[j]='rgb('+Math.floor((pine?57:69)*v)+','+Math.floor((pine?82:92)*v)+','+Math.floor((pine?59:46)*v)+')';
+    }
+    for(const {x,y,radius,depth,side} of branches){
+     const lum=.49+.35*depth+(1-y/490)*.25+(x/512)*.11;
+     for(let m=0;m<8;m++){
+      const angle=2.4*m+.55*r(),dx=radius*.72*Math.cos(angle),dy=radius*.63*Math.sin(angle);
+      const x0=x+dx,y0=y+dy+(pine?dx*side*.28:0);
+      line(x,y,x0,y0,.82,pine?'#344135':'#3f4a2c');
+      const light=lum*(.81+.38*r()-.21*dy/radius);
+      for(let j=0;j<(pine?15:26);j++){
+       const theta=r()*6.283,d=radius*(.05+.41*Math.sqrt(r())),u=Math.cos(theta)*d,v=Math.sin(theta)*d;
+       const c=light*(.66+.62*r()-.41*v/radius),sz=(pine?3.2:2.24)+r()*(pine?5.8:3.81);
+       ctx.fillStyle=paint[clamp(Math.round((c-.32)/.035),0,47)];
+       ctx.beginPath();ctx.ellipse(x0+u,y0+v,sz*(pine?.273:.63),sz,pine?1.5+side*.43+r()*.8:angle+r(),0,6.283);ctx.fill();
+      }
      }
     }
    }

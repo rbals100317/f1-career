@@ -1,0 +1,145 @@
+[
+  {
+    "id": "01",
+    "sameInput": true,
+    "sameCamera": true,
+    "sameLight": true,
+    "rgbRMSE": 21.867,
+    "meanY0": 50.575,
+    "meanY1": 57.523,
+    "tri0": 468644,
+    "tri1": 1092166
+  },
+  {
+    "id": "02",
+    "sameInput": true,
+    "sameCamera": true,
+    "sameLight": true,
+    "rgbRMSE": 21.844,
+    "meanY0": 116.476,
+    "meanY1": 124.399,
+    "tri0": 356140,
+    "tri1": 1146734
+  },
+  {
+    "id": "03",
+    "sameInput": true,
+    "sameCamera": true,
+    "sameLight": true,
+    "rgbRMSE": 15.565,
+    "meanY0": 95.624,
+    "meanY1": 102.2,
+    "tri0": 1194422,
+    "tri1": 2502340
+  },
+  {
+    "id": "04",
+    "sameInput": true,
+    "sameCamera": true,
+    "sameLight": true,
+    "rgbRMSE": 29.229,
+    "meanY0": 74.401,
+    "meanY1": 86.583,
+    "tri0": 824701,
+    "tri1": 1545963
+  },
+  {
+    "id": "05",
+    "sameInput": true,
+    "sameCamera": true,
+    "sameLight": true,
+    "rgbRMSE": 23.777,
+    "meanY0": 72.464,
+    "meanY1": 82.295,
+    "tri0": 1471548,
+    "tri1": 2837036
+  },
+  {
+    "id": "06",
+    "sameInput": true,
+    "sameCamera": true,
+    "sameLight": true,
+    "rgbRMSE": 40.294,
+    "meanY0": 132.966,
+    "meanY1": 125.336,
+    "tri0": 330742,
+    "tri1": 998706
+  },
+  {
+    "id": "07",
+    "sameInput": true,
+    "sameCamera": true,
+    "sameLight": true,
+    "rgbRMSE": 18.265,
+    "meanY0": 63.302,
+    "meanY1": 72.432,
+    "tri0": 2023375,
+    "tri1": 3428049
+  },
+  {
+    "id": "08",
+    "sameInput": true,
+    "sameCamera": true,
+    "sameLight": true,
+    "rgbRMSE": 24.058,
+    "meanY0": 85.012,
+    "meanY1": 98.423,
+    "tri0": 824261,
+    "tri1": 1530195
+  },
+  {
+    "id": "09",
+    "sameInput": true,
+    "sameCamera": true,
+    "sameLight": true,
+    "rgbRMSE": 17.99,
+    "meanY0": 87.552,
+    "meanY1": 88.489,
+    "tri0": 584962,
+    "tri1": 1018760
+  },
+  {
+    "id": "10",
+    "sameInput": true,
+    "sameCamera": true,
+    "sameLight": true,
+    "rgbRMSE": 12.734,
+    "meanY0": 56.398,
+    "meanY1": 55.064,
+    "tri0": 210244,
+    "tri1": 503374
+  },
+  {
+    "id": "10b",
+    "sameInput": true,
+    "sameCamera": true,
+    "sameLight": true,
+    "rgbRMSE": 5.477,
+    "meanY0": 82.584,
+    "meanY1": 83.26,
+    "tri0": 210242,
+    "tri1": 503372
+  },
+  {
+    "id": "11",
+    "sameInput": true,
+    "sameCamera": true,
+    "sameLight": true,
+    "rgbRMSE": 10.734,
+    "meanY0": 72.302,
+    "meanY1": 78.201,
+    "tri0": 961477,
+    "tri1": 2167432
+  },
+  {
+    "id": "12",
+    "sameInput": true,
+    "sameCamera": true,
+    "sameLight": true,
+    "rgbRMSE": 25.118,
+    "meanY0": 140.73,
+    "meanY1": 135.522,
+    "tri0": 1566878,
+    "tri1": 4168229
+  }
+]
