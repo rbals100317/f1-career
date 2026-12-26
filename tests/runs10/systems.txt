@@ -1,0 +1,15 @@
+PASS 01 wing, load, status diagram {"beforeN":16076.501,"afterN":13063.838,"left":0,"right":0.873}
+PASS 02 hold before service, selective pit repair {"served":5,"work":7.601,"wing":1,"arm":0.501,"cooling":0.52}
+PASS 03 alignment and shoulder wear {"toe":-1.989,"insidePercent":4.481,"outsidePercent":1.578,"otherPercent":0.839}
+PASS 04 punctured sidepod and thermal response {"cooling":0.32,"baselineC":83.407,"damagedC":97.295}
+PASS 05 pressure loss, grip and rim contact {"psi":0,"mu":0.175,"normalMu":1.604,"spark":0.074}
+PASS 06 live fuel and sample reserve {"rangeBefore":14.282,"rangeAfter":1.053,"marginKg":-8.114}
+PASS 07 debris contact, flag and collection {"flag":"sc","otherFloor":0.798,"massKg":2.122,"left":0}
+PASS 08 safety car fuel use over 16 seconds {"greenKg":0.277,"scKg":0.042,"greenV":75.516,"scV":21.003}
+PASS 09 new component, next race grid and reuse {"pool":5,"gridDrop":10,"grid":16,"reuse":1}
+PASS 10 inspection, DSQ, 90 percent classification {"checks":["플랭크 8.94 mm","1 L 연료 샘플 부족"],"winner":"PIA","classified":true}
+PASS 11 double stack, short points, red flag {"queueSeconds":0.1,"clock":0,"flag":"red"}
+PASS 12 telemetry, manufacture, season revision, power settings {"pages":5,"zones":28,"combinations":30,"development":1}
+
+
+Exit 0

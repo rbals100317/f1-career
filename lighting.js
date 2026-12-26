@@ -12,7 +12,9 @@ uniform vec2 lens;
 uniform float radius,rain,night,dusk,time,studio,mirrorY,mirrored,camMode;
 uniform float forest,desert,shadowStep,wetPlane;
 uniform vec3 bayLight;
+uniform float benchLight,noseShift;
 uniform vec4 place;
+uniform vec4 wallHit;
 uniform vec4 dash;
 vec3 lightPos(vec3 p){
  vec3 d=p-shadowOrigin;
@@ -44,7 +46,10 @@ out float lamp,wear,ghost,fade,visibleMesh;
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
 #ifdef CAR
 ${Model.cageShader}
+layout(location=12) in vec4 editDelta;
 flat out int rigId;
+flat out float carNumber;
+flat out vec4 treadState;
 flat out vec3 teamStripe,teamFlash;
 // Keep the hands and both sleeves on the same wheel transform, including tilt.
 vec3 rimMotion(vec3 p,float lock,float cut){
@@ -58,6 +63,11 @@ vec3 rimMotion(vec3 p,float lock,float cut){
 vec3 alignBone(vec3 p,vec3 a,vec3 b){
  vec3 v=cross(a,b);
  return p+cross(v,p)+cross(v,cross(v,p))/max(.001,1.+dot(a,b));
+}
+// Cubic Bezier interpolation of four transverse design stations.
+float fairing(vec4 section,float t){
+ float a=1.-t;
+ return dot(section,vec4(a*a*a,3.*a*a*t,3.*a*t*t,t*t*t));
 }
 #endif
 void main(){
@@ -82,9 +92,14 @@ void main(){
   vec4 spec=texelFetch(chassis,ivec2(18,row),0);
   vec4 profileA=texelFetch(chassis,ivec2(19,row),0);
   vec4 profileB=texelFetch(chassis,ivec2(20,row),0);
+  vec4 panels=texelFetch(chassis,ivec2(23,row),0);
+  vec4 service=texelFetch(chassis,ivec2(24,row),0);
+  vec4 inputRig=texelFetch(chassis,ivec2(25,row),0);
   int team=clamp(int(dims.w+.5),0,9);
   vec4 wing=station0[team],duct=station1[team],spine=station2[team];
   rigId=part;
+  carNumber=texelFetch(chassis,ivec2(30,row),0).x;
+  treadState=vec4(0.);
   teamStripe=stripe.rgb;teamFlash=accent.rgb;
   if(part==9&&(mat==27||mat==28)){
    if(floor(tag.z)>=trim.x)visibleMesh=0.;
@@ -98,26 +113,35 @@ void main(){
    if(team==8&&pos.y<.5)color=vec3(1.,.52,.72);
    if(team==0&&pos.y<.483)color=vec3(.065,.08,.112);
   }
-  if(part==11&&team==6&&p.z>1.8&&mat==4)color=vec3(.095,.1,.12);
+  if((part==11||part==29)&&team==6&&p.z>1.8&&mat==4)color=vec3(.095,.1,.12);
   if(part==10&&team==2)color=mix(color,vec3(.91,.053,.111),.61);
-  if(part==11&&team==1&&pos.z>1.88&&pos.y>.263&&pos.z<2.08)color=vec3(.994,.916,.14);
+  if((part==11||part==29)&&team==1&&pos.z>1.88&&pos.y>.263&&pos.z<2.08)color=vec3(.994,.916,.14);
   if(part==9&&team==3&&mat==4&&col.r== -2.)color=vec3(.016,.735,.667);
   if(part==21&&pos.z<.79-trim.y*.225)visibleMesh=0.;
   if(part==18||part==21){
    p.y+=spec.x*smoothstep(1.47,2.34,-pos.z);
+   float edgeFall=station5[team].z*smoothstep(.43,.765,ax);
+   p.y+=edgeFall*(smoothstep(.48,1.05,pos.z)-.36*smoothstep(.45,1.2,-pos.z));
+   p.x-=sign(p.x)*edgeFall*smoothstep(.71,1.24,-pos.z);
   }
   if(part==19){if(trim.w<1.5)p.x*=.48;p.z+=mouth.w-2.68;}
-  if(part==17)p.x*=min(shape.x,1.);
+  if(part==17)p.x=sign(p.x)*(.245+(ax-.245)*min(shape.x,1.));
 
-  if(part==1||part==2||part==6||part==8||part==12||part==15){
+  if(part==1||part==2||part==6||part==8||part==12||part==15||part==40){
    bool front=pos.z>0.;
    int wi=(front?0:2)+(pos.x>0.?1:0);
    vec4 wheel=texelFetch(chassis,ivec2(4+wi,row),0);
    vec4 upright=texelFetch(chassis,ivec2(8+wi,row),0);
    float side=sign(pos.x);
    vec3 hub=vec3(side*(front?.8175:.770),.36,front?1.74:-1.82);
-   float link=(part==6||part==12)?smoothstep(.138,front?.602:.51,abs(p.x)):1.;
-   if(part==12&&((front?layout2.z:layout2.w)>.5)){p.y=.69-p.y;n.y=-n.y;}
+   float link=part==40?0.:(part==6||part==12)?clamp((abs(p.x)-.10)/(front?.508:.409),0.,1.):1.;
+   if((part==12||part==40)&&((front?layout2.z:layout2.w)>.5)){p.y=.69-p.y;n.y=-n.y;}
+   if(part==40){
+    float pivot=(front?layout2.z:layout2.w)>.5?.274:.416;
+    mat2 rock=rot(side*clamp(wheel.x*4.8,-.22,.22));
+    vec2 origin=vec2(side*.067,pivot);
+    p.xy=origin+rock*(p.xy-origin);n.xy=rock*n.xy;
+   }
    if(part==6&&front){
     // Anti-dive split at the inboard wishbone pivots and low Ferrari track rod.
     float high=smoothstep(.35,.39,pos.y),lead=smoothstep(1.89,2.07,pos.z);
@@ -126,6 +150,21 @@ void main(){
     if(team==1&&pos.z>1.53&&pos.z<1.67&&pos.y<.36)p.y-=.052*(1.-link);
    }
    p-=hub;
+   // The high-resolution tread has samples at both shoulders of each groove.
+   // Rotate consecutive bands into the water channels before spinning the wheel.
+   if(mat==5&&X.w>2.5&&length(p.yz)>.351){
+    float wetSpec=step(3.75,X.w),w=abs(uv.x-.5);
+    float sweep=1.-smoothstep(.315,.4,w);
+    float azimuth=-w*mix(.175,.303,wetSpec)*sweep;
+    mat2 treadTurn=rot(azimuth);
+    p.yz=treadTurn*p.yz;n.yz=treadTurn*n.yz;
+    uv.y+=azimuth*.15915494;
+    float ring=min(abs(w-.217),abs(w-.082)+(1.-wetSpec));
+    float cut=1.-smoothstep(.005,.018,ring);
+    float crossCut=1.-smoothstep(.052,.235,abs(fract(tag.z*32.)-.5));
+    float relief=max(cut,crossCut*sweep)*mix(.0038,.0064,wetSpec);
+    p.yz*=1.-relief/.362;
+   }
    if(part==1||part==2||part==8){
     mat2 spin=rot(wheel.w);p.yz=spin*p.yz;n.yz=spin*n.yz;
     if(part==8)lamp=smoothstep(550.,1030.,upright.y);
@@ -141,9 +180,13 @@ void main(){
     p.x+=side*.0016*sin(r*61.+dims.w);
     if(abs(r-.18+mod(dims.w,3.)*.014)<.009)color=mix(color,accent.rgb,.66);
    }
-   if(part==15&&mat==14)p.y*=.91+.036*mod(dims.w,5.);
-   if(mat==5){
+   if(mat==5||mat==18||mat==19){
     wear=upright.z;
+    treadState=texelFetch(chassis,ivec2(26+wi,row),0);
+    // A worn band stays in rubber coordinates as the wheel rotates.
+    float patchAz=abs(fract(uv.y+.5)-.5);
+    float abrasion=(mat==5?treadState.z:0.)*(1.-smoothstep(.013,.044,patchAz))*(1.-smoothstep(.34,.44,abs(uv.x-.5)));
+    p.yz*=1.-abrasion*.017;
 
     float normalDeflect=max(wheel.z,.002);
     float shear=texelFetch(chassis,ivec2(21,row),0)[wi];
@@ -152,7 +195,7 @@ void main(){
     p.x+=(sign(p.x)*normalDeflect*.45+shear*.0034)*rubber;
     p.z+=squirm*.0037*rubber;
     p.y=max(p.y,-.362+normalDeflect);
-    if(X.w>2.5){mat=22;fade=X.w;}
+    if(mat==5&&X.w>2.5){mat=22;fade=X.w;}
    }
    p.y+=link*wheel.x;
    p.x+=link*side*upright.w;p+=hub;
@@ -177,7 +220,8 @@ void main(){
     float band=smoothstep(.29,.58,abs(p.x));
     float distanceX=abs(p.x)-profileA.z;
     float window=sin(clamp((p.z+1.37)*1.94,0.,3.14159));
-    float channel=window*exp(-110.*distanceX*distanceX);
+    float trench=(team==5&&shape.y>.11)?161.:(team==1&&shape.z>.14)?55.:110.;
+    float channel=window*exp(-trench*distanceX*distanceX);
     float top=smoothstep(.386,.585,p.y);
     float shoulder=band*window;
     float rearWash=smoothstep(.41,1.47,-pos.z);
@@ -200,7 +244,7 @@ void main(){
     p.z+=nose*profileA.w*(1.-smoothstep(.392,.563,p.y))*mouthY;
     p.y+=profileB.w*shoulder*top-profileA.y*waist*top;
     p.x-=sign(p.x)*profileA.x*waist*band;
-    n.x-=sign(p.x)*220.*distanceX*channel*shape.z*.73*top*n.y;
+    n.x-=sign(p.x)*2.*trench*distanceX*channel*shape.z*.73*top*n.y;
    p.x=sign(p.x)*(.245+(abs(p.x)-.245)*shape.x-shape.y*f*(1.-smoothstep(.20,.472,p.y)));
    p.y-=channel*shape.z*top*.73;
     if(team==3&&shape.x<.8){
@@ -210,6 +254,24 @@ void main(){
     if(team==5)p.y+=.049*smoothstep(.67,.838,ax)*window*top;
     if(team==2)p.y-=.02*window*(1.-top);
     p.x+=sign(p.x)*profileB.w*window*top;
+    vec4 beam=station3[team],deck=station4[team];
+    if(team==3&&shape.x>.8){
+     beam=vec4(.027,.024,-.021,-.01);
+     deck=vec4(.002,.013,-.008,-.016);
+    }
+    if(team==0&&mouth.x<.13){
+     beam=vec4(.019,.026,-.025,-.026);
+     deck=vec4(.022,.018,-.019,-.023);
+    }
+    if((team==1||team==6)&&shape.z<.11){
+     beam=vec4(.014,.006,-.011,-.022);
+     deck=vec4(.003,.013,-.027,-.014);
+    }
+    float t=clamp((.44-pos.z)/2.12,0.,1.);
+    p.x+=side*fairing(beam,t)*band;
+    p.y+=fairing(deck,t)*band*top;
+    p.x+=side*station5[team].x*smoothstep(.571,.651,pos.y)*smoothstep(.19,.34,pos.z);
+    if(team==3&&shape.x<.8)p.x+=side*.104*smoothstep(.576,.65,pos.y)*smoothstep(.204,.34,pos.z);
    n.x/=max(.52,shape.x);
   }else if(part==22){
    float s=smoothstep(.39,.8,-p.z)*(1.-smoothstep(1.51,2.09,-p.z));
@@ -228,7 +290,7 @@ void main(){
    float breadth=spine.x*(1.-spine.y*(p.y-.966)*6.);
    p.x*=breadth;n.x/=breadth;
    if(team==9||team==7)p.y-=.023*smoothstep(.07,.13,ax);
-  }else if(part==11){
+  }else if(part==11||part==29){
    // Open the cockpit well and let the hand grips clear the monocoque on full lock.
    if(part==11&&p.z<.68&&p.z>-.4){
     float tub=smoothstep(-.4,-.17,p.z)*(1.-smoothstep(.45,.68,p.z))*(1.-smoothstep(.146,.268,ax));
@@ -239,6 +301,9 @@ void main(){
    p.x*=scaleX;n.x/=scaleX;
    if(team==2)p.x*=1.-.18*(1.-smoothstep(.2,.32,p.y))*smoothstep(.55,1.16,p.z)*(1.-smoothstep(1.7,2.31,p.z));
     p.y+=profileB.z*smoothstep(1.15,2.59,p.z);
+    float flatNose=station5[team].y*smoothstep(1.92,2.57,pos.z);
+    p.y-=(pos.y-.185)*flatNose*9.;
+    n.y/=1.-flatNose*9.;
     p.x*=1.+profileB.y*3.*smoothstep(1.54,2.62,pos.z);
    p.z+=(mouth.w-2.77)*smoothstep(1.77,2.77,p.z);
    p.z-=(1.-shell.z)*.397*smoothstep(1.55,2.66,p.z);
@@ -247,13 +312,16 @@ void main(){
    float span=clamp(ax,0.,1.),ramp=smoothstep(.02,.34,span);
    float tip=smoothstep(.53,.984,span);
    float peak=exp(-30.*(span-wing.x)*(span-wing.x));
-   float slope=wing.y*peak;
+   float slope=wing.y*peak*(.36+.55*smoothstep(.087,.256,pos.y));
    p.y+=(slope-.027*tip)*ramp;
    p.z-=wing.z*ramp*tip;
    n.x+=sign(p.x)*60.*(span-wing.x)*slope*ramp*n.y;
    if(team==3)p.y+=.048*(1.-smoothstep(.024,.38,span));
    if(team==1)p.y+=.027*smoothstep(.246,.438,span)*(1.-tip);
-   p.y+=profileB.y*sin(ax*3.14);p.z+=profileA.x*.43*sin(ax*3.14);
+   p.y+=profileB.y*sin(ax*3.14)*(.45+.55*smoothstep(.06,.24,pos.y));p.z+=profileA.x*.43*sin(ax*3.14);
+   float bend=-.006*clamp(inputRig.x*inputRig.x,0.,1.15);
+   p.y+=bend*span*span*span;
+   n.x-=3.*bend*sign(p.x)*span*span*n.y;
     float hp=abs(p.x)<.15?shell.w:(p.x<0.?integrity.x:integrity.y);
    p.y+=(1.-hp)*(.028*wave-.08)*smoothstep(.18,.82,abs(p.x));
    p.z-=.112*(1.-hp)*smoothstep(.22,.98,abs(p.x));
@@ -261,15 +329,32 @@ void main(){
    else p.y+=(config.x*.025-(1.-hp)*.069)*smoothstep(0.,.94,abs(p.x))*(2.86-p.z)*2.;
   }else if(part==14){
    vec2 pivot=vec2(.949,-2.539);
-    p.yz=mix(p.yz,rot(-Z.w*.932)*(p.yz-pivot)+pivot,smoothstep(2.38,2.45,-pos.z));
+   vec2 pin=vec2(.811,-2.443);
+   vec2 travel=rot(-Z.w*.49)*(pin-pivot)+pivot-pin;
+   p.yz+=travel*smoothstep(2.353,2.428,-pos.z);
   }else if(part==3){
-   vec2 pivot=vec2(.949,-2.539);mat2 roll=rot(-Z.w*.932);
+   vec2 pivot=vec2(.949,-2.539);mat2 roll=rot(-Z.w*.49);
    p.yz=roll*(p.yz-pivot)+pivot;n.yz=roll*n.yz;
-  }else if(part==4||part==16){
-   if(part==16&&sign(p.x)==sign(config.z))p.z-=.018*abs(config.z);
+  }else if(part==4||part==16||(part>=35&&part<=38)){
+   if((part==16||part==38)&&sign(p.x)==sign(config.z)){
+    p.z-=.013*abs(config.z)*smoothstep(.045,.117,ax);
+   }
+   if(part==36){
+    float push=pos.x>0.?Z.w:inputRig.y;
+    p.z+=.0032*push;
+   }
+   if(part==37){
+    float idx=round(pos.x/.056),setting=idx<-.5?config.x:idx>.5?config.y:inputRig.y;
+    vec2 c=vec2(idx*.056,.609);
+    p.xy=c+rot(setting*1.0472)*(p.xy-c);n.xy=rot(setting*1.0472)*n.xy;
+   }
    fade=pos.x;
+   p.y+=station5[team].w*smoothstep(.082,.16,ax)*smoothstep(.657,.709,pos.y);
    p=rimMotion(p,B.w,spec.y);
    n.xy=rot(-B.w*4.67)*n.xy;n.yz=rot(.369)*n.yz;
+  }else if(part==39){
+   vec2 axis=vec2(.241,1.391);mat2 press=rot(.209*(pos.x<0.?inputRig.z:inputRig.w));
+   p.yz=axis+press*(p.yz-axis);n.yz=press*n.yz;
   }else if(part==24||part==25){
    float side=sign(pos.x);
    vec3 A=vec3(.15*side,.584,-.065),E=vec3(.205*side,.389,.16),W=vec3(.149*side,.612,.383);
@@ -288,7 +373,7 @@ void main(){
    mat2 glance=rot(-clamp(B.w*.9,-.25,.25));
    p.xz=glance*p.xz;n.xz=glance*n.xz;
   }
-  if(part==0&&pos.z< -2.05&&pos.y>.635&&pos.y<.81){
+  if(part==27&&pos.z< -2.05&&pos.y>.635&&pos.y<.81){
    float curve=1.-smoothstep(.05,.54,ax);
    p.y-=spine.z*curve*smoothstep(.635,.689,pos.y)*(1.-smoothstep(.767,.81,pos.y));
   }
@@ -299,7 +384,7 @@ void main(){
    if(part==3&&under.w<.14)visibleMesh=0.;
    if(integrity.z<.14)visibleMesh=0.;
   }
-  if(part==11&&p.z>1.54)p.z-=.13*(1.-integrity.w)*smoothstep(1.54,2.68,p.z);
+  if((part==11||part==29)&&p.z>1.54)p.z-=.13*(1.-integrity.w)*smoothstep(1.54,2.68,p.z);
   if(pos.y<.215&&pos.z<1.1&&(part==0||part==18||part==21)){
    float hf=pos.x<0.?under.x:under.y;
    if(pos.z< -1.83){p.y-=(1.-under.z)*.09;if(under.z<.14&&pos.y>.09)visibleMesh=0.;}
@@ -316,7 +401,24 @@ void main(){
   if(config.w>.5&&(mat==4||mat==6||mat==18||mat==19||mat==24)){
    mat=14;color=vec3(.66,.69,.72);
   }
+  // Unbound location 12 defaults to (0,0,0,1). Deform edits before service
+  // animation. Baked replacements carry local positions and their own normals.
+  if(editDelta.w==1.)p+=editDelta.xyz;
+  else if(editDelta.w==2.){p=editDelta.xyz;n=nor;}
   local=p;
+  if(part==1||part==2){
+   p.x+=sign(pos.x)*service.x;
+   if(service.y>.5)visibleMesh=0.;
+  }
+  if(part==13||part==19)p.yz+=panels.x*vec2(-.04,.92);
+  if(part==29)p.yz+=noseShift*vec2(.21,.44);
+  if(part==22||part==26||part==10)p.yz+=panels.y*vec2(1.05,.24);
+  if(part==9)p.x+=sign(pos.x)*panels.y*.65;
+  if(part==27||part==3||part==14||part==23)p.yz+=panels.z*vec2(.46,-.82);
+  if(part==18||part==21||part==34)p.y-=panels.w*.57;
+  if(part==4||part==16||part==36||part==37)p.yz+=service.w*vec2(.56,.28);
+  if(service.w>.1&&(part==35||part==38||part==24||part==25||part==5))visibleMesh=0.;
+  p.y+=service.z;
   world=B.xyz+basis*p;N=basis*n;
   if(part==5&&accent.w>.5&&camMode>1.5)world=eye-3.*forward;
  #elif defined(LEAVES)
@@ -332,6 +434,42 @@ void main(){
   uv=(vec2(mod(kindF,4.),floor(kindF*.25))+mix(vec2(.004),vec2(.996),uv))*vec2(.25,.5);
   color=vec3(Y.z)*(vec3(1.)+vec3(.14,-.04,-.18)*(Y.w-.5));N=vec3(0.,1.,0.);local=pos;
  #else
+  if(kind>=300){
+   mat=kind-300;
+   if(wallHit.w>0.){
+    float impact=wallHit.z*smoothstep(0.,3.,wallHit.w)*(1.-smoothstep(.1,4.6,distance(p.xz,wallHit.xy)));
+    float yaw=(tag.x-float(kind))*7.;
+    p.xz+=vec2(cos(yaw),sin(yaw))*impact*.34;
+    p.y-=impact*.081;
+    color*=1.-impact*.68;
+   }
+  }else if(kind>=200){
+   mat=kind-200;
+   // One phase per hull. The mooring lines pin to the static pontoon.
+   p.y+=uv.y*(.057*sin(time*1.38+uv.x)+.024*sin(time*2.01+uv.x*.68));
+  }else if(kind>=100){
+   bool cabin=kind>=150;
+   mat=kind-(cabin?150:100);
+   float yaw=(tag.x-float(kind))*7.;
+   vec2 rail=vec2(cos(yaw),sin(yaw));
+   mat2 spin=rot(time*.015);
+   vec2 delta=spin*uv-uv;
+   p.xz+=rail*delta.x;p.y+=delta.y;
+   if(!cabin){
+    vec2 normal2=vec2(dot(n.xz,rail),n.y);
+    vec2 turn=spin*normal2-normal2;
+    n.xz+=rail*turn.x;n.y+=turn.y;
+   }
+  }else if(mat==32){
+   float wave=uv.x*sin(time*4.1-uv.x*7.4+pos.x*.37+pos.z*.28+uv.y*.41);
+   p.xz+=vec2(.152,.144)*wave;p.y+=.127*wave;
+  }else if(mat==37){
+   float breeze=sin(time*1.21+pos.x*.7+pos.z*.56)*uv.x*uv.x;
+   p.y+=.084*breeze;p.x+=.097*breeze;
+  }else if(mat==38){
+   float cheer=sin(pos.x*.51+pos.z*.44+time*3.32);
+   p.y+=smoothstep(.19,.93,cheer)*.14*fract(uv.y*16.);
+  }
   if(mat==26)p.y+=.035*sin(time*2.72+pos.x*.34+pos.z*.21);
   local=p;world=p;N=n;
  #endif
@@ -463,7 +601,7 @@ void main(){
 in vec2 uv;flat in int mat;in float visibleMesh;
 uniform sampler2D foliage;
 void main(){
- if(visibleMesh<.52||mat==13||mat==12||mat==8)discard;
+ if(visibleMesh<.52||mat==13||mat==12||mat==8||mat==38)discard;
  #ifdef LEAVES
   if(textureLod(foliage,uv,1.6).a<.41)discard;
  #endif
@@ -472,7 +610,17 @@ void main(){
  const frag=common+`
 #ifdef CAR
 flat in int rigId;
+flat in float carNumber;
+flat in vec4 treadState;
 flat in vec3 teamStripe,teamFlash;
+float raceNumber(vec2 q){
+ float second=step(.5,q.x),doubleDigit=step(9.5,carNumber);
+ float digit=mix(mod(carNumber,10.),floor(carNumber*.1),doubleDigit*(1.-second));
+ float x=mix(q.x*2.-.5,q.x*2.-second,doubleDigit);
+ vec2 addr=vec2((digit*102.+clamp(x,.006,.994)*102.)/1024.,(2614.+clamp(q.y,0.,1.)*148.)/2816.);
+ float alpha=textureGrad(liveries,addr,dFdx(q)*vec2(.199,.05256),dFdy(q)*vec2(.199,.05256)).r;
+ return smoothstep(.19,.79,alpha)*step(0.,min(x,q.y))*step(max(x,q.y),1.);
+}
 #endif
 in vec3 world,N,color,local;
 in vec2 uv;
@@ -598,9 +746,11 @@ void main(){
    }else{
     C=mix(C,teamStripe,stroke(stripeH+.076,.01,aa));
    }
-   if(az>.562&&az<1.017&&p.y>.674&&p.y<.907&&ax>.05){
-    vec2 number=vec2(.5+sign(p.x)*(p.z+.79)*2.27,(.908-p.y)*4.28);
-    C=mix(C,vec3(.969),smoothstep(.31,.78,poster(11,clamp(number,0.,1.)).r));
+   if(az>.46&&az<1.1&&p.y>.53&&p.y<.98){
+    vec2 number=vec2(.5+sign(p.x)*(p.z+.724)*3.61,(.819-p.y-.178*(az-.724))*5.46);
+    float ink=raceNumber(number);
+    vec3 numberInk=team==6?vec3(.095,.098,.135):team==8?vec3(.039,.095,.233):vec3(.987);
+    C=mix(C,numberInk,ink);coat+=.10*ink;
    }
   }
   if(rigId==13){
@@ -608,7 +758,7 @@ void main(){
    float accentBand=stroke(p.y-.161-.091*(p.z-2.24),.011,aa)*tip;
    C=mix(C,teamFlash,accentBand);
   }
-  if(rigId==11&&p.z>.69){
+  if((rigId==11||rigId==29)&&p.z>.69){
    float seam=ax-.076+.027*smoothstep(.78,2.56,p.z);
    float band=max(.0,1.-smoothstep(.16,.252,ax));
    if(team==2)C=mix(C,teamFlash,smoothstep(2.22-aa,2.22+aa,p.z));
@@ -619,17 +769,23 @@ void main(){
   if(team==3||team==5){bump=.12;coat=.89;}
   #endif
   // Fine sweep and a small racing medallion, following the actual surface.
-  if(p.z<.11&&p.z> -1.69&&abs(p.x)>.32&&p.y>.235&&p.y<.625){
+  if(p.z<.29&&p.z> -1.69&&abs(p.x)>.32&&p.y>.235&&p.y<.625){
    float arc=p.y-.238-(p.z+.8)*.124;
    C=mix(C,vec3(.93,.94,.95),stroke(arc+.049,.005,.005+fwidth(arc))*.68);
-   if(abs(p.z+.34)<.423&&abs(p.y-.416)<.061&&abs(p.x)>.443){
-    vec2 uv2=vec2(.5+sign(p.x)*(p.z+.34)*1.178,(floor(fade+.5)*2.+.5-(p.y-.416)*8.1)/20.);
-    C=mix(C,vec3(.96),smoothstep(.21,.74,texture(liveries,uv2).r));
+   // Follow the sidepod falloff. Preserve the wordmark's aspect along the tapered edge.
+   float cy=p.y-.420-.055*(p.z+.34);
+   if(abs(p.z+.34)<.544&&abs(cy)<.092&&abs(p.x)>.389){
+    vec2 uv2=vec2(.5+sign(p.x)*(p.z+.34)*.914,(floor(fade+.5)*2.+.5-cy*5.34)/22.);
+    vec3 letters=abs(fade-8.)<.1?vec3(.087,.112,.277):vec3(.97);
+    float printMask=smoothstep(.21,.74,texture(liveries,uv2).r);
+    C=mix(C,letters,printMask);coat+=.12*printMask;
    }
   }
   if(p.z>1.12&&p.z<1.56&&abs(p.x)<.108&&p.y>.423){
    vec2 st2=vec2(.5-p.x*4.53,(p.z-1.12)/.44);
-   C=mix(C,vec3(.99),smoothstep(.25,.81,poster(11,st2).r));
+   #ifdef CAR
+   C=mix(C,vec3(.99),raceNumber(st2));
+   #endif
   }
  }else if(mat==5||mat==22){
   layer=3.;st=uv*vec2(1.85,8.);bump=.74;
@@ -638,9 +794,23 @@ void main(){
   C*=.83+.24*crown+(tireLine-.52)*.85+.065*(1.-wear);
   float wearLine=stroke(abs(uv.x-.5)-.346,.005,.004+fwidth(uv.x));
   C*=1.-.22*wearLine;
+  #if defined(CAR) && QUALITY>=1
+   vec2 belt=uv*vec2(39.,232.);
+   float resolve=1.-smoothstep(.34,1.82,length(fwidth(belt)));
+   float edge=abs(uv.x-.5);
+   float flatZone=1.-smoothstep(.016,.044,abs(fract(uv.y+.5)-.5));
+   float grain=noise(belt*vec2(2.62,.38));
+   vec2 dotUV=fract(belt)-.5;
+   float pit=(1.-smoothstep(.1,.39,length(dotUV)))*step(.56,hash(floor(belt)));
+   float debris=smoothstep(.57,.82,noise(belt*vec2(.51,.84)));
+   float depth=crown*resolve;
+   C*=1.+depth*(treadState.x*(grain-.44)*1.44-treadState.y*pit*.81+treadState.z*flatZone*.68);
+   C=mix(C,vec3(.267,.241,.211),depth*debris*treadState.w*(.37+smoothstep(.23,.39,edge)*.63));
+   n=normalize(n+depth*vec3(.204*(grain-.5)*treadState.x,.23*dotUV*pit*treadState.y));
+  #endif
   if(mat==22){
    float wetSpec=step(3.75,fade);
-   float g=abs(fract(uv.y*mix(46.,56.,wetSpec)+abs(uv.x-.5)*mix(1.72,2.86,wetSpec))-.5);
+   float g=abs(fract(uv.y*32.+abs(uv.x-.5)*mix(.89127,1.54319,wetSpec))-.5);
    float tread=stroke(g,.095,.04+fwidth(g)*.51)+stroke(abs(uv.x-.5)-.217,.011,.006+fwidth(uv.x));
    tread+=wetSpec*stroke(abs(uv.x-.5)-.082,.017,.009+fwidth(uv.x));
    C*=1.-.65*sat(tread)*crown;
@@ -649,7 +819,7 @@ void main(){
   wet=rain*.54;
  }else if(mat==6){
   #ifdef CAR
-   C=mix(vec3(.049,.055,.083),vec3(.98),texture(liveries,vec2(uv.x,(floor(fade+.5)*2.+1.+fract(uv.y*16.))/20.)).r);
+   C=mix(vec3(.049,.055,.083),vec3(.98),texture(liveries,vec2(uv.x,(floor(fade+.5)*2.+1.+fract(uv.y*16.))/22.)).r);
    #else
    C=texture(sheet,uv).rgb;
    #endif
@@ -660,20 +830,83 @@ void main(){
   vec2 p=vec2(uv.x,1.-uv.y);
   float group=hash(floor(p*vec2(21.,8.)));
   p.y+=smoothstep(.41,.97,group)*.0023*sin(time*(2.+group*3.)+group*653.);
-  C=texture(crowd,p).rgb*(.7+.24*uv.y);
+  vec4 viewer=texture(crowd,p);
+  C=mix(vec3(.21,.25,.27),viewer.rgb,viewer.a)*(.7+.24*uv.y);
   mask=0.;AO=.85;
+ }else if(mat==32){
+  mask=0.;rough=.83;C*=.81+.18*abs(n.y);
+ }else if(mat==33){
+  float slats=1.-smoothstep(.13,.25+min(.4,fwidth(uv.y)*21.),abs(fract(uv.y*27.)-.5));
+  float drain=step(.1,uv.x)*step(uv.x,.9)*slats;
+  C*=1.-.83*drain;AO*=1.-.58*drain;
+  mask=0.;metal=.71;rough=.34;
+ }else if(mat==34){
+  // Pit concrete. Separate the slab joints from the darker fast-lane rubber.
+  float gap=stroke(abs(fract(uv.y/4.5)-.5)-.5,.004,.004+fwidth(uv.y)*.23);
+  float lines=abs(uv.x-.104);
+  float tracks=stroke(lines-.088,.016,.02+fwidth(uv.x));
+  C*=1.-.32*gap-.17*tracks-.13*noise(world.xz*1.2);
+  wet=rain*.41;st=world.xz*.34;rough=.63;
+ }else if(mat==35){
+  // Tunnel wall. Tie break lines, seepage, tyre rub and shallow anchor holes
+  // to metres along the passage, keeping the pattern continuous across bends.
+  vec2 m=uv/vec2(2.8,1.93),joint=abs(fract(m)-.5);
+  float edge=max(stroke(joint.x-.5,.005,.004+fwidth(m.x)),stroke(joint.y-.5,.005,.004+fwidth(m.y)));
+  float bolt=length(abs(fract(m*vec2(2.,1.))-.5)-vec2(.28,.36));
+  float damp=noise(uv*vec2(4.1,.39))*(1.-smoothstep(.12,1.4,uv.y));
+  float rub=stroke(uv.y-.61-.12*sin(.77*uv.x),.05,.12)*smoothstep(.44,.75,noise(uv*vec2(.31,7.7)));
+  C*=1.01-.41*edge-.51*damp-.59*rub-.49*(1.-smoothstep(.011,.021,bolt));
+  st=uv*.48;wet=.17;rough=.54;
+  glow=vec3(.037,.073,.086)*exp(-2.*abs(uv.y-1.09))+vec3(.077,.071,.061)*smoothstep(2.4,3.85,uv.y);
+ }else if(mat==36){
+  float chips=noise(world.xz*47.)*.49+noise(world.xz*7.4)*.51;
+  float edge=abs(uv.y-.5);
+  float joint=stroke(edge-.5,.007,.007+fwidth(uv.y));
+  C=mix(C,vec3(.54,.52,.47),smoothstep(.71,.895,chips));
+  C*=1.-.33*joint-.19*noise(world.xz*vec2(.89,.75));
+  st=world.xz*.69;rough=.44;wet=.57*rain;
+ }else if(mat==37){
+  float side=abs(uv.y*2.-1.);
+  float leaf=(uv.x-.069*side)*26.;
+  float detail=1.-smoothstep(.18,.66,fwidth(leaf));
+  float groove=abs(fract(leaf)-.5);
+  if(side>.12&&groove<(.033+.145*side)*detail)discard;
+  C*=.84+.25*(1.-side)+.14*detail*sin(6.283*leaf);
+  C*=.81+.23*abs(dot(n,sunDir));
+  glow=.06*C*(1.-night);
+  mask=0.;rough=.79;
+ }else if(mat==38){
+  vec2 p=vec2(uv.x,1.-uv.y);
+  vec4 viewer=texture(crowd,p);
+  if(viewer.a<.33)discard;
+  C=viewer.rgb*(.77+.18*fract(uv.y*16.));mask=0.;AO=.85;
+ }else if(mat==41){
+  float gap=smoothstep(.39,.49,abs(fract(uv.x)-.5));
+  C*=1.-.63*gap;mask=0.;rough=.64;
+ }else if(mat==39){
+  float groove=stroke(abs(fract(uv.x*2.)-.5)-.5,.009,.011+fwidth(uv.x));
+  float strap=stroke(abs(fract(uv.x*2.)-.5)-.30,.016,.01+fwidth(uv.x));
+  C*=1.-.58*groove-.21*strap-.22*noise(uv*vec2(3.,42.));
+  mask=0.;rough=.57;
+ }else if(mat==40){
+  st=vec2(world.x+world.z,world.y)*vec2(2.1,.46);
+  C*=.72+.53*noise(st*7.4);rough=.91;
  }else if(mat==10){
   vec2 cell=floor(uv);vec2 p=fract(uv);
+  cell+=floor(world.xz*.016)*17.;
   float rand=hash(cell+vec2(.23,.29));
   float glass=smoothstep(.017,.044,p.x)*smoothstep(.027,.085,1.-p.x)*smoothstep(.09,.138,p.y)*smoothstep(.017,.024,1.-p.y);
   vec3 lampColor=mix(vec3(.56,.754,1.),vec3(1.,.72,.389),hash(cell+5.4));
   C=mix(C*(1.-night*.56),C*vec3(.27,.389,.532)*(1.-night*.56),glass);
-  float blind=mix(1.,.12,step(.42,hash(cell+82.72))*step(.56,p.y));
+  float blind=mix(1.,.12,step(.42,hash(cell+82.72))*step(.33+.48*rand,p.y));
   // Recess a back wall by parallax in the facade tangent frame.
   vec3 along=normalize(vec3(n.z+.0001,0.,-n.x));
   vec2 inner=p-vec2(dot(along,V),V.y)*.26/max(.24,abs(dot(n,V)));
   float back=step(.02,inner.x)*step(inner.x,.98)*step(.04,inner.y)*step(inner.y,.99);
   float furniture=step(inner.y,.19+.18*step(.36,rand))*step(.21,inner.x)*step(inner.x,.73);
+  float curtain=1.-smoothstep(.012,.14+.11*rand,min(p.x,1.-p.x));
+  float desk=stroke(inner.x-.76,.021,.017)*step(inner.y,.52);
+  blind*=1.-.58*curtain-.32*desk;
   blind*=(.54+.46*back)*(1.-.67*furniture);
   float frame=1.-.72*stroke(p.x-.5,.012,.011);
   glow=blind*frame*glass*lampColor*step(.64,rand)*(.079+night*.703+dusk*.231)*(.142+.798*hash(cell+84.11));
@@ -686,6 +919,8 @@ void main(){
   float aa=clamp(.55*length(fwidth(xy)),.003,.23);
   float frame=1.-smoothstep(.037-aa,.037+aa,joint);
   if(joint>.053&&joint<.115&&aa<.042)discard;
+  // Alternate open kites so the recessed guest floors stay visible.
+  if(joint>.116&&aa<.06&&hash(floor(xy))>.49)discard;
   float phase=.5+.5*sin(.059*world.x-.082*world.z+.07*world.y+time*.33);
   vec3 displayCol=mix(vec3(.072,.229,.66),vec3(.39,.109,.58),phase);
   float led=.5+.44*hash(floor(xy));
@@ -784,7 +1019,34 @@ void main(){
    rough+=.13*soil;
    wet=rain*(.29+.32*smoothstep(.61,.806,speck));
   }
-  if(mat==14){rough=max(.301,rough);metal*=.79;}
+  if(mat==14){
+   rough=max(.301,rough);metal*=.79;
+   #if QUALITY>=2
+    // Twill fades before its period falls below the pixel footprint.
+    vec2 grain=vec2(st.x+st.y,st.y-st.x)*65.;
+    vec2 fp=fwidth(grain);
+    float activeWeave=1.-smoothstep(.18,.59,max(fp.x,fp.y));
+    vec2 line=cos(grain*6.2831853);
+    float twill=mix(line.x,line.y,smoothstep(-.34,.34,sin(1.5707963*(floor(grain.x)+floor(grain.y))+.7)));
+    C*=1.+.21*activeWeave*twill;
+    rough+=activeWeave*twill*.066;
+   #endif
+  }
+  if(mat==15){
+   float brush=local.y*570.+local.z*77.;
+   float polish=sin(brush*6.2831853)*(1.-smoothstep(.14,.48,fwidth(brush)));
+   rough=clamp(rough+.054*polish,.158,.68);metal=max(.76,metal);
+   if(rigId==32)C*=vec3(1.,.942,.89);
+  }
+  #if QUALITY>=2
+  if((mat==14||mat==4||mat==16)&&rain>.018){
+   vec2 bc=vec2(local.z,local.x+local.y*.756)*142.;
+   float area=1.-smoothstep(.24,.88,length(fwidth(bc)));
+   vec2 cell=floor(bc),offset=fract(bc)-.19-.62*vec2(hash(cell),hash(cell+3.1));
+   float bead=area*rain*(1.-smoothstep(.062,.167,length(offset)))*step(.48,hash(cell+7.53));
+   n=normalize(n+bead*vec3(offset.y,offset.x,-offset.y)*2.54);wet+=bead*.53;
+  }
+  #endif
   if(mat==5||mat==22){rough=max(.493,rough);AO*=.91+.09*smoothstep(.05,.19,local.y);}
   AO*=1.-.22*(1.-smoothstep(.007,.22,abs(abs(local.z)-1.75)))*(1.-smoothstep(.12,.84,abs(local.x)));
  #endif
@@ -806,6 +1068,13 @@ void main(){
  if(studio>.5){hemi=vec3(.31,.346,.418)*(.87+.41*n.y);direct=vec3(1.32,1.315,1.33);}
  vec3 indirect=environment(R,rough);
  #ifdef CAR
+  if(studio>.5&&studio<1.5){
+   vec3 shape=normalize(R+.041*local);
+   float strip=1.-smoothstep(.04,.082+rough*.35,abs(abs(shape.x)-.53));
+   indirect+=strip*smoothstep(.02,.68,shape.y)*vec3(1.8,1.89,1.99);
+   if(benchLight==1.){direct*=vec3(1.37,1.19,.928);indirect*=vec3(1.44,1.016,.806);}
+   if(benchLight==2.){direct*=.19;indirect+=vec3(.95,1.16,1.49)*smoothstep(.65,.93,-shape.z);hemi*=.67;}
+  }
   if(studio>1.5){
    vec2 lamp=local.xz+R.xz*(3.52-local.y)/max(.05,R.y);
    float feather=.06+rough*.85;
@@ -849,6 +1118,11 @@ void main(){
  if(mat==24)light=base*(.58*hemi+.58*direct*NoL)+.024*indirect;
  if(mat==14)light*=.542;
  #ifdef CAR
+ if(benchLight==3.){
+  float stripe=sin(39.*R.x+R.y*6.);
+  float aa=min(1.,fwidth(stripe));
+  light=mix(vec3(.032),vec3(1.025),smoothstep(-.06-aa,.06+aa,stripe));
+ }
  if(studio>.5&&eye.y<-.3){
   vec3 key=normalize(vec3(.52,-.65,.48));
   float k=max(.0,dot(n,key));

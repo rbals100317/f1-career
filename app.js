@@ -143,24 +143,26 @@
 
  let labExit=null;
  function lab(){
-  modal('carLab','<div class="labForm"><select id="carPick" aria-label="차량">'+teams.map((t,i)=>'<option value="'+i+'" '+(i===2?'selected':'')+'>'+t.en+'　'+Engineering.teams[i][0]+'</option>').join('')+'</select>'+
+  const activeTeam=v.page==='garage'?v.bayTeam:v.g?.team??v.slots[v.slot]?.team??2;
+  modal('carLab','<div class="labForm"><select id="carPick" aria-label="차량">'+teams.map((t,i)=>'<option value="'+i+'" '+(i===activeTeam?'selected':'')+'>'+t.en+'　'+Engineering.teams[i][0]+'</option>').join('')+'</select>'+
    '<select id="eventPick" aria-label="경기">'+circuits.map(t=>'<option value="'+t.i+'">'+t.code+'　'+t.city+'</option>').join('')+'</select>'+
    '<select id="packPick" aria-label="다운포스">'+Engineering.packNames.map((n,i)=>'<option value="'+(i-1)+'" '+(i===1?'selected':'')+'>'+n+'</option>').join('')+'</select>'+
    '<select id="tyrePick" aria-label="타이어"><option>소프트</option><option selected>미디엄</option><option>하드</option><option>인터미디엇</option><option>웨트</option></select>'+
    '<select id="statePick" aria-label="표현"><option>팀 도색</option><option>단색 형상</option><option>DRS 열림</option><option>좌회전</option><option>우회전</option></select>'+
-   '<select id="hitPick" aria-label="손상"><option>정상</option><option>왼쪽 앞날개</option><option>오른쪽 사이드포드</option><option>후방 충돌</option><option>전륜 펑크</option></select></div>'+
+   '<select id="hitPick" aria-label="손상"><option>정상</option><option>왼쪽 앞날개</option><option>오른쪽 사이드포드</option><option>후방 충돌</option><option>전륜 펑크</option><option>그레이닝</option><option>블리스터링</option><option>플랫스폿</option><option>고무 조각 부착</option><option>고온 브레이크</option></select></div>'+
    '<div class="labView"><canvas id="labCanvas"></canvas><div id="labStatus"></div></div>'+
    '<div class="opViews">'+['자유','정면','좌측','후면','상단','하단','우측','좌전','우전','좌후','우후','근접'].map((n,i)=>'<button data-lab="'+i+'">'+n+'</button>').join('')+'</div>'+
-   '<button id="labSave9" class="btn secondary sm">사진 저장</button><div id="labRead"></div><small>마우스 드래그로 회전 · 휠로 확대　/　공개 자료 기반 추정 형상과 250 km/h 모의 하중</small>','차량 분석실　/　2023');
+   ''+Inspection.markup()+'<button id="labSave9" class="btn secondary sm">사진 저장</button><div id="labRead"></div><small>마우스 드래그로 회전 · 휠로 확대　/　공개 자료 기반 추정 형상과 250 km/h 모의 하중</small>','차량 분석실　/　2023');
   overlay.firstChild.classList.add('labDialog');
-  const cv=$('labCanvas'),aux={garage:true,t:{scene:'park'},opts:{paint:0,number:1},time:0,cars:[]};
-  let camera=[1.02,.265],zoom=1,m=null,race;
+  const cv=$('labCanvas'),aux={garage:true,t:{scene:'park'},opts:{paint:0,number:v.g?.number??v.slots[v.slot]?.number??27},time:0,cars:[]};
+  let camera=[1.02,.265],zoom=1,m=null,race,focus,bench;
   const err=e=>{$('labRead').textContent='그래픽 초기화 오류 · '+e.message;console.warn(e)};
   try{
    m=RaceView.init(cv,aux,v.pref.quality);
    function draw(){
-    const c=race.me;
-    m?.studio(c.team,0,...camera,c.design,c.cfg,c,zoom);
+    if(!race)return;
+    const c=bench?.prepare(race.me)||race.me;c.target10=focus;aux.me=c;
+    m?.studio(c.team,0,...camera,c.design,c.cfg,c,zoom);bench?.refresh();
    }
    function load(){
     const track=+$('eventPick').value,team=+$('carPick').value,setup=+$('packPick').value,hit=$('hitPick').selectedIndex;
@@ -174,18 +176,23 @@
     if(hit===2)DamageSystem.hit(race,c,1,0,21,1.5);
     if(hit===3)DamageSystem.hit(race,c,1,-1,25,0,'wall',.08);
     if(hit===4){c.wheels[0].puncture=true;c.wheels[0].pressure=0}
+    if(hit>=5)for(const w of c.wheels){
+     if(hit===9){w.disc=980;continue}
+     w.wear=.62;w[['grain','blister','flat','pickup'][hit-5]]=.9;
+    }
     for(let n=0;n<48;n++){Aerodynamics.update(race,c,0,1/120);SuspensionPhysics.update(c,1/120,false)}
     $('labStatus').innerHTML=MFD.map(c).svg;
     $('labRead').innerHTML='<b>'+d.name+'　'+d.update+'</b>　'+(d.a[1]?'풀':'푸시')+' / '+(d.a[2]?'풀':'푸시')+'로드　·　WB '+d.wb.toFixed(2)+' m　·　하중 '+Math.round(c.load)+' N　·　항력 '+Math.round(c.drag)+' N　·　'+(m?.kind||'3D 미지원');
     draw();
    }
-   for(const x of overlay.querySelectorAll('select'))x.onchange=load;
-   overlay.querySelectorAll('[data-lab]').forEach(b=>b.onclick=()=>{camera=[[1.02,.265],[0,.015],[-1.57,.0],[3.142,.03],[1.571,1.56],[1.571,-1.56],[1.57,0],[-.785,.22],[.785,.22],[-2.356,.22],[2.356,.22],[.86,.43]][+b.dataset.lab];
+   for(const x of overlay.querySelectorAll('.labForm select'))x.onchange=load;
+   bench=Inspection.connect({$,aux,model:m,pose:()=>camera,setPose:(a,z,t)=>{camera=a;zoom=z;focus=t},draw,reload:load});
+   overlay.querySelectorAll('[data-lab]').forEach(b=>b.onclick=()=>{focus=null;camera=[[1.02,.265],[0,.015],[-1.57,.0],[3.142,.03],[1.571,1.56],[1.571,-1.56],[1.57,0],[-.785,.22],[.785,.22],[-2.356,.22],[2.356,.22],[.86,.43]][+b.dataset.lab];
     overlay.querySelectorAll('[data-lab]').forEach(el=>el.classList.toggle('active',el===b));zoom=+b.dataset.lab===11?1.84:1;draw()});
    cv.onpointerdown=e=>cv.setPointerCapture(e.pointerId);
    cv.onpointermove=e=>{if(cv.hasPointerCapture(e.pointerId)){camera[0]+=e.movementX*.009;camera[1]=clamp(camera[1]+e.movementY*.01,-1.56,1.56);draw()}};
-   cv.onwheel=e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.001),.5,3.7);draw()};
-   labExit=()=>{window.removeEventListener('resize',draw);m?.destroy()};
+   cv.onwheel=e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.001),.42,9);draw()};
+   labExit=()=>{window.removeEventListener('resize',draw);const edited=bench?.close();m?.destroy();if(edited){BayUI.stop(true);BayUI.mount(v,savePrefs);redraw?.()}};
    $('labSave9').onclick=()=>{draw();Director.saveFrame(cv,race.me.design.name)};
    window.addEventListener('resize',draw);load();
   }catch(e){err(e)}

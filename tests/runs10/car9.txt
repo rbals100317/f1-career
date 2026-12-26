@@ -1,0 +1,26 @@
+[["MCL60","기본 사양","AZE · 플로어","AUT · 인렛 / 플로어","GBR · 프런트윙","SGP · 냉각 채널"],["SF-23","기본 사양","ESP · 다운워시"],["RB19","기본 사양","AZE · 인렛","HUN · 슬림 인렛"],["W14","기본 사양","MON · 와이드 포드","BEL · 냉각 입구"],["FW45","기본 사양","CAN · 입구와 플로어"],["AMR23","기본 사양","CAN · 상단 채널"],["VF-23","기본 사양","USA · 사이드포드"],["AT04","기본 사양","SGP · 플로어"],["A523","기본 사양","NED · 냉각 출구","SGP · 플로어 입구"],["C43","기본 사양","SGP · 플로어 엣지"]]
+{
+  lod: 0,
+  triangles: 185234,
+  vertices: 134184,
+  parts: 39,
+  bytes: 8663640
+}
+{
+  lod: 1,
+  triangles: 119558,
+  vertices: 84693,
+  parts: 37,
+  bytes: 5499960
+}
+{
+  lod: 2,
+  triangles: 29894,
+  vertices: 19372,
+  parts: 27,
+  bytes: 1109220
+}
+PASS mesh and profiles. GLB checks skipped.
+
+
+Exit 0

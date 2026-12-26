@@ -1,0 +1,385 @@
+{
+  "courses": [
+    {
+      "code": "BHR",
+      "samples": 1804,
+      "width": 12.18,
+      "maxSpan": 3.001,
+      "areas": [
+        "fan-village",
+        "support-vehicles",
+        "broadcast-compound"
+      ],
+      "nearestSampleMargin": 30.951,
+      "triangles": 208080
+    },
+    {
+      "code": "KSA",
+      "samples": 2058,
+      "width": 9.88,
+      "maxSpan": 3,
+      "areas": [
+        "shore",
+        "fan-village",
+        "support-vehicles",
+        "broadcast-compound"
+      ],
+      "nearestSampleMargin": 21.482,
+      "triangles": 310402
+    },
+    {
+      "code": "AUS",
+      "samples": 1759,
+      "width": 12.18,
+      "maxSpan": 3.001,
+      "areas": [
+        "shore",
+        "fan-village",
+        "support-vehicles",
+        "broadcast-compound"
+      ],
+      "nearestSampleMargin": 15.397,
+      "triangles": 209820
+    },
+    {
+      "code": "AZE",
+      "samples": 2001,
+      "width": 7.6,
+      "maxSpan": 3.027,
+      "areas": [
+        "old-town",
+        "fan-village",
+        "support-vehicles",
+        "broadcast-compound"
+      ],
+      "nearestSampleMargin": 7.605,
+      "triangles": 264826
+    },
+    {
+      "code": "MIA",
+      "samples": 1804,
+      "width": 9.703,
+      "maxSpan": 3.002,
+      "areas": [
+        "miami-stadium",
+        "fan-village",
+        "support-vehicles",
+        "broadcast-compound"
+      ],
+      "nearestSampleMargin": 23.887,
+      "triangles": 222284
+    },
+    {
+      "code": "MON",
+      "samples": 1112,
+      "width": 6.346,
+      "maxSpan": 3.025,
+      "areas": [
+        "harbour",
+        "pontoons",
+        "fan-village",
+        "support-vehicles",
+        "broadcast-compound"
+      ],
+      "nearestSampleMargin": 10.359,
+      "triangles": 182119
+    },
+    {
+      "code": "ESP",
+      "samples": 1552,
+      "width": 12.18,
+      "maxSpan": 3.007,
+      "areas": [
+        "olive-rise",
+        "fan-village",
+        "support-vehicles",
+        "broadcast-compound"
+      ],
+      "nearestSampleMargin": 29.075,
+      "triangles": 181370
+    },
+    {
+      "code": "CAN",
+      "samples": 1454,
+      "width": 12.18,
+      "maxSpan": 2.999,
+      "areas": [
+        "shore",
+        "fan-village",
+        "support-vehicles",
+        "broadcast-compound"
+      ],
+      "nearestSampleMargin": 12.452,
+      "triangles": 173908
+    },
+    {
+      "code": "AUT",
+      "samples": 1439,
+      "width": 12.18,
+      "maxSpan": 3.023,
+      "areas": [
+        "mountain-arch",
+        "fan-village",
+        "support-vehicles",
+        "broadcast-compound"
+      ],
+      "nearestSampleMargin": 24.084,
+      "triangles": 178060
+    },
+    {
+      "code": "GBR",
+      "samples": 1964,
+      "width": 12.18,
+      "maxSpan": 3,
+      "areas": [
+        "wing-roof",
+        "fan-village",
+        "support-vehicles",
+        "broadcast-compound"
+      ],
+      "nearestSampleMargin": 30.959,
+      "triangles": 208684
+    },
+    {
+      "code": "HUN",
+      "samples": 1460,
+      "width": 12.18,
+      "maxSpan": 3.014,
+      "areas": [
+        "olive-rise",
+        "fan-village",
+        "support-vehicles",
+        "broadcast-compound"
+      ],
+      "nearestSampleMargin": 23.038,
+      "triangles": 175988
+    },
+    {
+      "code": "BEL",
+      "samples": 2335,
+      "width": 12.18,
+      "maxSpan": 3.029,
+      "areas": [
+        "fir-rise",
+        "fan-village",
+        "support-vehicles",
+        "broadcast-compound"
+      ],
+      "nearestSampleMargin": 25.8,
+      "triangles": 261894
+    },
+    {
+      "code": "NED",
+      "samples": 1420,
+      "width": 12.18,
+      "maxSpan": 3.006,
+      "areas": [
+        "dune-rise",
+        "fan-village",
+        "support-vehicles",
+        "broadcast-compound"
+      ],
+      "nearestSampleMargin": 19.858,
+      "triangles": 171796
+    },
+    {
+      "code": "ITA",
+      "samples": 1931,
+      "width": 12.18,
+      "maxSpan": 3,
+      "areas": [
+        "historic-banking",
+        "fan-village",
+        "support-vehicles",
+        "broadcast-compound"
+      ],
+      "nearestSampleMargin": 9.926,
+      "triangles": 219862
+    },
+    {
+      "code": "SGP",
+      "samples": 1647,
+      "width": 9.88,
+      "maxSpan": 3,
+      "areas": [
+        "bay-skyline",
+        "fan-village",
+        "support-vehicles",
+        "broadcast-compound"
+      ],
+      "nearestSampleMargin": 25.1,
+      "triangles": 242012
+    },
+    {
+      "code": "JPN",
+      "samples": 1936,
+      "width": 12.18,
+      "maxSpan": 3.004,
+      "areas": [
+        "suzuka-wheel",
+        "fan-village",
+        "support-vehicles",
+        "broadcast-compound"
+      ],
+      "nearestSampleMargin": 30.632,
+      "triangles": 221876
+    },
+    {
+      "code": "QAT",
+      "samples": 1806,
+      "width": 12.18,
+      "maxSpan": 3.001,
+      "areas": [
+        "sparse-rise",
+        "fan-village",
+        "support-vehicles",
+        "broadcast-compound"
+      ],
+      "nearestSampleMargin": 29.881,
+      "triangles": 272116
+    },
+    {
+      "code": "USA",
+      "samples": 1838,
+      "width": 12.18,
+      "maxSpan": 3.027,
+      "areas": [
+        "austin-observation-tower",
+        "fan-village",
+        "support-vehicles",
+        "broadcast-compound"
+      ],
+      "nearestSampleMargin": 27.04,
+      "triangles": 219500
+    },
+    {
+      "code": "MEX",
+      "samples": 1435,
+      "width": 12.18,
+      "maxSpan": 3.163,
+      "areas": [
+        "stadium-bowl",
+        "stadium-grandstands",
+        "fan-village",
+        "support-vehicles",
+        "broadcast-compound"
+      ],
+      "nearestSampleMargin": 9.639,
+      "triangles": 188410
+    },
+    {
+      "code": "BRA",
+      "samples": 1436,
+      "width": 12.18,
+      "maxSpan": 3.055,
+      "areas": [
+        "tropical-rise",
+        "fan-village",
+        "support-vehicles",
+        "broadcast-compound"
+      ],
+      "nearestSampleMargin": 28.865,
+      "triangles": 182528
+    },
+    {
+      "code": "LVG",
+      "samples": 2067,
+      "width": 12.18,
+      "maxSpan": 3,
+      "areas": [
+        "strip-sphere",
+        "fan-village",
+        "support-vehicles",
+        "broadcast-compound"
+      ],
+      "nearestSampleMargin": 27.685,
+      "triangles": 317022
+    },
+    {
+      "code": "UAE",
+      "samples": 1760,
+      "width": 12.18,
+      "maxSpan": 3.002,
+      "areas": [
+        "yas-underpass",
+        "yas-hotel",
+        "harbour",
+        "pontoons",
+        "fan-village",
+        "support-vehicles",
+        "broadcast-compound"
+      ],
+      "nearestSampleMargin": 0.6,
+      "triangles": 320328
+    }
+  ],
+  "pit": [
+    {
+      "hz": 120,
+      "seconds": 14.225,
+      "maxFrameTravel": 0.392,
+      "samplesBelowRoad": 637,
+      "stops": 1,
+      "lap": 2,
+      "served": 5,
+      "sameAfterRestore": true
+    },
+    {
+      "hz": 18,
+      "seconds": 14.278,
+      "maxFrameTravel": 2.611,
+      "samplesBelowRoad": 96,
+      "stops": 1,
+      "lap": 2,
+      "served": 5,
+      "sameAfterRestore": true
+    }
+  ],
+  "group": [
+    {
+      "hz": 120,
+      "kind": "DT",
+      "cars": 4,
+      "minimumTimingGapMetres": 8.745,
+      "playerStops": 0
+    },
+    {
+      "hz": 120,
+      "kind": "SG",
+      "cars": 4,
+      "minimumTimingGapMetres": 45.339,
+      "playerStops": 0
+    },
+    {
+      "hz": 120,
+      "kind": "REG",
+      "cars": 4,
+      "minimumTimingGapMetres": 16.942,
+      "playerStops": 1
+    },
+    {
+      "hz": 18,
+      "kind": "DT",
+      "cars": 4,
+      "minimumTimingGapMetres": 8.775,
+      "playerStops": 0
+    },
+    {
+      "hz": 18,
+      "kind": "SG",
+      "cars": 4,
+      "minimumTimingGapMetres": 44.222,
+      "playerStops": 0
+    },
+    {
+      "hz": 18,
+      "kind": "REG",
+      "cars": 4,
+      "minimumTimingGapMetres": 17.717,
+      "playerStops": 1
+    }
+  ]
+}
+
+
+Exit 0

@@ -1,0 +1,223 @@
+{
+  "bay": [
+    {
+      "grade": 1,
+      "triangles": 9888,
+      "degenerate": 0
+    },
+    {
+      "grade": 2,
+      "triangles": 19702,
+      "degenerate": 0
+    },
+    {
+      "grade": 3,
+      "triangles": 32512,
+      "degenerate": 0
+    },
+    {
+      "grade": 4,
+      "triangles": 44614,
+      "degenerate": 0
+    },
+    {
+      "grade": 5,
+      "triangles": 48158,
+      "degenerate": 0
+    }
+  ],
+  "stops": [
+    {
+      "team": 0,
+      "track": "BHR",
+      "triangles": 14126,
+      "held": false,
+      "restored": false,
+      "lift": 0.105
+    },
+    {
+      "team": 1,
+      "track": "KSA",
+      "triangles": 14126,
+      "held": false,
+      "restored": false,
+      "lift": 0.105
+    },
+    {
+      "team": 2,
+      "track": "UAE",
+      "triangles": 14126,
+      "held": true,
+      "restored": true,
+      "lift": 0.105
+    },
+    {
+      "team": 3,
+      "track": "AZE",
+      "triangles": 14126,
+      "held": false,
+      "restored": false,
+      "lift": 0.105
+    },
+    {
+      "team": 4,
+      "track": "MIA",
+      "triangles": 14126,
+      "held": false,
+      "restored": false,
+      "lift": 0.105
+    },
+    {
+      "team": 5,
+      "track": "MON",
+      "triangles": 14126,
+      "held": false,
+      "restored": false,
+      "lift": 0.105
+    },
+    {
+      "team": 6,
+      "track": "ESP",
+      "triangles": 14126,
+      "held": false,
+      "restored": false,
+      "lift": 0.105
+    },
+    {
+      "team": 7,
+      "track": "CAN",
+      "triangles": 14126,
+      "held": false,
+      "restored": false,
+      "lift": 0.105
+    },
+    {
+      "team": 8,
+      "track": "AUT",
+      "triangles": 14126,
+      "held": false,
+      "restored": false,
+      "lift": 0.105
+    },
+    {
+      "team": 9,
+      "track": "GBR",
+      "triangles": 14126,
+      "held": false,
+      "restored": false,
+      "lift": 0.105
+    }
+  ],
+  "layout": [
+    {
+      "track": "BHR",
+      "minSeparation": 14
+    },
+    {
+      "track": "KSA",
+      "minSeparation": 14
+    },
+    {
+      "track": "AUS",
+      "minSeparation": 14
+    },
+    {
+      "track": "AZE",
+      "minSeparation": 13.954
+    },
+    {
+      "track": "MIA",
+      "minSeparation": 12.04
+    },
+    {
+      "track": "MON",
+      "minSeparation": 13.511
+    },
+    {
+      "track": "ESP",
+      "minSeparation": 14
+    },
+    {
+      "track": "CAN",
+      "minSeparation": 14
+    },
+    {
+      "track": "AUT",
+      "minSeparation": 14
+    },
+    {
+      "track": "GBR",
+      "minSeparation": 11.024
+    },
+    {
+      "track": "HUN",
+      "minSeparation": 14
+    },
+    {
+      "track": "BEL",
+      "minSeparation": 13.777
+    },
+    {
+      "track": "NED",
+      "minSeparation": 13.93
+    },
+    {
+      "track": "ITA",
+      "minSeparation": 13.481
+    },
+    {
+      "track": "SGP",
+      "minSeparation": 14
+    },
+    {
+      "track": "JPN",
+      "minSeparation": 14
+    },
+    {
+      "track": "QAT",
+      "minSeparation": 14
+    },
+    {
+      "track": "USA",
+      "minSeparation": 14
+    },
+    {
+      "track": "MEX",
+      "minSeparation": 14
+    },
+    {
+      "track": "BRA",
+      "minSeparation": 13.924
+    },
+    {
+      "track": "LVG",
+      "minSeparation": 14
+    },
+    {
+      "track": "UAE",
+      "minSeparation": 14
+    }
+  ],
+  "traffic": [
+    {
+      "hz": 18,
+      "cars": 20,
+      "peak": 5,
+      "minimumLongitudinal": 7.136
+    },
+    {
+      "hz": 120,
+      "cars": 20,
+      "peak": 5,
+      "minimumLongitudinal": 8.194
+    }
+  ],
+  "inspect": {
+    "channels": 7,
+    "views": 6,
+    "paused": 3
+  }
+}
+
+
+Exit 0

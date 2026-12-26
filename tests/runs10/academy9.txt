@@ -1,0 +1,156 @@
+[
+  {
+    y: 2,
+    n: 1,
+    mate: 'ALB',
+    roster: 'NOR PIA LEC SAI VER PER RUS HAM ALB YOU J00 STR HUL MAG TSU DEV GAS OCO BOT ZHO'
+  },
+  {
+    y: 3,
+    n: 2,
+    mate: 'SAR',
+    roster: 'NOR PIA LEC SAI VER PER RUS J01 YOU SAR J00 STR HUL MAG TSU DEV GAS OCO BOT ZHO'
+  },
+  {
+    y: 4,
+    n: 2,
+    mate: 'ALB',
+    roster: 'NOR PIA LEC SAI VER PER RUS J01 ALB YOU J00 STR HUL MAG TSU DEV GAS OCO BOT ZHO'
+  },
+  {
+    y: 5,
+    n: 2,
+    mate: 'SAR',
+    roster: 'NOR PIA LEC SAI VER PER RUS J01 YOU SAR J00 STR HUL MAG TSU DEV GAS OCO BOT ZHO'
+  },
+  {
+    y: 6,
+    n: 2,
+    mate: 'ALB',
+    roster: 'NOR PIA LEC SAI VER PER RUS J01 ALB YOU J00 STR HUL MAG TSU DEV GAS OCO BOT ZHO'
+  },
+  {
+    y: 7,
+    n: 2,
+    mate: 'SAR',
+    roster: 'NOR PIA LEC SAI VER PER RUS J01 YOU SAR J00 STR HUL MAG TSU DEV GAS OCO BOT ZHO'
+  },
+  {
+    y: 8,
+    n: 4,
+    mate: 'ALB',
+    roster: 'NOR PIA LEC SAI VER PER RUS J01 ALB YOU J00 STR HUL J02 TSU DEV GAS OCO J03 ZHO'
+  },
+  {
+    y: 9,
+    n: 5,
+    mate: 'SAR',
+    roster: 'NOR PIA LEC SAI VER J04 RUS J01 YOU SAR J00 STR HUL J02 TSU DEV GAS OCO J03 ZHO'
+  },
+  {
+    y: 10,
+    n: 5,
+    mate: 'ALB',
+    roster: 'NOR PIA LEC SAI VER J04 RUS J01 ALB YOU J00 STR HUL J02 TSU DEV GAS OCO J03 ZHO'
+  },
+  {
+    y: 11,
+    n: 7,
+    mate: 'SAR',
+    roster: 'NOR PIA LEC J05 VER J04 RUS J01 YOU SAR J00 J06 HUL J02 TSU DEV GAS OCO J03 ZHO'
+  },
+  {
+    y: 12,
+    n: 7,
+    mate: 'ALB',
+    roster: 'NOR PIA LEC J05 VER J04 RUS J01 ALB YOU J00 J06 HUL J02 TSU DEV GAS OCO J03 ZHO'
+  },
+  {
+    y: 13,
+    n: 8,
+    mate: 'SAR',
+    roster: 'NOR PIA LEC J05 VER J04 RUS J01 YOU SAR J00 J06 J07 J02 TSU DEV GAS OCO J03 ZHO'
+  },
+  {
+    y: 14,
+    n: 11,
+    mate: 'ALB',
+    roster: 'J08 PIA LEC J05 J09 J04 RUS J01 ALB YOU J00 J06 J07 J02 TSU DEV GAS J0A J03 ZHO'
+  },
+  {
+    y: 15,
+    n: 12,
+    mate: 'SAR',
+    roster: 'J08 PIA LEC J05 J09 J04 RUS J01 YOU SAR J00 J06 J07 J02 TSU DEV GAS J0A J03 ZHO'
+  },
+  {
+    y: 16,
+    n: 14,
+    mate: 'J0B',
+    roster: 'J08 PIA LEC J05 J09 J04 RUS J01 J0B YOU J00 J06 J07 J02 TSU J0C J0D J0A J03 ZHO'
+  },
+  {
+    y: 17,
+    n: 16,
+    mate: 'SAR',
+    roster: 'J08 PIA J0E J05 J09 J04 J0F J01 YOU SAR J00 J06 J07 J02 TSU J0C J0D J0A J03 ZHO'
+  },
+  {
+    y: 18,
+    n: 16,
+    mate: 'J0B',
+    roster: 'J08 PIA J0E J05 J09 J04 J0F J01 J0B YOU J00 J06 J07 J02 TSU J0C J0D J0A J03 ZHO'
+  },
+  {
+    y: 19,
+    n: 16,
+    mate: 'SAR',
+    roster: 'J08 PIA J0E J05 J09 J04 J0F J01 YOU SAR J00 J06 J07 J02 TSU J0C J0D J0A J03 ZHO'
+  },
+  {
+    y: 20,
+    n: 19,
+    mate: 'J0B',
+    roster: 'J08 PIA J0E J05 J09 J04 J0F J01 J0B YOU J00 J06 J07 J02 J0H J0C J0D J0A J03 J0I'
+  },
+  {
+    y: 21,
+    n: 20,
+    mate: 'J0G',
+    roster: 'J08 PIA J0E J05 J09 J04 J0F J01 YOU J0G J0J J06 J07 J02 J0H J0C J0D J0A J03 J0I'
+  },
+  {
+    y: 22,
+    n: 22,
+    mate: 'J0B',
+    roster: 'J08 J0K J0E J05 J09 J04 J0F J0L J0B YOU J0J J06 J07 J02 J0H J0C J0D J0A J03 J0I'
+  },
+  {
+    y: 23,
+    n: 22,
+    mate: 'J0G',
+    roster: 'J08 J0K J0E J05 J09 J04 J0F J0L YOU J0G J0J J06 J07 J02 J0H J0C J0D J0A J03 J0I'
+  },
+  {
+    y: 24,
+    n: 22,
+    mate: 'J0B',
+    roster: 'J08 J0K J0E J05 J09 J04 J0F J0L J0B YOU J0J J06 J07 J02 J0H J0C J0D J0A J03 J0I'
+  },
+  {
+    y: 25,
+    n: 23,
+    mate: 'J0G',
+    roster: 'J08 J0K J0E J05 J09 J04 J0F J0L YOU J0G J0J J06 J07 J0M J0H J0C J0D J0A J03 J0I'
+  },
+  {
+    y: 26,
+    n: 23,
+    mate: 'J0B',
+    roster: 'J08 J0K J0E J05 J09 J04 J0F J0L J0B YOU J0J J06 J07 J0M J0H J0C J0D J0A J03 J0I'
+  }
+]
+PASS 25 offseason transitions, 3 in-race checkpoints, unique rosters, original 2023 unchanged
+
+
+Exit 0

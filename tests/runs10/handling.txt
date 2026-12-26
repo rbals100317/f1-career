@@ -1,0 +1,13 @@
+manual gear, no assists: [{"code":"MON","complete":true,"seconds":83.15511,"off":0,"gearRequests":96,"kmh":[54.22466,298.66571],"G":2.832,"angle":12.32149,"damage":0,"spins":0},{"code":"ITA","complete":true,"seconds":91.9978,"off":0,"gearRequests":69,"kmh":[68.14791,321.57443],"G":3.67715,"angle":7.94426,"damage":0,"spins":0},{"code":"JPN","complete":true,"seconds":105.62645,"off":0,"gearRequests":85,"kmh":[73.4977,321.33794],"G":4.38849,"angle":7.06614,"damage":0,"spins":0},{"code":"BEL","complete":true,"seconds":118.49408,"off":0,"gearRequests":79,"kmh":[63.73309,321.50045],"G":4.33972,"angle":9.08017,"damage":0,"spins":0},{"code":"GBR","complete":true,"seconds":107.48509,"off":0,"gearRequests":87,"kmh":[77.10564,319.24022],"G":4.04063,"angle":6.47239,"damage":0,"spins":0},{"code":"UAE","complete":true,"seconds":100.17374,"off":0,"gearRequests":85,"kmh":[63.48968,321.26605],"G":3.24982,"angle":9.03523,"damage":0,"spins":0}]
+{
+  material: [ 0, 1, 6, 2, 5 ],
+  maxEdge: 2.74324,
+  returnSec: 1.75,
+  endX: -0.02451,
+  maxTravel: 0.02282,
+  damage: 0
+}
+PASS handling, aids, spin, weather, surface, cooling, 20-car start, replay pose, team differences
+
+
+Exit 0

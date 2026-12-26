@@ -98,8 +98,8 @@ button,input,select{transition:background-color .12s,color .12s,border-color .12
 body.contrast9{--muted:#d6deec;--line:#ffffff60;--white:#fff}
 body.contrast9 .dim{color:#d6deec}
 body.large9 .dialog,body.large9 .shell{font-size:1.13rem}
-.titleScreen.story .heroImage{background:linear-gradient(90deg,rgba(6,8,13,.91) 4%,rgba(6,8,13,.70) 35%,rgba(6,8,13,.04) 81%),url("art/yas9.webp") center/cover}
-.dialog:has(.labView) .dialogHead,.dialog:has(.tuneGrid) .dialogHead{background:linear-gradient(90deg,#15181e 24%,#15181e44),url("art/bay9.webp") 65% 52% / cover}
+.titleScreen.story .heroImage{background:linear-gradient(90deg,rgba(6,8,13,.91) 4%,rgba(6,8,13,.70) 35%,rgba(6,8,13,.04) 81%),url("art/yas10.webp") center/cover}
+.dialog:has(.labView) .dialogHead,.dialog:has(.tuneGrid) .dialogHead{background:linear-gradient(90deg,#15181e 24%,#15181e44),url("art/bay10.webp") 65% 52% / cover}
 .sector9{display:flex;align-items:center;gap:10px;margin:10px 0}
 .sector9 select{min-width:0;flex:1}
-@media(max-width:700px){.titleScreen.story .heroImage{background-image:linear-gradient(0deg,#080a0e 2%,#080a0edb 52%,transparent),url("art/yas9.webp")}.sector9{align-items:stretch;flex-direction:column}}
+@media(max-width:700px){.titleScreen.story .heroImage{background-image:linear-gradient(0deg,#080a0e 2%,#080a0edb 52%,transparent),url("art/yas10.webp")}.sector9{align-items:stretch;flex-direction:column}}

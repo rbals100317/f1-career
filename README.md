@@ -1,14 +1,17 @@
-# APEX SHIFT 2023 · 9.0
+# APEX SHIFT 2023 · 10.0
 
-2023 시즌을 바탕으로 만든 비공식 브라우저 레이싱 게임입니다. [바로 플레이](https://rbals100317.github.io/f1-career/)
+2023년 시즌을 배경으로 한 비공식 브라우저 레이싱 게임입니다. **바로 주행**을 누르면 야스 마리나에서 시작합니다. 팀과 서킷을 직접 고르려면 타임 트라이얼을 선택하세요.
 
-8.0의 기존 주행과 커리어를 이어서 차량, 서킷, 조작, 경기 운영, 화면을 개편했습니다. 야스 마리나의 석양과 지하 피트 출구, 팀별 시즌 패키지와 좌우 미러를 확인해 보세요. 타임 트라이얼에서 구간을 선택하면 시작선 기준 거리로 표시한 코너를 반복 연습할 수 있습니다. 시나리오 10개는 커리어와 분리됩니다.
+## 10.0에서 먼저 볼 곳
 
-한 파일로 구성된 빌드는 인터넷 연결 없이 실행할 수 있습니다.
+- **차량 분석실**에서 팀, 라운드, 타이어를 선택하세요. 파워유닛, 브레이크, 서스펜션, DRS 등을 가까이에서 관찰할 수 있습니다. 전체 분해를 누르면 일곱 조립 그룹의 위치가 바뀝니다. 원위치로 되돌릴 수 있습니다.
+- **외부 모델**에서 사용 중인 팀의 GLB 또는 glTF와 연결된 바이너리 파일을 선택하세요. 모델 압축본에는 10팀의 개막전용 MASTER와 LOD 0~5가 있습니다. 먼저 L0로 확인하고 성능에 따라 단계를 바꾸세요. 외부 모델은 선택한 한 단계가 계속 적용됩니다. 원래 게임의 거리별 단계 전환은 기본 모델 복원으로 다시 사용할 수 있습니다. 기본 모델만으로 전체 게임이 실행됩니다.
+- **야스 마리나**의 출발 직선, 피트 출구, 마지막 섹터의 마리나와 호텔을 확인하세요. 개러지 등급 5단계와 22곳의 피트 박스, 타이어 교체 장면도 손봤습니다.
+- **이전 버전과 비교**하려면 별도의 APEX-SHIFT-10.0-Review.html을 여세요. 차량과 장소를 고른 뒤 같은 구도의 두 장면을 비교할 수 있습니다. 234쌍과 분해·게임 화면 41개를 담았습니다.
 
 ## 실행과 저장
 
-- 즉시 실행하려면 dist 폴더의 APEX-SHIFT-9.0.html을 Chrome 또는 Edge에서 엽니다. WebGL 2에서 개러지와 전체 3D 화면을 지원합니다. src/index.html로 소스 버전도 실행할 수 있습니다.
+- 즉시 실행하려면 dist 폴더의 APEX-SHIFT-10.0.html을 Chrome 또는 Edge에서 엽니다. WebGL 2에서 개러지와 전체 3D 화면을 지원합니다. src/index.html로 소스 버전도 실행할 수 있습니다.
 - 바로 주행을 선택하면 최근 선택한 타임 트라이얼 코스가 열립니다. 처음에는 야스 마리나입니다. 주행 화면에서 W로 출발합니다.
 - 새 커리어에서 드라이버와 소속팀을 고르고 팀 개러지를 설정합니다. 원하는 경우 초기값으로 바로 시작합니다. 패독에서 팀 개러지 관리를 열어 변경할 수 있습니다.
 - 브라우저와 주소가 같을 때는 기존 저장 키도 읽습니다. 파일 경로나 도메인이 바뀌면 저장이 별개로 보일 수 있습니다. 기존 버전의 저장 슬롯에서 내보낸 JSON 파일을 새 버전의 빈 슬롯으로 가져오세요. 먼저 원본을 보관하세요. 개인 조작 설정은 브라우저에 별도로 저장됩니다.
@@ -39,28 +42,55 @@
 
 ## 검증 자료
 
-- [요청 범위·구현 현황·남은 작업](STATUS9.md)
-- [팀별 모델과 형상 검수](CAR9.md) 및 [서킷과 피트 출구](CIRCUITS9.md)
-- [그립·제동·방향 전환·팀별 주행 비교](PHYSICS9.md)
-- [경기 규정 근거와 게임의 예외](FIA9.md)
-- [1080p 성능 측정](PERFORMANCE9.md)
+- [요청 181~220별 구현 내용과 한계](STATUS10.md)
+- [팀별 형상과 GLB 편집 방법](CAR10.md) · [서킷별 변경과 노면 검사](PLACES10.md) · [피트 정비와 개러지](PIT10.md)
+- [프레임 시간, VRAM, 주행과 저장 확인](PERFORMANCE10.md)
+- [기존 물리 모델과 그립](PHYSICS9.md) · [경기 규정과 시뮬레이션의 차이](FIA9.md)
 
-## 개발과 재현
+## 개발 및 재현
 
-소스 루트에서 Node.js를 실행합니다. 별도의 패키지 설치 없이 빌드할 수 있습니다. 개발용 웹 진입점은 index.html입니다. JS와 CSS의 버전 문자열을 맞추고 node build.cjs를 실행하면 상위 dist 폴더에 단일 실행 파일이 생성됩니다. GitHub Pages에서는 모듈 파일을 그대로 제공하고 결과 계산에 accelerate.js를 사용합니다. 로컬 단일 HTML은 브라우저 본문에서 계산을 나눠 처리합니다.
+소스 압축본을 풀고 `v10/src`에서 실행합니다. `node build.cjs`는 Node.js 내장 기능만 사용하며 `../dist/APEX-SHIFT-10.0.html`을 만듭니다. 개발용 진입점은 `index.html`입니다. 웹 서버에서는 `accelerate.js`로 일부 결과 계산을 처리하며 단일 HTML은 본문에서 계산을 나눕니다. 웹에 제공할 때는 소스 루트의 JS, CSS, 이미지, 아이콘과 HTML의 버전을 맞추세요.
 
-```shell
+### 주행 테스트
+
+```sh
 node build.cjs
-node tests/suite9.cjs integration works graphics physics handling officials rules defence handover parity inputs systems timed scenarios season distance events9 circuits9 bends9 academy9 rates
-node tests/grip9.cjs
-node tests/matrix9.cjs
-node tests/matrix9.cjs wet
-node tests/matrix9.cjs keys
+node tests/suite10.cjs
+node tests/matrix10.cjs wet
+node tests/matrix10.cjs keys
 node --expose-gc tests/sustained.cjs 2
-node tests/release9.cjs
 ```
 
-- 로컬 QA 서버는 127.0.0.1의 8989 포트에서 실행됩니다. /9/play로 게임을 열고 /9/models, /9/all, /9/art, /9/perf, /9/pack에서 렌더와 성능 기록을 만듭니다. 같은 경로의 기존 QA 출력은 갱신됩니다. 이전 버전 비교에는 별도 8.0 HTML의 경로를 첫 번째 인수로 넘긴 후 /8/album을 실행합니다.
-- tests/runs9가 9.0 회귀시험 기록입니다. tests/results의 이전 자료는 STATUS9.md에 정리했습니다. tests/legacy.cjs는 5.0 소스 루트와 야스 마리나 예제 저장 데이터 경로가 별도로 필요합니다. 개인 저장 데이터는 포함하지 않습니다.
-- 원본 3D 메시·텍스처는 model.js, engineering.js, world.js, lighting.js와 surface.js 등에서 생성합니다. 정적 GLB 내보내기는 CAR9.md를 참조하세요. 실시간 손상, 타이어와 운전대 작동, 센서와 리버리는 게임 안에서 확인할 수 있습니다.
-- 커리어는 같은 브라우저와 출처에서 세 개 슬롯을 사용합니다. 기존 버전 저장을 불러올 수 있어도 진행 중인 레이스의 물리는 새 버전을 따릅니다. 9.0은 자체 저장 키와 직전 백업을 쓰며 저장 공간이 부족하면 화면에 안내합니다.
+기본 묶음은 26개 스크립트를 순서대로 실행합니다. 개별 실행은 `node tests/suite10.cjs grip10 inputs rules`처럼 지정하세요. 전체 레이스와 타임 트라이얼은 계산에 시간이 걸립니다. 이전 버전의 비교 수치는 `tests/results`에 들어 있습니다. 과거 버전용 스크립트 중 `legacy.cjs` 등은 당시 소스와 외부 예제 저장 파일이 있어야 하며 10.0 기본 묶음에서 제외했습니다.
+
+### 모델과 브라우저
+
+브라우저 자동화에는 Node.js에서 불러올 수 있는 `playwright`와 로컬 Chrome이 필요합니다. Windows의 WebGL 2와 D3D11 환경을 기준으로 작성했습니다. VRAM 측정에는 `nvidia-smi`를 사용합니다. 실험용 프로필에서 실행합니다.
+
+```sh
+node tools/offline10.cjs ../models10 1 0,1,2,3,4,5,-1
+node tests/car10.cjs ../models10 --import
+node tests/edits10.cjs
+node tests/play10.cjs src
+node tests/play10.cjs
+node tests/chrome10.cjs 10/models 10/art 10/all 10/play
+node tests/chrome10.cjs 10/perf 10/pack 10/pit
+node tests/chrome10.cjs 10/soak
+```
+
+첫 줄은 새 폴더에 70개 모델을 생성합니다. 배포된 모델 모음을 `v10/models10`에 풀어 놓은 경우 첫 줄을 건너뛰세요. Playwright 없이 모델을 내보내려면 [차량 제작 문서](CAR10.md)의 로컬 실행 절차를 사용하세요. 두 개의 `play10` 검사는 수록된 9.0 실행본을 사용합니다. 자동화 없이 장면을 보려면 `node tests/release10.cjs`가 출력하는 로컬 주소를 열면 됩니다.
+
+### 비교 화면 다시 만들기
+
+```sh
+node tests/album10.cjs
+node tests/review10.cjs
+```
+
+압축본의 `v10/captures`에 있는 화면과 성능 기록을 읽어 `v10/dist` 아래에 비교용 HTML을 만들고 장면별 이미지 로딩을 검사합니다. 캡처를 다시 찍으면 새로 생성되는 비교 자료도 달라집니다. 테스트를 반복하기 전에는 원본 기록을 보관하세요.
+
+## 배포본 확인
+
+소스 압축본에 포함된 결과를 다시 대조하려면 `node tests/audit10.cjs`를 실행하세요. 별도 모델 압축본까지 확인하려면 `node tests/audit10.cjs ../models10`을 사용하세요. 이때 개막전 모델 70개를 목록의 파일 크기와 SHA-256으로 각각 확인합니다. 실행 결과를 대조하는 명령이므로 전체 주행을 다시 실행하지는 않습니다.
+
+단일 HTML과 비교 화면을 변경한 경우 원본과 해시가 달라질 수 있습니다. 이 검사는 배포 당시 결과를 확인하는 용도입니다. 모델 압축본, 분해 화면, 비교 화면, 게임 파일의 해시는 [SHA-256 목록](tests/runs10/SHA256SUMS.txt)에 있습니다.

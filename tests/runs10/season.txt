@@ -1,0 +1,32 @@
+BHR race dry 5/5 8:04.431 102pt 1 stops
+KSA race dry 5/5 8:36.422 102pt 1 stops
+AUS race rain 5/5 8:16.767 102pt 1 stops
+AZE sprint dry 2/2 3:31.044 36pt 0 stops
+AZE race dry 5/5 9:13.474 102pt 1 stops
+MIA race dry 5/5 7:58.504 102pt 1 stops
+MON race wet 5/5 7:57.130 102pt 0 stops
+ESP race dry 5/5 6:53.629 102pt 1 stops
+CAN race dry 5/5 6:37.612 102pt 1 stops
+AUT sprint wet 2/2 2:52.039 36pt 0 stops
+AUT race wet 5/5 7:09.466 102pt 0 stops
+GBR race dry 5/5 8:26.668 102pt 1 stops
+HUN race dry 5/5 7:17.049 102pt 1 stops
+BEL sprint dry 2/2 3:37.720 36pt 0 stops
+BEL race dry 5/5 9:24.522 102pt 1 stops
+NED race dry 5/5 6:56.315 102pt 1 stops
+ITA race dry 5/5 7:29.493 102pt 1 stops
+SGP race dry 5/5 8:18.000 102pt 1 stops
+JPN race drying 5/5 8:58.962 102pt 1 stops
+QAT sprint dry 2/2 3:04.631 36pt 0 stops
+QAT race dry 5/5 8:06.230 102pt 1 stops
+USA sprint dry 2/2 3:27.658 36pt 0 stops
+USA race dry 5/5 9:02.250 102pt 1 stops
+MEX race dry 5/5 7:45.595 102pt 1 stops
+BRA sprint dry 2/2 2:30.678 36pt 0 stops
+BRA race dry 5/5 6:32.076 102pt 1 stops
+LVG race dry 5/5 8:38.383 102pt 1 stops
+UAE race dry 5/5 8:05.549 102pt 1 stops
+PASS 22 races 6 sprints 2460 points
+
+
+Exit 0

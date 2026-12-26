@@ -1,0 +1,12 @@
+{
+  cars: 20,
+  simS: 3.9999999999999885,
+  calls: { chassis: 480, aero: 480, susp: 480, tire: 960, collision: 480 },
+  suspSubsteps: 1440,
+  pos: 348.9735638594987,
+  runMs: [ 355.8959, 277.1629999999999, 268.336 ],
+  msPerTick: 0.5774229166666665
+}
+
+
+Exit 0

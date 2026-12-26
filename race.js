@@ -95,10 +95,13 @@ globalThis.Racing=(function(){
   if(c.player&&loc>L-600&&loc<L-210&&c.pitTire<0&&c.boxWarn!==c.lap&&(c.lap-c.stint+(c.tyreLog?.at(-1)?.age||0)>=s.maxStint||(!legal(s,c)&&remain===1))){
    c.boxWarn=c.lap;tell(s,'실격 주의 · P로 이번 랩에 타이어를 교체해','warn',5);
   }
-  if(c.pitTire>=0&&loc>=L-196&&loc<L-20){
+  // A late request after passing the service road belongs to the next lap.
+  if(c.pitTire>=0&&loc>=L-196&&loc<=L-180){
    if(c.unlimited&&c.v>s.t.pitLimit/3.6+.25)Officials.issue(s,c,'피트 과속',c.v>s.t.pitLimit/3.6+5?10:5);
    if(c.player){const v=Strategy.predict(s,c);s.forecast={rank:v.rank,loss:v.loss,traffic:v.traffic,flag:s.flag,time:s.time,entry:c.d,stack:c.stack||0,road:Strategy.pace(s,c)}}
    c.pit=1;c.pitEnd=c.lap*L+150;c.eligible=0;c.drs=false;c.boost=false;
+   c.boxD=c.lap*L+PitLane.stall(s.t,c.team);c.boxEntry=c.x;c.boxEntryD=c.d;
+   c.boxPass=c.service[0]?.kind==='DT';c.boxQueue=false;
    if(c.player)tell(s,'피트 레인 · '+s.t.pitLimit+' km/h 자동 제한','pit');
   }
  }
@@ -165,7 +168,7 @@ globalThis.Racing=(function(){
   c.target=target;c.line=line;
   let gas=0,brake=0,steer=0,boost=false;
   let outOfWay=false,want=0;
-  let pitMetric=1;
+  let pitMetric=1,approachCap=Infinity;
   if(onPit){
    pitMetric=PitLane.tick(s,c,dt,here)||1;
   }else{
@@ -175,7 +178,22 @@ globalThis.Racing=(function(){
     line=clamp(mix(line,focus.line,.72)*.82,1.48-here.half,here.half-1.48);
     if(!me)aim*=[.951,.978,.993,1][opts.ai??1]??.993;
     if(s.flag==='vsc')aim=Math.min(aim,42);
-    if(c.pitTire>=0&&loc>L-400&&c.d>0)aim=Math.min(aim,Math.sqrt((t.pitLimit/3.6)**2+Math.max(0,L-202-loc)*35));
+   if(c.pitTire>=0&&loc>L-400&&c.d>0){
+    aim=Math.min(aim,Math.sqrt((t.pitLimit/3.6)**2+Math.max(0,L-202-loc)*35));
+    if(loc<L-180)line=mix(line,here.half-1.45,clamp((loc-L+302)/90,0,1));
+   }
+   // A queued car has already left normal race traffic, so "front" above
+   // cannot see it. Reserve space on the converging pit approach as well.
+   if(c.pitTire>=0&&loc>L-490&&loc<=L-190){
+    for(const b of s.cars){
+     if(b===c||b.out||b.finish||!b.pit&&b.pitTire<0)continue;
+     const gap=delta(b.d,c.d,L);
+     if(gap>0&&gap<64){
+      aim=Math.min(aim,Math.sqrt(b.v*b.v+24*Math.max(0,gap-10)));
+      approachCap=Math.min(approachCap,Math.max(0,b.v+(gap-8.3)*1.4),Math.max(0,(gap-6.9)/dt));
+     }
+    }
+   }
     if(c.d<t.offset+45&&s.race)line=c.start%2?-2.45:2.45;
     if(front&&gap<Math.max(30,(c.v*c.v-front.v*front.v)/44+15)&&c.v-front.v>11&&Math.abs(c.x-front.x)<2.4){
      line=clamp(front.x+(front.x>0?-3.45:3.45),-here.half+.85,here.half-.85);
@@ -288,11 +306,12 @@ globalThis.Racing=(function(){
    c.throttle=gas;c.brake=brake;
    const f0=c.fuel;
    VehicleDynamics.tick(s,c,dt,here,slip,boost,want,auto||opts.assist===2,!!input.result);
+   c.v=Math.min(c.v,approachCap);
    if(s.flag==='sc'||s.flag==='vsc'){c.neutralFuel+=f0-c.fuel;c.neutralDist+=c.v*dt}
    else{c.greenFuel+=f0-c.fuel;c.greenDist+=c.v*dt}
    c.off=Math.max(0,Math.abs(c.x)-here.half);
    Officials.limits(s,c,dt);
-   const pitDivider=t.code==='UAE'&&(c.x>0?loc>=156&&loc<231:loc>=354&&loc<444);
+   const pitDivider=c.x>0&&(here.d>=L-180||here.d<=30)||t.code==='UAE'&&(c.x>0?loc>=156&&loc<231:loc>=354&&loc<444);
    if(CollisionSystem.wall(s,c,(pitDivider?here.half+.59:here.wall)-1.02)){
     if(me)tell(s,'방벽 접촉 · 차량 상태 확인','warn');
     if(s.session)Sessions.caution(s,c,c.out?'red':c.damage>25?'double':'yellow');
@@ -411,7 +430,7 @@ globalThis.Racing=(function(){
     active=false;worker?.terminate();setTimeout(go,0);
    }
    try{
-    worker=new Worker(new URL('accelerate.js?v=2023-9a',document.baseURI));
+    worker=new Worker(new URL('accelerate.js?v=2023-10a',document.baseURI));
     worker.onerror=e=>{e.preventDefault();fallback()};
     worker.onmessageerror=fallback;
     worker.onmessage=e=>{
@@ -693,6 +712,59 @@ globalThis.Officials=(()=>{
 
 globalThis.PitLane=(()=>{
  const {clamp}=Grid;
+ // 14 m pitch, one pair of drivers per physical bay. The ordering and offsets
+ // are a simulation layout shared with the apron mesh, not surveyed coordinates.
+ const stalls=[4,1,0,2,9,6,7,8,3,5];
+ const stall=(t,team)=>-143+14*stalls[team]+(t.code==='GBR'?9:0);
+ const blend=(a,b,x)=>{const u=clamp((x-a)/(b-a),0,1);return u*u*(3-2*u)};
+ const idle=Object.freeze({progress:0,lift:0,detach:0,removed:false,newTyre:false,jack:0,gun:0});
+ // Deterministic pose, driven by the same saved clock which commits repairs.
+ // The service clock excludes any preceding penalty and post-service traffic.
+ function animation(c){
+  if(!c||c.out||c.pit!==2||!c.job||c.job.sg||c.job.hold||c.pitClock>c.job.time)return idle;
+  const t=Math.max(0,c.job.time-c.pitClock),duration=c.job.time;
+  const cycle=Math.max(1.4,Math.min(2.4,duration));
+  // Longer work holds the car aloft without stretching a wheel exchange to 8 s.
+  const q=Math.min(.80,t/cycle)+.20*(1-blend(0,.20*cycle,c.pitClock));
+  const pulse=(a,b,d,e)=>blend(a,b,q)-blend(d,e,q);
+  const removed=q>=.345&&q<.535,newTyre=q>=.535;
+  const detach=.48*pulse(.205,.345,.535,.665);
+  const retry=c.job.error&&c.pitClock<3.45&&c.pitClock>.55;
+  const gun=pulse(.013,.083,.155,.224)+pulse(.622,.704,.76,.848);
+  return {progress:q,lift:.105*pulse(.071,.161,.813,.906),jack:pulse(0,.075,.899,1),
+   detach,removed,newTyre,gun:retry?1:gun};
+ }
+ // DT traffic stays in the fast lane. A second driver cannot turn across the
+ // first driver's crew and approaching traffic cannot run through a queue.
+ function approachBox(s,c,dt,max,here){
+  const d=c.d,remaining=c.boxD-d,lane=here.half+2.30,service=here.half+6.65;
+  const inbound=c.pit===1&&!c.boxPass,outbound=c.pit===3&&!c.boxPass;
+  let target=lane,limit=max;
+  if(inbound){
+   const leader=s.cars.find(a=>a!==c&&!a.out&&a.team===c.team&&a.pit&&!a.boxPass&&
+    (a.pit===2||a.pit===1&&(Racing.delta(a.d,d,s.t.length)>0||a.d===d&&a.start<c.start)||
+     a.pit===3&&Racing.delta(a.d,c.boxD,s.t.length)<6.5));
+   c.boxQueue=!!leader;
+   const stop=Math.max(0,remaining-(leader?12:0));
+   if(leader&&stop<.05){c.stack=(c.stack||0)+dt;c.jobText='더블스택 대기'}
+   limit=Math.min(limit,Math.sqrt(2*14*stop),stop/dt);
+   if(!leader)target=lane+(service-lane)*blend(10.5,1,remaining);
+  }else if(c.pit===2)target=c.x;
+  else if(outbound)target=lane+(service-lane)*(1-blend(1,10.5,-remaining));
+  if(d<c.boxEntryD+15)target=c.boxEntry+(lane-c.boxEntry)*blend(c.boxEntryD,c.boxEntryD+15,d);
+  const exit=d-c.pitEnd+150;
+  if(exit>85)target=lane+(s.t.code==='UAE'?.35:-3.75)*blend(85,s.t.code==='UAE'?128:150,exit);
+  if(c.pit!==2&&exit<150){
+   for(const b of s.cars){
+    if(b===c||!b.pit||b.out||b.pit===2)continue;
+    const gap=Racing.delta(b.d,d,s.t.length);
+    if(gap>0&&gap<26&&(d<c.boxEntryD+18||Math.abs(c.x-b.x)<2.65))
+     limit=Math.min(limit,Math.max(0,b.v+(gap-8.3)*1.4),Math.max(0,(gap-6.9)/dt));
+   }
+   c.x=target;
+  }
+  return limit;
+ }
  const plan=(s,c)=>{
   const h=c.health;
   const inspect=.86+(c.crew?.quality||0)*.045;
@@ -717,14 +789,19 @@ globalThis.PitLane=(()=>{
   p.gear=1;p.rpm=c.v?5600:4100;
   c.body.ax=c.body.ay=c.body.yaw=0;
   for(const w of c.wheels){w.spin=(w.spin+c.v*dt/.357)%6.283185;w.disc+=(s.ambient-w.disc)*dt*.034;w.slip=w.angle=0}
-  c.x+=clamp(here.half+2.65-c.x,-dt*10,dt*10);c.lateral=0;
+  // Legacy checkpoints which are already in the lane keep their stop position.
+  const modern=Number.isFinite(c.boxD);
+  const cap=modern?approachBox(s,c,dt,max,here):max;
+  if(!modern)c.x+=clamp(here.half+2.65-c.x,-dt*10,dt*10);
+  c.lateral=0;
   if(c.pit===1){
-   c.v=Math.min(max,c.v+dt*8);
+   c.v=Math.min(cap,c.v+dt*8);
    if(c.service[0]?.kind==='DT'){c.service.shift();c.pit=3;c.pitTire=-1;msg('드라이브 스루 이행');return}
-   if(c.d>=c.pitEnd-183){
+   if(c.d>=(modern?c.boxD-.0001:c.pitEnd-183)){
     c.v=0;
     if(boxes[slot]&&boxes[slot]!==c.id){c.stack=(c.stack||0)+dt;c.jobText='더블스택 대기';return}
     boxes[slot]=c.id;c.pit=2;c.job=plan(s,c);
+    c.job.previousTyre=c.tire;
     c.job.sg=c.service[0]?.kind==='SG';
     c.job.hold=c.job.sg?10:Math.min(10,c.penalty);
     c.job.error=!c.job.sg&&s.rand()<(c.crew?.error??.024);
@@ -742,9 +819,13 @@ globalThis.PitLane=(()=>{
     if(!job.sg&&job.retire){c.out=1;delete boxes[slot];msg('차고 복귀 · 안전상 리타이어');return}
     // Several teams may finish service in the same tick. Reserve an exit
     // slot even before a departing car has accelerated above 2 m/s.
-    const unsafe=s.cars.find(a=>a!==c&&!a.out&&a.pit&&(
-      a.v>2&&a.d<c.d+4&&a.d>c.d-13||
-      s.t.code==='UAE'&&a.pit===3&&a.d>=c.d-1.5&&a.d<c.d+10.5));
+    const unsafe=s.cars.find(a=>{
+     if(a===c||a.out||!a.pit||a.pit===2||a.boxQueue&&a.team===c.team)return false;
+     const gap=Racing.delta(a.d,c.d,s.t.length);
+     return modern&&gap>-7&&gap<12&&a.x<s.t.at(a.d).half+4.96||
+      (a.v>2&&gap<4&&gap>(modern?-Math.max(15,a.v*1.42):-13))||
+      (modern||s.t.code==='UAE')&&a.pit===3&&gap>=-1.5&&gap<10.5;
+    });
     if(unsafe&&!c.forceRelease){c.jobText='출차 대기';c.releaseWait=(c.releaseWait||0)+dt;return}
     if(unsafe)Officials.issue(s,c,'위험한 피트 출차',5);
     delete boxes[slot];c.pit=3;
@@ -779,14 +860,15 @@ globalThis.PitLane=(()=>{
     c.jobText=d<376?'지하 피트 출구':'합류 중';
     return a.metric;
    }
-   if(!yas||d<150)c.v=clamp(c.v+dt*12,0,max);
+   if(!yas||d<150)c.v=clamp(c.v+dt*12,0,cap);
    if(c.d>=c.pitEnd){c.pit=0;c.x=(yas?-1:1)*(here.half-1.45);c.lateral=yas?1:-2;c.cool=1;c.jobText='';if(c.player&&s.forecast){
      const p=s.forecast;const real=s.time-p.time-(c.d-p.entry)*p.road/s.t.length;
      s.pitReport={...p,actual:c.rank,real,error:real-p.loss,reason:p.flag!==s.flag?'중립화 변경':c.job?.error?'체결 지연':(c.stack||0)>p.stack?'더블스택':c.releaseWait?'출차 대기':'페이스·교통 편차'};
-    }msg('출구 통과 · 조작 복귀')}
+    }delete c.boxD;delete c.boxEntry;delete c.boxEntryD;delete c.boxPass;delete c.boxQueue;
+    msg('출구 통과 · 조작 복귀')}
   }
  }
- return {tick,plan,mount};
+ return {tick,plan,mount,stall,animation};
 })();
 
 

@@ -124,6 +124,10 @@ globalThis.CollisionSystem=(()=>{
   if(c.cool>0)return false;
   const normal=lv+Math.abs(Math.sin(c.body.yaw))*c.v;
   const soft=s.t.at(c.d).wall>13;
+  if(s.t.sample&&normal>1.4){
+   const p=s.t.sample(c.d,side*(limit+1.02));
+   s.wallHit=[p.x,p.z,clamp(normal/14,.12,1),s.time+32];
+  }
   DamageSystem.hit(s,c,side,Math.abs(c.body.yaw)<.048?0:side*c.body.yaw>0?1:-1,normal,1.49,soft?'barrier':'wall');
   c.v=Math.max(0,c.v-normal*(soft?.42:.25));return true;
  }

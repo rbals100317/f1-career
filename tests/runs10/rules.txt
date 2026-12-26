@@ -1,0 +1,4 @@
+PASS: DRS detection, aero, tyres, qualifying, points, race clock, deterministic save/restore and 22 AI laps
+
+
+Exit 0

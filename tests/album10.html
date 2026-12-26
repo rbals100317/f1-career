@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>APEX SHIFT 10.0 · 차량과 서킷 비교</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0d0f12;color:#f1f4f7;font:15px/1.55 "Malgun Gothic",sans-serif;word-break:keep-all}main,header{width:min(96%,1440px);margin:auto}header,.bar,.controls,nav,.line,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{padding:19px 0;border-bottom:1px solid #373b40}strong{font:italic 1000 23px Arial;letter-spacing:-1px}strong i{color:#ff4939}h1{font-size:17px;margin:0 auto 0 .7em}nav{gap:5px}select,button,a{font:inherit;color:inherit}select,button{cursor:pointer;background:#1a1d22;border:1px solid #393e46;padding:.54em .9em;border-radius:4px}select{color-scheme:dark;font-weight:600;max-width:100%}button:hover{background:#30353f}button[aria-pressed=true]{background:#f6f7fa;color:#101215;border-color:white;font-weight:700}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #6cded3}
+.bar{padding:15px 0}.bar b{font-size:12px;color:#a3acbb}.bar select{min-width:13em}#idx{font:600 14px monospace;margin-left:auto;color:#b9c1cb}.controls{justify-content:center;gap:6px}#stage{width:100%;position:relative;user-select:none;overflow:hidden;aspect-ratio:16/9;background:#1d2228;max-height:68vh}#stage img{width:100%;height:100%;object-fit:contain;display:block;position:absolute;inset:0}#stage #old{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}#stage.focus img{object-fit:cover;object-position:50% 56%}#stage{background:#181d24}#stage input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}#stage:focus-within{outline:1px solid #8396a8}.tag{position:absolute;top:14px;font:700 14px Arial;letter-spacing:1px;padding:7px 12px;border-radius:3px;background:#0c1118de}.before{left:16px}.after{right:16px;background:#e43228}#split{position:absolute;top:0;bottom:0;width:2px;background:white;left:var(--cut);transform:translateX(-1px);box-shadow:0 0 5px #0005}#split span{position:absolute;top:50%;left:50%;border-radius:40px;background:#fff;color:#101419;font:bold 18px Arial;padding:7px 10px;transform:translate(-50%,-50%);box-shadow:0 3px 18px #1117}#stage.solo #old,#stage.solo #split,#stage.solo input,#stage.solo .before{display:none}.line{padding:14px 0;justify-content:space-between;border-bottom:1px solid #373b40}.line p{margin:0;color:#d0d6e1}.line b{color:white;margin-right:.8em}#guide{color:#919dac;font-size:13px}details{margin:15px 0 25px}summary{font-weight:700;cursor:pointer}article{padding:12px 0}small,p{color:#acb5c3}h2{font-size:19px;margin:14px 0 6px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap}th,td{text-align:right;padding:8px 11px;border-bottom:1px solid #2b3037}th{color:#95a4b7;background:#171b21}th:first-child,td:first-child{text-align:left}tr:nth-child(4n+1) td{border-top:1px solid #555e67}a{color:#aed9ef}footer{padding:12px 0 28px;color:#abb5c3;font-size:13px}#note{max-width:900px}[hidden]{display:none!important}
+@media(max-width:880px){main,header{width:94%}h1{font-size:14px}header{padding:12px 0}nav{width:100%;justify-content:space-between}nav button{flex:auto}select,button{padding:.45em .55em;font-size:13px}.controls{width:100%;justify-content:flex-start}.bar select{min-width:0;flex:1 1 38%}#stage{max-height:none}.tag{top:6px;font-size:11px;padding:4px 6px}#idx{display:none}#stage #split span{font-size:12px;padding:6px}.bar{gap:6px}.bar b{display:none}.line{gap:3px}body{font-size:14px}}
+</style></head>
+<body>
+<header><strong>APEX<i>SHIFT</i></strong><h1>9.0 → 10.0 &nbsp; / &nbsp; 모델링 비교</h1><nav aria-label="분류"></nav></header>
+<main>
+<div class="bar"><b>대상</b><select id="target" aria-label="대상"></select><b>시점</b><select id="angle" aria-label="시점"></select><span id="idx"></span>
+<div class="controls"><button id="prev" aria-label="이전 시점">←</button><button id="next" aria-label="다음 시점">→</button><button id="compare">분할 비교</button><button id="only9">9.0</button><button id="only10">10.0</button><button id="zoom">확대</button></div></div>
+<div id="stage" style="--cut:47%"><img id="new" alt="10.0"><img id="old" alt="9.0"><div class="tag before">9.0</div><div id="after" class="tag after">10.0</div><div id="split"><span>↔</span></div><input id="range" type="range" min="0" max="100" value="47" aria-label="두 화면의 경계"></div>
+<div class="line"><p id="note" aria-live="polite"></p><span id="guide"></span></div>
+<details id="stats"><summary>주행 기록과 렌더링 성능</summary>
+<article><h2>시뮬레이션 660랩</h2>
+<p>10팀 × 22개 서킷에서 건조 자동 주행, 우천 자동 주행, 40 Hz 모의 키 입력을 각각 시험했어. 세 조건 모두 220랩 전부가 유효했고 손상이나 스핀이 없었어. 이 수치는 차량 간 접촉이 가능한 20대 레이스와 별개인 타임 트라이얼 결과야.</p>
+<p>9.0과 같은 시험 조건에서 최대 타이어 힘과 조향, 제동, 직선 가속 수치가 일치했어. 300 → 100 km/h 제동 거리는 건조 75.37 m, 우천 104.90 m였어. 야스 58랩과 카타르 57랩은 시뮬레이션으로 완주했고, 두 레이스에서 각각 13건, 24건의 차량 간 접촉이 기록됐어.</p>
+<h2>1920 × 1080 · RTX 2080 Ti</h2>
+<p>Ryzen 9 3950X, Chrome WebGL 2에서 야스 마리나의 세 장면을 네 가지 품질로 실행했어. 20대를 시뮬레이션하고 첫 20프레임을 제외한 뒤 조합별 360프레임을 측정했어. 야간 우천 출발은 20대가 화면에 들어오는 최후방 시점이고, 피트 장면은 정차와 출발을 포함해.</p>
+<div class="scroll"><table><thead><tr><th>장면</th><th>품질</th><th>평균 FPS</th><th>1% Low</th><th>최저 FPS</th><th>평균 ms</th><th>p99 ms</th><th>최장 ms</th><th>GPU ms</th><th>전체 VRAM 최대 MiB</th></tr></thead><tbody></tbody></table></div>
+<p>1% Low는 가장 느린 4프레임의 평균 시간으로 환산했어. VRAM은 350 ms 간격으로 관측한 그래픽 카드 전체 사용량이야. 약 75 Hz로 제한된 짧은 테스트라 장시간 레이스나 더 높은 주사율에서의 성능은 확인하지 못했어.</p></article></details>
+<details><summary>촬영 기준과 남은 한계</summary><article>
+<p>차량은 개막전 사양의 동일한 카메라 각도와 초점 위치를 사용했어. 9.0에는 근접 촬영용으로 초점 위치를 옮기는 기능만 추가했어. 20구도씩 10팀, 서킷 29지점, 개러지 5레벨로 총 234쌍이야. 분해 관찰 30장과 게임 화면 11장은 10.0 전용이야.</p>
+<p>두 화면은 직접 제작한 게임의 렌더링이야. 경기장 외관과 엔진 내부, 팀별 치수는 공개 자료를 기반으로 추정했어. <a href="https://f1newsjp.com/F1%E3%83%9E%E3%82%B7%E3%83%B3/33042031.html" target="_blank" rel="noopener noreferrer">2023년 실차 측면 사진</a>과 비교해 번호와 팀 표기의 배치를 조정했어. 모든 구도에서 실차와 동일한 화각을 확보하지는 못했어.</p>
+<p>실제 경기의 HUD가 있는 두 장면은 키보드 주행 중 브라우저에서 캡처했어. 나머지 서킷과 콕핏 비교는 위치와 날씨를 고정해 촬영했어. 정비 장면은 휠이 분리되는 시점으로 맞췄어.</p>
+</article></details>
+<footer>APEX SHIFT 2023 &nbsp; / &nbsp; 234개 비교 장면 &nbsp; · &nbsp; 10.0 전용 화면 41장</footer>
+</main><script>
+const {groups,items,rows}=/*gallery*/null;
+const $=id=>document.getElementById(id),q=s=>document.querySelector(s);
+let group=0,mode=0,current,focus=false;
+function choices(id,list,preferred){const el=$(id);el.replaceChildren(...[...new Set(list)].map(n=>new Option(n,n)));if(list.includes(preferred))el.value=preferred}
+function pressed(b,state){b.setAttribute('aria-pressed',String(state))}
+function selectGroup(g){let old=$('target').value;group=g;choices('target',items.filter(o=>o.group===g).map(o=>o.target),g===0&&old===''?'Red Bull  ·  RB19':old);[...q('nav').children].forEach((b,i)=>pressed(b,g===i));mode=0;changeTarget()}
+function subset(){return items.filter(o=>o.group===group&&o.target===$('target').value)}
+function changeTarget(){choices('angle',subset().map(o=>o.angle),$('angle').value||'사이드포드');show()}
+function step(d){const a=$('angle');a.selectedIndex=(a.selectedIndex+d+a.length)%a.length;show()}
+function show(){
+ const list=subset(),idx=$('angle').selectedIndex;current=list[idx];
+ $('idx').textContent=String(idx+1).padStart(2,'0')+' / '+String(list.length).padStart(2,'0');
+ $('note').replaceChildren(Object.assign(document.createElement('b'),{textContent:current.angle}),current.note);
+ $('guide').textContent=current.a&&mode===0?'경계선을 좌우로 드래그해 봐.':'←  →  키로 시점 전환';
+ $('stage').classList.toggle('solo',!current.a||!!mode);
+ $('old').src=shots[current.a||current.b];$('new').src=shots[mode===1&&current.a?current.a:current.b];
+ $('after').textContent=mode===1&&current.a?'9.0':'10.0';
+ $('only9').hidden=$('only10').hidden=$('compare').hidden=!current.a;
+ ['compare','only9','only10'].forEach((id,i)=>pressed($(id),mode===i));
+}
+groups.forEach((g,i)=>{const b=document.createElement('button');b.textContent=g;b.onclick=()=>selectGroup(i);q('nav').append(b)});
+$('range').oninput=e=>$('stage').style.setProperty('--cut',e.target.value+'%');
+$('zoom').onclick=()=>{focus=!focus;$('stage').classList.toggle('focus',focus);pressed($('zoom'),focus);$('zoom').textContent=focus?'맞춤':'확대'};
+$('target').onchange=changeTarget;$('angle').onchange=show;$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+['compare','only9','only10'].forEach((id,i)=>$(id).onclick=()=>{mode=i;show()});
+addEventListener('keydown',e=>{if(['INPUT','SELECT'].includes(e.target.tagName))return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();step(e.key==='ArrowLeft'?-1:1)}});
+for(let row of rows){let tr=q('tbody').insertRow();row.forEach((value,i)=>tr.insertCell().textContent=i===0?['건조 출발','야간 우천 출발','피트 정비'][value]:i===1?'Q'+value:value??'—')}
+const shots=/*images*/null;
+selectGroup(0);
+</script></body></html>

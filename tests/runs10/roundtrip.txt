@@ -1,0 +1,80 @@
+[["MCL60","기본 사양","AZE · 플로어","AUT · 인렛 / 플로어","GBR · 프런트윙","SGP · 냉각 채널"],["SF-23","기본 사양","ESP · 다운워시"],["RB19","기본 사양","AZE · 인렛","HUN · 슬림 인렛"],["W14","기본 사양","MON · 와이드 포드","BEL · 냉각 입구"],["FW45","기본 사양","CAN · 입구와 플로어"],["AMR23","기본 사양","CAN · 상단 채널"],["VF-23","기본 사양","USA · 사이드포드"],["AT04","기본 사양","SGP · 플로어"],["A523","기본 사양","NED · 냉각 출구","SGP · 플로어 입구"],["C43","기본 사양","SGP · 플로어 엣지"]]
+{"lod":-1,"verts":223944,"tris":332804,"parts":39,"indexBits":32,"minArea":6.66604322192667e-9,"gpuBytes":14742960}
+{"lod":0,"verts":153607,"tris":210242,"parts":39,"indexBits":32,"minArea":1.1028297210143524e-8,"gpuBytes":9896040}
+{"lod":1,"verts":91853,"tris":131122,"parts":37,"indexBits":32,"minArea":2.1681593798168667e-8,"gpuBytes":5982408}
+{"lod":2,"verts":20051,"tris":31170,"parts":27,"indexBits":16,"minArea":7.302615696928634e-8,"gpuBytes":1149468}
+{"lod":3,"verts":12978,"tris":18602,"parts":27,"indexBits":16,"minArea":7.056920649434236e-8,"gpuBytes":734556}
+{"lod":4,"verts":2978,"tris":4380,"parts":16,"indexBits":16,"minArea":0.000011664271617325022,"gpuBytes":169224}
+{"lod":5,"verts":1830,"tris":2480,"parts":16,"indexBits":16,"minArea":0.000020960140143546222,"gpuBytes":102720}
+PASS 220 team/round profiles, 7 mesh levels. Base geometry before shader deformation.
+PASS 70 exported GLB files, 10 distinct position buffers per exported level.
+PASS live import MCL60-L0.glb 152927 bound vertices
+PASS live import SF-23-L0.glb 153407 bound vertices
+PASS live import RB19-L0.glb 153047 bound vertices
+PASS live import W14-L0.glb 153107 bound vertices
+PASS live import FW45-L0.glb 152537 bound vertices
+PASS live import AMR23-L0.glb 153317 bound vertices
+PASS live import VF-23-L0.glb 153017 bound vertices
+PASS live import AT04-L0.glb 152837 bound vertices
+PASS live import A523-L0.glb 153227 bound vertices
+PASS live import C43-L0.glb 152747 bound vertices
+PASS live import MCL60-L1.glb 91341 bound vertices
+PASS live import SF-23-L1.glb 91725 bound vertices
+PASS live import RB19-L1.glb 91365 bound vertices
+PASS live import W14-L1.glb 91521 bound vertices
+PASS live import FW45-L1.glb 91047 bound vertices
+PASS live import AMR23-L1.glb 91635 bound vertices
+PASS live import VF-23-L1.glb 91431 bound vertices
+PASS live import AT04-L1.glb 91251 bound vertices
+PASS live import A523-L1.glb 91545 bound vertices
+PASS live import C43-L1.glb 91161 bound vertices
+PASS live import MCL60-L2.glb 19633 bound vertices
+PASS live import SF-23-L2.glb 19893 bound vertices
+PASS live import RB19-L2.glb 19893 bound vertices
+PASS live import W14-L2.glb 19633 bound vertices
+PASS live import FW45-L2.glb 19373 bound vertices
+PASS live import AMR23-L2.glb 19893 bound vertices
+PASS live import VF-23-L2.glb 19633 bound vertices
+PASS live import AT04-L2.glb 19633 bound vertices
+PASS live import A523-L2.glb 19893 bound vertices
+PASS live import C43-L2.glb 19633 bound vertices
+PASS live import MCL60-L3.glb 12808 bound vertices
+PASS live import SF-23-L3.glb 12916 bound vertices
+PASS live import RB19-L3.glb 12916 bound vertices
+PASS live import W14-L3.glb 12808 bound vertices
+PASS live import FW45-L3.glb 12700 bound vertices
+PASS live import AMR23-L3.glb 12916 bound vertices
+PASS live import VF-23-L3.glb 12808 bound vertices
+PASS live import AT04-L3.glb 12808 bound vertices
+PASS live import A523-L3.glb 12916 bound vertices
+PASS live import C43-L3.glb 12808 bound vertices
+PASS live import MCL60-L4.glb 2978 bound vertices
+PASS live import SF-23-L4.glb 2978 bound vertices
+PASS live import RB19-L4.glb 2978 bound vertices
+PASS live import W14-L4.glb 2978 bound vertices
+PASS live import FW45-L4.glb 2978 bound vertices
+PASS live import AMR23-L4.glb 2978 bound vertices
+PASS live import VF-23-L4.glb 2978 bound vertices
+PASS live import AT04-L4.glb 2978 bound vertices
+PASS live import A523-L4.glb 2978 bound vertices
+PASS live import C43-L4.glb 2978 bound vertices
+PASS live import MCL60-L5.glb 1830 bound vertices
+PASS live import SF-23-L5.glb 1830 bound vertices
+PASS live import RB19-L5.glb 1830 bound vertices
+PASS live import W14-L5.glb 1830 bound vertices
+PASS live import FW45-L5.glb 1830 bound vertices
+PASS live import AMR23-L5.glb 1830 bound vertices
+PASS live import VF-23-L5.glb 1830 bound vertices
+PASS live import AT04-L5.glb 1830 bound vertices
+PASS live import A523-L5.glb 1830 bound vertices
+PASS live import C43-L5.glb 1830 bound vertices
+PASS live import MCL60-MASTER.glb 222694 bound vertices
+PASS live import SF-23-MASTER.glb 223504 bound vertices
+PASS live import RB19-MASTER.glb 223144 bound vertices
+PASS live import W14-MASTER.glb 222874 bound vertices
+PASS live import FW45-MASTER.glb 221974 bound vertices
+PASS live import AMR23-MASTER.glb 223414 bound vertices
+PASS live import VF-23-MASTER.glb 222784 bound vertices
+PASS live import AT04-MASTER.glb 222604 bound vertices
+PASS live import A523-MASTER.glb 223324 bound vertices
+PASS live import C43-MASTER.glb 222514 bound vertices

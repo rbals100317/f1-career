@@ -1,0 +1,212 @@
+{
+  "samples": 229460,
+  "profiles": 8,
+  "courses": [
+    {
+      "code": "BHR",
+      "triangles": 208080,
+      "ms": 248,
+      "yards": 7,
+      "kerbTests": 9900,
+      "cabins": 0,
+      "boats": 0
+    },
+    {
+      "code": "KSA",
+      "triangles": 310402,
+      "ms": 303,
+      "yards": 7,
+      "kerbTests": 13940,
+      "cabins": 0,
+      "boats": 0
+    },
+    {
+      "code": "AUS",
+      "triangles": 209820,
+      "ms": 218,
+      "yards": 7,
+      "kerbTests": 10280,
+      "cabins": 0,
+      "boats": 0
+    },
+    {
+      "code": "AZE",
+      "triangles": 264826,
+      "ms": 245,
+      "yards": 7,
+      "kerbTests": 6720,
+      "cabins": 0,
+      "boats": 0
+    },
+    {
+      "code": "MIA",
+      "triangles": 222284,
+      "ms": 240,
+      "yards": 7,
+      "kerbTests": 11640,
+      "cabins": 0,
+      "boats": 0
+    },
+    {
+      "code": "MON",
+      "triangles": 182119,
+      "ms": 168,
+      "yards": 5,
+      "kerbTests": 9420,
+      "cabins": 0,
+      "boats": 26
+    },
+    {
+      "code": "ESP",
+      "triangles": 181370,
+      "ms": 226,
+      "yards": 7,
+      "kerbTests": 12780,
+      "cabins": 0,
+      "boats": 0
+    },
+    {
+      "code": "CAN",
+      "triangles": 173908,
+      "ms": 174,
+      "yards": 7,
+      "kerbTests": 7260,
+      "cabins": 0,
+      "boats": 0
+    },
+    {
+      "code": "AUT",
+      "triangles": 178060,
+      "ms": 199,
+      "yards": 7,
+      "kerbTests": 7040,
+      "cabins": 0,
+      "boats": 0
+    },
+    {
+      "code": "GBR",
+      "triangles": 208684,
+      "ms": 221,
+      "yards": 7,
+      "kerbTests": 12760,
+      "cabins": 0,
+      "boats": 0
+    },
+    {
+      "code": "HUN",
+      "triangles": 175988,
+      "ms": 178,
+      "yards": 7,
+      "kerbTests": 10380,
+      "cabins": 0,
+      "boats": 0
+    },
+    {
+      "code": "BEL",
+      "triangles": 261894,
+      "ms": 291,
+      "yards": 7,
+      "kerbTests": 12240,
+      "cabins": 0,
+      "boats": 0
+    },
+    {
+      "code": "NED",
+      "triangles": 171796,
+      "ms": 179,
+      "yards": 7,
+      "kerbTests": 12900,
+      "cabins": 0,
+      "boats": 0
+    },
+    {
+      "code": "ITA",
+      "triangles": 219862,
+      "ms": 232,
+      "yards": 7,
+      "kerbTests": 6680,
+      "cabins": 0,
+      "boats": 0
+    },
+    {
+      "code": "SGP",
+      "triangles": 242012,
+      "ms": 222,
+      "yards": 7,
+      "kerbTests": 9500,
+      "cabins": 0,
+      "boats": 0
+    },
+    {
+      "code": "JPN",
+      "triangles": 221876,
+      "ms": 252,
+      "yards": 7,
+      "kerbTests": 14220,
+      "cabins": 32,
+      "boats": 0
+    },
+    {
+      "code": "QAT",
+      "triangles": 272116,
+      "ms": 265,
+      "yards": 7,
+      "kerbTests": 12040,
+      "cabins": 0,
+      "boats": 0
+    },
+    {
+      "code": "USA",
+      "triangles": 219500,
+      "ms": 225,
+      "yards": 7,
+      "kerbTests": 11780,
+      "cabins": 0,
+      "boats": 0
+    },
+    {
+      "code": "MEX",
+      "triangles": 188410,
+      "ms": 178,
+      "yards": 7,
+      "kerbTests": 7680,
+      "cabins": 0,
+      "boats": 0
+    },
+    {
+      "code": "BRA",
+      "triangles": 182528,
+      "ms": 228,
+      "yards": 7,
+      "kerbTests": 11820,
+      "cabins": 0,
+      "boats": 0
+    },
+    {
+      "code": "LVG",
+      "triangles": 317022,
+      "ms": 294,
+      "yards": 7,
+      "kerbTests": 8740,
+      "cabins": 0,
+      "boats": 0
+    },
+    {
+      "code": "UAE",
+      "triangles": 320328,
+      "ms": 344,
+      "yards": 6,
+      "kerbTests": 9740,
+      "cabins": 0,
+      "boats": 31,
+      "hotel": {
+        "north": 15,
+        "south": 15,
+        "standRoofs": 51
+      }
+    }
+  ]
+}
+
+
+Exit 0

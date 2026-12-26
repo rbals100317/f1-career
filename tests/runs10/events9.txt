@@ -1,0 +1,20 @@
+Equal time and lap test OK
+Grid / resume OK 2
+Grid / resume OK 6
+Grid / resume OK 10
+Grid / resume OK 16
+Grid / resume OK 20
+1 UAE 5 / 5 1 0 자동 주행 사용 · 평가 제외
+2 ITA 1 / 1 2 0 자동 주행 사용 · 평가 제외
+3 BEL 5 / 5 11 0 자동 주행 사용 · 평가 제외
+4 GBR 3 / 3 8 0 자동 주행 사용 · 평가 제외
+5 JPN 4 / 4 12 0 자동 주행 사용 · 평가 제외
+6 BHR 3 / 3 7 0 자동 주행 사용 · 평가 제외
+7 UAE 3 / 3 4 0 자동 주행 사용 · 평가 제외
+8 ITA 4 / 4 6 0 자동 주행 사용 · 평가 제외
+9 HUN 3 / 3 4 0 자동 주행 사용 · 평가 제외
+10 UAE 5 / 5 8 0 자동 주행 사용 · 평가 제외
+PASS 10 challenge runs, automatic results excluded from manual scores
+
+
+Exit 0

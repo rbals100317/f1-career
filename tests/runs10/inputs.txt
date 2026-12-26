@@ -1,0 +1,9 @@
+{"seed":201,"track":"ITA","mode":"input","steps":36282,"rank":19,"laps":3,"best":95.874,"time":322.348,"wear":24.393,"fuel":4.66,"pit":13.124,"contacts":32,"finished":1,"flags":1}
+{"seed":201,"track":"ITA","mode":"replay","steps":36282,"rank":19,"laps":3,"best":95.874,"time":322.348,"wear":24.393,"fuel":4.66,"pit":13.124,"contacts":32,"finished":1,"flags":1}
+{"seed":202,"track":"MON","mode":"input","steps":33231,"rank":14,"laps":3,"best":90.046,"time":276.919,"wear":20.755,"fuel":2.897,"pit":18.188,"contacts":84,"finished":1,"flags":1}
+{"seed":202,"track":"MON","mode":"replay","steps":33231,"rank":14,"laps":3,"best":90.046,"time":276.919,"wear":20.755,"fuel":2.897,"pit":18.188,"contacts":84,"finished":1,"flags":1}
+{"seed":203,"track":"UAE","mode":"input","steps":37217,"rank":20,"laps":3,"best":96.03,"time":310.134,"wear":22.064,"fuel":4.929,"pit":20.434,"contacts":37,"finished":1,"flags":0}
+{"seed":203,"track":"UAE","mode":"replay","steps":37217,"rank":20,"laps":3,"best":96.03,"time":310.134,"wear":22.064,"fuel":4.929,"pit":20.434,"contacts":37,"finished":1,"flags":0}
+
+
+Exit 0

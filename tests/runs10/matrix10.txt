@@ -1,0 +1,5 @@
+{"total":220,"weather":"dry","tire":"M","seed":7214,"driver":"auto · time trial · flying","hz":120,"steps":2352586,"km":1140.54,"finished":220,"valid":220,"noDamage":220,"noImpacts":220,"noCentreExcursion":220,"wheelsOnPaintOrRunoff":0,"maxExcursionM":0,"maxExcursionSec":0,"maxDamage":0,"spun":0,"topKmh":337.9061}
+exceptions []
+
+
+Exit 0

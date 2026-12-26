@@ -39,6 +39,18 @@ globalThis.TrackSurface=(()=>{
   let i=0;while(i<4&&x>e[i+1])i++;
   return h[i]+(h[i+1]-h[i])*(x-e[i])/(e[i+1]-e[i]);
  }
+ // Triangle interpolation across the A[j] -> B[j+1] diagonal used by World.
+ function joint(a,b,f,x){
+  if(x<.208||x>a.span+(b.span-a.span)*f)return 0;
+  for(let j=0;j<5;j++){
+   const e=a.edge[j+1],g=b.edge[j+1];
+   if(x>e+(g-e)*f&&j<4)continue;
+   const diag=a.edge[j]+(g-a.edge[j])*f;
+   const h=a.heights[j],z=b.heights[j+1];
+   return h+(z-h)*f+(x-diag)*(x>diag?
+    (a.heights[j+1]-h)/(e-a.edge[j]):(z-b.heights[j])/(g-b.edge[j]));
+  }
+ }
  // Stable numeric IDs also drive audio and particles. Moisture and rubber overlay asphalt.
  const names=['asphalt','kerb','concrete','grass','sand','paint','turf','gravel','line','offline','damp','puddle'];
  const mu=[1,.84,.855,.46,.36,.904,.61,.40],rolling=[.012,.024,.023,.134,.29,.014,.052,.237];
@@ -50,16 +62,23 @@ globalThis.TrackSurface=(()=>{
   return a.kerb?2:3;
  }
  function read(s,c,w,dt){
-  const t=s.t,d=wrap(c.d+w.z,t.length),a=t.at(d),x=c.x+w.x,edge=Math.abs(x)-a.half;
+  const t=s.t,d=wrap(c.d+w.z,t.length),a=t.at(d),x=c.x+w.x;
+  // A virtual test strip or a custom sampler need not belong to t.path.
+  // Never blend one of those points with unrelated circuit coordinates.
+  const index=Math.floor(d/t.step),linked=t.path?.[index]===a;
+  const f=linked?(d-a.d)/t.step:0,b=linked?t.path[(index+1)%t.path.length]:a;
+  const edge=Math.abs(x)-a.half-(b.half-a.half)*f;
   const bin=Math.min(255,Math.floor(d/t.length*N))*lanes,lane=clamp(Math.round(x/a.half*3)+3,0,6);
   const cell=s.cells[bin+lane],travel=c.v*dt*N/t.length;
   w.water=cell.water;w.trackTemp=cell.temp;
-  const kind=w.ground=edge<0?0:edge<.208?5:edge<1.26&&a.kerb?1:edge<1.5?(a.wall-a.half<5?2:6):runoff(t,a,x);
+  const height=edge>=.208&&edge<1.5&&a.kerb?
+   (linked?joint(CircuitSite.profile(t,a,x),CircuitSite.profile(t,b,x),f,edge):
+    kerb(edge,CircuitSite.sites[t.code]?.kerb??2)):0;
+  const kind=w.ground=edge<0?0:edge<.208?5:height>0?1:edge<1.5?(a.wall-a.half<5?2:6):runoff(t,a,x);
   const offset=Math.abs(x-a.line),onLine=offset<1.44,offline=offset>3.7;
   w.surfaceId=kind|| (w.water>1.95?11:w.water>.28?10:onLine?8:offline?9:0);
-  const height=a.kerb?kerb(edge,CircuitSite.type(t,a,Math.sign(x))):0;
   // Contact length filters isolated steps. The road force uses the same boundary as the drawn kerb.
-  w.road=a.texture+(height?height*.81:0)+(kind===4||kind===7?.006*Math.sin(4*d):0);
+  w.road=a.texture+(b.texture-a.texture)*f+(height?height*.81:0)+(kind===4||kind===7?.006*Math.sin(4*d):0);
   const dirty=cell.marbles*.185+.042*w.pickup;
   w.grip=kind?mu[kind]*(1-.15*clamp(w.water,0,1)*(kind===1||kind===5?1:.25)):
     1+cell.rubber*.047-dirty-(offline?.031:0);
@@ -78,7 +97,7 @@ globalThis.TrackSurface=(()=>{
   const outside=s.cells[bin+(lane<3?0:6)];
   outside.marbles=clamp(outside.marbles+travel*.00051*(1+2*w.wear),0,1);
  }
- return {build,read,update,kerb,N,lanes,runoff,names};
+ return {build,read,update,kerb,joint,N,lanes,runoff,names};
 })();
 
 

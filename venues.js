@@ -83,13 +83,48 @@ globalThis.CircuitSite=(()=>{
  const heights=[
   [.005,.013,.017,.017,.012,.003], [.005,.032,.042,.046,.041,.003],
   [.005,.054,.058,.061,.064,.003], [.005,.057,.063,.032,.075,.003],
-  [.005,.052,.052,.03,.03,.003]
+  [.005,.027,.05,.027,.012,.003], [.005,.024,.047,.102,.061,.003],
+  [.005,.015,.024,.039,.037,.003], [.005,.034,.048,.011,.054,.003]
  ];
- function type(t,p,side){
-  const base=sites[t.code]?.kerb??2;
-  return Math.sign(p.bend)!==side?Math.min(1,base):base;
+ // Estimated profiles, keyed by the run of consecutive kerb segments. Adjacent
+ // samples share the SAME joint, including the tapered nose and exit.
+ const kerbs=new WeakMap();
+ function bake(t){
+  const n=t.path.length,entries=[[],[]],base=sites[t.code].kerb;
+  const flat={type:0,span:1.26,edge,heights:edge.map(()=>.004)};
+  for(const k of [-1,1]){
+   const row=entries[k===1?1:0];
+   for(let i=0;i<n;){
+    if(!t.path[i].kerb){row[i++]=flat;continue}
+    let j=i;
+    while(j<n&&t.path[j].kerb&&Math.sign(t.path[j].bend)===Math.sign(t.path[i].bend))j++;
+    const isInside=Math.sign(t.path[i].bend)===k;
+    const nudge=(i*97+t.i*5+(k+1)*31)%19;
+    const high=['AUT','ITA','JPN','BEL','ESP','USA'].includes(t.code);
+    const type=base===4?4:!isInside?Math.min(1,base):base===0?0:
+     high&&nudge<4&&j-i>5?5:nudge>15?6:base===3&&nudge<10?7:base;
+    const outer=.208+(base===0?.82:.975)+.013*nudge;
+    for(let m=i;m<=j&&m<n;m++){
+     const fade=Math.min(1,(m-i)*.61,(j-m)*.61);
+     const span=.208+(outer-.208)*(.44+.56*fade);
+     row[m]={type,span,edge:edge.map(x=>.208+(x-.208)*(span-.208)/1.052),
+      heights:heights[type].map(h=>.004+fade*(h-.004))};
+    }
+    i=j+1;
+    if(j<n&&t.path[j].kerb)i=j;
+   }
+  }
+  kerbs.set(t,entries);
+  return entries;
  }
- return {sites,edge,heights,type};
+ function profile(t,p,side){
+  const row=(kerbs.get(t)||bake(t))[side>0?1:0];
+  return row[Math.round(p.d/t.step)%row.length];
+ }
+ function type(t,p,side){
+  return profile(t,p,side).type;
+ }
+ return {sites,edge,heights,type,profile};
 })();
 
 // Dedicated pit road on the right of the Yas straight. 'd' stays on the

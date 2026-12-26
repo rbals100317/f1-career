@@ -1,0 +1,58 @@
+.dialog.labDialog{width:min(97vw,94rem);border-radius:.18rem;background:#101318;color:#f2f4f7}
+.labDialog .labView{background:radial-gradient(ellipse at 50% 52%,#75808d 0,#45515e 46%,#202832 89%);border-radius:0;margin:.65rem 0}
+.labDialog #labCanvas{height:clamp(14.6rem,47vh,48rem)}
+.labDialog .labForm select,.benchOps select,.benchOps button,.labDialog .opViews button,.benchOps input::file-selector-button{font:inherit;font-size:.86rem;color:#eff2f5;background:#20262d;border:1px solid #36414d;border-radius:.18rem;padding:.49em .84em;cursor:pointer}
+.labDialog .opViews{gap:.3em;margin:.15rem 0 .65rem}.labDialog .opViews button{min-width:2.4rem;flex:1}
+.labDialog .benchOps button:hover,.labDialog .opViews button:hover{background:#3d4651;color:white}
+.benchOps{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}.benchOps select{flex:1 0 auto}
+.benchOps button:disabled{opacity:.45;cursor:auto}.benchOps #take10{background:#c9292d;border-color:#c9292d}
+.benchOps input[type=range]{flex:2;min-width:6em;accent-color:#ff3030}.benchOps input[type=file]{font-size:.85em;max-width:100%}
+#local10{font-size:.9rem;border-top:1px solid #313942;padding:.53rem 0 .67rem;color:#cdd2d8}#local10 summary{cursor:pointer}#local10[open] summary{margin-bottom:.55rem}
+.note10{display:flex;justify-content:space-between;gap:.8rem;margin:.58rem 0 .7rem;font-size:.87rem;color:#b8c1cf}
+#counts10{font:600 .8rem monospace;white-space:nowrap}#labSave9{float:right}
+.labDialog .opViews button.active{background:#eceff2;color:#15181e}
+.study10{display:flex;align-items:center;flex-wrap:wrap;gap:.38rem;padding:.12rem 0 .6rem;border-bottom:1px solid #2b343e;margin-bottom:.65rem}
+.study10 span{font-weight:650;color:#99aabb;font-size:.8rem;margin-right:.38rem}
+.study10 button{font:inherit;font-size:.82rem;font-weight:550;color:#d7e0ea;background:#1b2027;border:1px solid #333c47;border-radius:.2rem;padding:.4em .92em;cursor:pointer}
+.study10 button:hover{background:#2d3a47}
+.study10 button[aria-pressed=true]{color:#10151a;border-color:#b8dae6;background:#b8dae6}
+.study10 button:disabled{cursor:default;opacity:.5}
+.study10 #freeze10{margin-left:auto;color:#d6edff;border-color:#6091b8}
+#read10{min-width:3.3em;text-align:right;font:600 .81rem var(--num,monospace);font-variant-numeric:tabular-nums;color:#bdcddd}
+@media(max-width:680px){
+ .study10 span{display:none}
+ .study10 button{flex:1 0 auto}
+ .labDialog .benchOps button,.labDialog .benchOps select{min-height:2.5rem}
+ .benchOps #axis10{flex:1 1 36%}
+ .benchOps #pull10{flex:2 0 34%}
+ .benchOps #read10{flex:1 1 8%;margin-right:.4em}
+ .benchOps button{flex:1 0 40%}
+ .note10{flex-wrap:wrap;gap:.23rem}
+}
+@media(max-height:800px) and (min-width:900px){
+ .labDialog #labCanvas{height:clamp(13rem,42vh,24rem)}
+ .labDialog .opViews,.study10{margin-bottom:.32rem}
+ .study10{padding-bottom:.32rem}
+}
+
+
+/* Keep the part selector, separation controls and motion presets in one row on desktops. */
+.labDialog .benchOps select{width:auto;min-width:7.4em;flex:1 1 8.5rem}
+.labDialog .benchOps input[type=range]{width:auto;flex:2 1 9rem;padding:0}
+.labDialog .benchOps output{overflow-wrap:anywhere}
+.labDialog .benchOps button{white-space:nowrap}
+.labDialog .labForm select{min-width:8em;width:auto}
+.labDialog #labStatus{pointer-events:none}
+.labDialog .dialogHead{padding-block:.65rem}
+.labDialog .opViews button:focus-visible,.labDialog .study10 button:focus-visible,.labDialog .benchOps button:focus-visible{outline:2px solid #7bdcfa;outline-offset:2px}
+@media(min-width:1050px) and (min-height:801px){
+ .labDialog #labCanvas{height:clamp(19rem,calc(92vh - 25rem),48rem)}
+}
+@media(max-height:800px) and (min-width:900px){
+ .labDialog .dialogHead{padding-block:.3rem}
+ .labDialog #labCanvas{height:clamp(13rem,calc(94vh - 23.4rem),24rem)}
+ .labDialog .labForm select,.labDialog .opViews button,.labDialog .benchOps button,.labDialog .benchOps select{padding:.36em .55em}
+ .labDialog .labView{margin:.45rem 0}
+ .labDialog .study10{margin-bottom:.34rem}
+}
+@media(max-width:680px){.labDialog .benchOps #axis10{flex:1 1 36%}.labDialog .benchOps #pull10{flex:2 0 32%}.labDialog .benchOps select{flex-basis:43%}}

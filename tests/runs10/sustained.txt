@@ -1,0 +1,16 @@
+{"s":0,"msPerTick":0,"lap":1,"active":20,"ring":0,"clips":0,"heapMiB":7.04,"bufferMiB":0.13,"rssMiB":64.27}
+{"s":60,"msPerTick":0.6712,"lap":1,"active":20,"ring":35,"clips":10,"heapMiB":21.58,"bufferMiB":0.13,"rssMiB":156.14}
+{"s":120,"msPerTick":0.6573,"lap":2,"active":20,"ring":35,"clips":10,"heapMiB":28.01,"bufferMiB":0.13,"rssMiB":251.12}
+{"s":180,"msPerTick":0.6187,"lap":2,"active":20,"ring":35,"clips":10,"heapMiB":31.28,"bufferMiB":0.13,"rssMiB":256.19}
+{"s":240,"msPerTick":0.6273,"lap":3,"active":20,"ring":35,"clips":10,"heapMiB":31.45,"bufferMiB":0.13,"rssMiB":249.23}
+{"s":300,"msPerTick":0.6713,"lap":3,"active":20,"ring":35,"clips":10,"heapMiB":31.64,"bufferMiB":0.13,"rssMiB":260.54}
+{"s":360,"msPerTick":0.6758,"lap":4,"active":20,"ring":35,"clips":10,"heapMiB":31.84,"bufferMiB":0.13,"rssMiB":249.34}
+{"s":420,"msPerTick":0.6662,"lap":5,"active":20,"ring":35,"clips":10,"heapMiB":32.02,"bufferMiB":0.13,"rssMiB":253.5}
+{"s":480,"msPerTick":0.6859,"lap":5,"active":20,"ring":35,"clips":10,"heapMiB":32.19,"bufferMiB":0.13,"rssMiB":250.54}
+{"s":540,"msPerTick":0.6921,"lap":6,"active":20,"ring":35,"clips":10,"heapMiB":32.4,"bufferMiB":0.13,"rssMiB":250.66}
+{"s":600,"msPerTick":0.7062,"lap":7,"active":20,"ring":35,"clips":10,"heapMiB":32.5,"bufferMiB":0.13,"rssMiB":251.95}
+{"s":660,"msPerTick":0.6691,"lap":7,"active":20,"ring":35,"clips":10,"heapMiB":32.66,"bufferMiB":0.13,"rssMiB":251.71}
+{"s":720,"msPerTick":0.6733,"lap":8,"active":20,"ring":35,"clips":10,"heapMiB":32.84,"bufferMiB":0.13,"rssMiB":253.47}
+{"s":780,"msPerTick":0.6719,"lap":9,"active":20,"ring":35,"clips":10,"heapMiB":32.88,"bufferMiB":0.13,"rssMiB":251.43}
+{"s":840,"msPerTick":0.6709,"lap":9,"active":20,"ring":35,"clips":10,"heapMiB":33.06,"bufferMiB":0.13,"rssMiB":252.43}
+{"s":900,"msPerTick":0.672,"lap":10,"active":20,"ring":35,"clips":10,"heapMiB":32.97,"bufferMiB":0.13,"rssMiB":253.18}

@@ -26,7 +26,9 @@ for(let lod=0;lod<3;lod++){
  const raw=new Float32Array(Model.formula(2,1,lod!==0,0,false,lod).data);
  assert.equal(raw.length%36,0);assert(raw.every(Number.isFinite));
  const car=IndexedCar(raw.slice()),vertices=car.data.length/12,triangles=car.indices.length/3;
- assert(car.indices instanceof Uint16Array);assert(triangles<prev);prev=triangles;
+ // The 10.0 generation keeps this regression fixture but can exceed the
+ // 16-bit primitive-restart limit. Require the narrowest safe index type.
+ assert(car.indices instanceof (vertices<65535?Uint16Array:Uint32Array));assert(triangles<prev);prev=triangles;
  counts.push(vertices);
  const parts=new Map();let maximum=0;
  for(let i=0;i<car.indices.length;i+=3){

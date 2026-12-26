@@ -1,7 +1,7 @@
 "use strict";
 globalThis.BayUI=(()=>{
  const {teams,clamp}=Grid,{button,esc}=UI,W=Works;
- const poses=[[-.94,1.05,5.29,0,.25,.61,1.33],[2.35,1.2,5.5,0,-.15,.67,1.23],[1.57,.79,4.46,0,.06,.56,1.23],
+ const poses=[[-.94,1.05,5.29,0,.25,.61,1.33],[2.35,1.37,4.62,0,-.15,.67,1.17],[1.57,.84,3.7,0,.06,.56,1.16],
  [-.71,.49,1.92,0,2.38,.23,1.38],[.47,1.55,1.45,0,.18,.52,1.5],[2.62,.45,2.24,0,-2.18,.39,1.35],[-.23,2.02,5.83,0,-.74,1.03,.93],[.74,1.65,3.65,0,0,1.15,1.16],[-1.57,1.37,2.35,4.31,3.79,1.14,1.44]];
  const options=(list,n)=>list.map((name,i)=>`<option value="${i}" ${i===n?'selected':''}>${esc(name)}</option>`).join('');
  const canvas=(where='miniBay')=>`<div class="${where} bay"><div id="bayCanvas"></div><div class="bayLoad" id="bayLoad" role="status">메뉴 준비　1 / 3</div>${where==='miniBay'?'':'<div class="cameraBar"><select id="bayShot" aria-label="개러지 시점"></select><button id="camLock"></button><button id="bayPhoto" aria-label="개러지 사진 저장">'+UI.icon('camera',16)+'</button></div>'}</div>`;
@@ -44,10 +44,19 @@ globalThis.BayUI=(()=>{
     ${select('display','모니터',['일렬','교차','확장'])+select('cab','공구함',['스틸','블랙','보조색'])+select('table','작업대',['스틸','보조색','블랙'])+select('rack','타이어 랙',['안쪽','입구','팀 컬러'])}
     ${select('logo','팀 워드마크',['가운데','오른쪽','숨김'])+select('flag','국가',W.flags)+bool('name','드라이버 이름')+bool('number','차량 번호')}</details>
    <details open><summary>미리보기</summary>${bool('car','차량 표시')+bool('crew','크루 표시')+select('facing','전시 방향',['피트레인','차고 안쪽'])}</details>
-   <div class="buttonrow">${button('bayStore','프리셋 저장',null,'secondary sm')+button('bayLoad','불러오기',null,'secondary sm')+button('bayReset','팀 기본값',null,'secondary sm')}</div>
+   <div class="buttonrow">${button('lab','차량 분해실',null,'secondary sm')+button('bayStore','프리셋 저장',null,'secondary sm')+button('bayLoad','불러오기',null,'secondary sm')+button('bayReset','팀 기본값',null,'secondary sm')}</div>
   </div><div class="buttonrow bayCommit">${button('bayCompare',v.compareBay?'변경 후 보기':'변경 전 보기',null,'secondary')+button('bayApply',v.fresh?'커리어 시작':'저장하고 복귀')}</div></section>
   <section class="bayStage">${canvas('fullBay')}<div class="bayCaption"><b>${v.compareBay?'변경 전　/　':''}${esc(t.en)}　·　${Engineering.teams[d.team][0]}</b><span>드래그 회전　 /　 휠 확대　 /　 Shift + 드래그 이동</span></div></section>
   </div>`
+ }
+ // Local equipment shots depend on rack and facility positions. Keep the
+ // original nine camera IDs in existing career and global preferences.
+ function stations(d){
+  const out=[['데이터 작업대',[.82,1.576,1.34,-.458,-4.554,1.264,1.36]],
+    ['타이어 랙',[1.019,1.134,1.784,-4.115,d.rack===1?.183:-1.98,.89,1.28]]];
+  if(d.pit[5]>=2)out.push(['예비 부품 수레',[.235,1.19,2.263,-2.59,-3.65,.961,1.24]]);
+  if(d.pit[0]>=3)out.push(['냉각 팬',[-.712,.88,1.61,2.89,2.26,.641,1.43]]);
+  return out;
  }
  let cv,view,quality,timeout,unmount,paint;
  function dispose(){view?.destroy();view=null;cv=null}
@@ -60,7 +69,10 @@ globalThis.BayUI=(()=>{
   if(document.hidden&&view)stop(true);
   const $=id=>document.getElementById(id),status=$('bayLoad'),lock=$('camLock'),list=$('bayShot'),edit=v.page==='garage',mini=!lock;
   const config=()=>person(v);
-  let d=config(),cam=mini?0:edit?d.cam:v.pref.bayShot??d.cam,auto=!mini&&(edit?d.auto:v.pref.bayAuto??d.auto)&&!matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let d=config(),cam=mini?0:edit?d.cam:v.pref.bayShot??d.cam,auto=!mini&&(edit?d.auto:v.pref.bayAuto??d.auto)&&!reduced;
+  const shots=()=>edit?stations(d):[];
+  const destination=()=>poses[cam]||shots()[cam-poses.length]?.[1]||poses[0];
   let timer,dead=false,dirty=true,then=performance.now(),clock=0,counter=0,mixStart=-10,pose=[...poses[cam]],prev=pose;
   const held=new Set(),walking=()=>cam===7&&!auto&&!mini;
   const keys=e=>{
@@ -82,26 +94,36 @@ globalThis.BayUI=(()=>{
    lock.textContent=auto?'시점 고정':'자동 이동';lock.setAttribute('aria-pressed',String(!auto));list.value=cam
   }
   function remember(){
-   if(edit){const a=v.editWorks.teams[v.bayTeam];a.cam=cam;a.auto=auto}
+   if(edit){const a=v.editWorks.teams[v.bayTeam];if(cam<poses.length)a.cam=cam;a.auto=auto}
    else {v.pref.bayAuto=auto;v.pref.bayShot=cam;savePrefs()}
    sync()
   }
   function change(id,anim=true){
-   held.clear();prev=pose.slice();cam=id;counter=0;mixStart=anim?clock:-10;dirty=true;sync();
-   if(!anim)pose=[...poses[cam]]
+   const cut=reduced||!anim||cam>=poses.length||id>=poses.length||walking()||id===7;
+   held.clear();prev=pose.slice();cam=id;counter=0;mixStart=cut?-10:clock;dirty=true;sync();
+   if(cut)pose=[...destination()];
+   else {
+    // Start the blend where the user left the panned view and orbit the short way around.
+    prev[3]+=prev[7]||0;prev[4]+=prev[8]||0;
+    prev[0]+=Math.round((poses[cam][0]-prev[0])/(2*Math.PI))*2*Math.PI;
+   }
   }
-  if(lock){$('bayPhoto').onclick=()=>{if(view&&cv){view.workshop(d,pose,clock);Director.saveFrame(cv,'Garage')}};list.innerHTML=options(W.shots,cam);sync();lock.onclick=()=>{auto=!auto;counter=0;mixStart=-10;remember();wake()};list.onchange=()=>{auto=false;change(+list.value);remember();wake()}}
+  if(lock){$('bayPhoto').onclick=()=>{if(view&&cv){view.workshop(d,pose,clock);Director.saveFrame(cv,'Garage')}};list.innerHTML=options([...W.shots,...shots().map(x=>x[0])],cam);sync();lock.onclick=()=>{auto=!auto;counter=0;mixStart=-10;if(auto&&cam>=7)change(0,false);remember();wake()};list.onchange=()=>{auto=false;change(+list.value);remember();wake()}}
   function wake(){if(!dead&&view){dirty=true;clearTimeout(timer);timer=setTimeout(frame,0)}}
   function fail(err){
    console.warn(err);dispose();status.hidden=false;status.innerHTML='3D 개러지를 불러오지 못했어. '+button('bayRetry','다시 시도',null,'secondary sm');box.classList.add('carFallback')
   }
   function frame(){
    if(dead||!view||document.hidden)return;
+   if(v.modal==='carLab'){held.clear();then=performance.now();timer=setTimeout(frame,180);return}
    let now=performance.now(),step=Math.min(.15,(now-then)/1000);then=now;clock+=step;counter+=step;
    if(auto&&counter>12)change((cam+1)%7);
    if(mixStart>=0){
     let t=Math.min(1,(clock-mixStart)/3.6);const k=t*t*(3-2*t);
-    pose=poses[cam].map((v,i)=>prev[i]+(v-prev[i])*k);if(t===1)mixStart=-10;dirty=true
+    pose=poses[cam].map((v,i)=>prev[i]+(v-prev[i])*k);
+    const edge=Math.sin(Math.PI*k);
+    if(Math.abs(poses[cam][0]-prev[0])>1.4||poses[cam][2]+prev[2]<5)pose[1]+=.96*edge;
+    if(t===1)mixStart=-10;dirty=true
    }else if(auto){pose[0]=poses[cam][0]+.044*Math.sin(counter*.45);dirty=true}
    if(walking()&&held.size&&!v.modal){
     const speed=step*2.44,key=k=>held.has('Key'+k)?speed:0;
@@ -142,7 +164,7 @@ globalThis.BayUI=(()=>{
   const ro=new ResizeObserver(()=>{if(cv?.parentNode===box)wake()});ro.observe(box);
   document.addEventListener('visibilitychange',onVisible);
   if(!mini){window.addEventListener('blur',resetKeys);window.addEventListener('keydown',keys);window.addEventListener('keyup',keys)}
-  paint=()=>{d=config();wake()};
+  paint=()=>{const prev=d;d=config();if(cam>=poses.length&&d.rack!==prev.rack)pose=[...destination()];wake()};
   timer=setTimeout(begin,48);
   unmount=()=>{dead=true;window.removeEventListener('blur',resetKeys);window.removeEventListener('keydown',keys);window.removeEventListener('keyup',keys);clearTimeout(timer);ro.disconnect();document.removeEventListener('visibilitychange',onVisible);if(cv){cv.onpointerdown=cv.onpointermove=cv.onwheel=null;cv.remove()}}
  }
