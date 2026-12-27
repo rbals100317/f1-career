@@ -3,11 +3,14 @@
 globalThis.Notebook=(()=>{
  const {wrap,clamp}=Grid;
  function init(s){s.book={clips:[],ring:[],traces:{},points:[],last:-1,nextSave:0,changes:[],lines:[],active:!!s.opts.record}}
- function car(c){return {pose:[c.body.h,c.body.pitch,c.body.roll,c.body.yaw,c.body.spin||0,c.roadAngle||0,c.airborne.y,c.airborne.roll,c.airborne.pitch],
-  corners:c.wheels.map(w=>[w.travel,w.flex,w.spin,w.camber,w.steerAngle||0,w.arm,w.pressure,+w.puncture,w.fx,w.fy,w.load]),
+ function car(c,s){return {specNew:!!c.specNew,tread:c.tread,servicePose:c.pit===2&&c.job?{
+    job:{...c.job},pitClock:c.pitClock,pitTire:c.pitTire,boxD:c.boxD,pitEnd:c.pitEnd,
+    refitTread:PitLane.nextSet(s,c,c.pitTire>=0?c.pitTire:c.tire).tread
+  }:null,pose:[c.body.h,c.body.pitch,c.body.roll,c.body.yaw,c.body.spin||0,c.roadAngle||0,c.airborne.y,c.airborne.roll,c.airborne.pitch],
+  corners:c.wheels.map(w=>[w.travel,w.flex,w.spin,w.camber,w.steerAngle||0,w.arm,w.pressure,+w.puncture,w.fx,w.fy,w.load,w.wear,w.grain,w.blister,w.flat,w.pickup,w.disc]),
   hit:c.damage?{health:{...c.health},lastHit:c.lastHit,damage:c.damage}:null,id:c.id,team:c.team,d:c.d,x:c.x,v:c.v,brake:c.brake,brakeD:c.brakeD,steer:c.steer,gas:c.throttle,gear:c.powertrain.gear,
   rpm:c.powertrain.rpm,ers:c.ers,fuel:c.fuel,tire:c.tire,lap:c.lap,rank:c.rank,bias:c.cfg.bias,pit:c.pit,drs:!!c.drs,can:!!c.canDRS,drag:c.drag,load:c.load,duel:c.duel?{...c.duel}:null}}
- function frame(s){return {t:s.time,cars:s.cars.map(car),flag:s.flag,wet:s.wet,night:s.night}}
+ function frame(s){return {t:s.time,cars:s.cars.map(c=>car(c,s)),flag:s.flag,wet:s.wet,night:s.night}}
  function event(s,kind,a,b,judge){
   const k=s.book;if(!k?.active||!a)return;
   if(!b)b=s.cars.filter(c=>c!==a&&!c.out).sort((x,y)=>Math.abs(x.d-a.d)-Math.abs(y.d-a.d))[0];

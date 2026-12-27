@@ -121,9 +121,10 @@ globalThis.Career=(()=>{
    const parts=me?g.parts.slice():[0,0,0,0];
    const kit=g.week.kit,identifier=me?'me':d.code;
    if(kit&&t.id===g.team)parts[1]=Math.max(0,g.parts[1]-1)+Number(kit.owner===identifier);
+   const fittedParts=parts.slice(),kitBase=kit&&t.id===g.team?Math.max(0,g.parts[1]-1):null;
    if(me)parts[2]+=(g.stats[3]-80)/6;
    grid.push({team:t.id,id:me?'me':d.code,name:me?g.name:d.name,code:me?playerCode(g):d.code,skill:me?skill+warm:d.skill,
-    power:g.teamPower[t.id],parts,specNew:!!kit&&kit.owner===identifier});
+    power:g.teamPower[t.id],parts,fittedParts,kitBase,specNew:!!kit&&kit.owner===identifier});
   }
   return grid;
  }

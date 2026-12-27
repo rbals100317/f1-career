@@ -58,11 +58,11 @@ globalThis.Engineering=(()=>{
  const packNames=['저다운포스','중간 다운포스','고다운포스'];
  // Installed career parts are applied to the draw buffer only, preventing
  // repeated studio redraws or saved designs from accumulating the offset.
- function fitted(target,offset,parts){
+ function fitted(target,offset,parts,aero=parts?.[1]){
   if(!parts)return;
   const value=i=>clamp(Number.isFinite(parts[i])?parts[i]:0,0,5);
   target[offset+4]+=.003*value(0);
-  target[offset+5]+=.0036*value(1);
+  target[offset+5]+=.0036*clamp(Number.isFinite(aero)?aero:0,0,5);
   target[offset+6]-=.0018*value(2);
   target[offset+7]+=.0016*value(3);
  }

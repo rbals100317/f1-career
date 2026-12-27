@@ -175,10 +175,14 @@ globalThis.Review=(()=>{
    for(const c of scene.cars){
     const v=f.cars.find(x=>x.id===c.id);if(!v)continue;
     Object.assign(c,{d:v.d,x:v.x,v:v.v,brake:v.brake,steer:v.steer,drs:v.drs,canDRS:v.can,throttle:v.gas,ers:v.ers,pit:v.pit,lap:v.lap,rank:v.rank,tire:v.tire,fuel:v.fuel,player:c.id===(mode===1&&b?clip.b:clip.a)});
+    c.specNew=v.specNew??c.specNew;c.tread=v.tread??1;
+    const pose=v.servicePose;
+    c.job=pose?.job;c.pitClock=pose?.pitClock??0;c.pitTire=pose?.pitTire??-1;
+    c.boxD=pose?.boxD;c.pitEnd=pose?.pitEnd??c.d+183;c.refitTread=pose?.refitTread;
     if(v.pose){
      [c.body.h,c.body.pitch,c.body.roll,c.body.yaw,c.body.spin,c.roadAngle,c.airborne.y,c.airborne.roll,c.airborne.pitch]=v.pose;
      c.prevX=c.x;c.prevD=c.d;
-     c.wheels.forEach((w,i)=>{[w.travel,w.flex,w.spin,w.camber,w.steerAngle,w.arm,w.pressure,w.puncture,w.fx,w.fy,w.load]=v.corners[i]});
+     c.wheels.forEach((w,i)=>{[w.travel,w.flex,w.spin,w.camber,w.steerAngle,w.arm,w.pressure,w.puncture,w.fx,w.fy,w.load,w.wear=1-c.tread,w.grain=0,w.blister=0,w.flat=0,w.pickup=0,w.disc=340]=v.corners[i]});
      c.damage=v.hit?.damage||0;c.lastHit=v.hit?.lastHit;
      for(const part of Object.keys(c.health))c.health[part]=v.hit?.health[part]??1;
     }

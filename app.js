@@ -62,7 +62,8 @@
    if(!garage){cv.outerHTML='<div class="carFallback"></div>';return}
    let a=.994,elev=.245;
    const tr=t.week?C.circuit(t):circuits[t.track||0],cfg=Engineering.setup(t.week?.tune,t.week?.setup??Engineering.circuitPack(tr));
-   redraw=()=>garage?.studio(t.team,t.paint,a,elev,Engineering.profile(t.team,tr,cfg),cfg);
+   const design=Engineering.profile(t.team,tr,cfg),fittedParts=t.week?C.roster(t).find(d=>d.id==='me')?.fittedParts:undefined;
+   redraw=()=>garage?.studio(t.team,t.paint,a,elev,design,cfg,{team:t.team,tire:t.week?.tire??0,player:true,design,cfg,fittedParts});
    for(const item of document.querySelectorAll('[data-angle]'))item.onclick=()=>{[a,elev]=item.dataset.angle.split(',').map(Number);redraw()};
    cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);cv.dataset.x=e.clientX;cv.dataset.y=e.clientY};
    cv.onpointermove=e=>{if(cv.hasPointerCapture(e.pointerId)){a+=(e.clientX-Number(cv.dataset.x))*.013;elev=clamp(elev+(e.clientY-Number(cv.dataset.y))*.011,-1.55,1.55);cv.dataset.x=e.clientX;cv.dataset.y=e.clientY;redraw()}};
@@ -143,7 +144,9 @@
 
  let labExit=null;
  function lab(){
-  const activeTeam=v.page==='garage'?v.bayTeam:v.g?.team??v.slots[v.slot]?.team??2;
+  const owner=v.page==='garage'&&v.fresh?v.draft:(v.g??v.slots[v.slot]);
+  const activeTeam=v.page==='garage'?v.bayTeam:owner?.team??2;
+  const installed=owner?.week&&!owner.single?C.roster(owner).find(x=>x.id==='me')?.fittedParts:null;
   modal('carLab','<div class="labForm"><select id="carPick" aria-label="차량">'+teams.map((t,i)=>'<option value="'+i+'" '+(i===activeTeam?'selected':'')+'>'+t.en+'　'+Engineering.teams[i][0]+'</option>').join('')+'</select>'+
    '<select id="eventPick" aria-label="경기">'+circuits.map(t=>'<option value="'+t.i+'">'+t.code+'　'+t.city+'</option>').join('')+'</select>'+
    '<select id="packPick" aria-label="다운포스">'+Engineering.packNames.map((n,i)=>'<option value="'+(i-1)+'" '+(i===1?'selected':'')+'>'+n+'</option>').join('')+'</select>'+
@@ -154,14 +157,29 @@
    '<div class="opViews">'+['자유','정면','좌측','후면','상단','하단','우측','좌전','우전','좌후','우후','근접'].map((n,i)=>'<button data-lab="'+i+'">'+n+'</button>').join('')+'</div>'+
    ''+Inspection.markup()+'<button id="labSave9" class="btn secondary sm">사진 저장</button><div id="labRead"></div><small>마우스 드래그로 회전 · 휠로 확대　/　공개 자료 기반 추정 형상과 250 km/h 모의 하중</small>','차량 분석실　/　2023');
   overlay.firstChild.classList.add('labDialog');
-  const cv=$('labCanvas'),aux={garage:true,t:{scene:'park'},opts:{paint:0,number:v.g?.number??v.slots[v.slot]?.number??27},time:0,cars:[]};
-  let camera=[1.02,.265],zoom=1,m=null,race,focus,bench;
+  const cv=$('labCanvas'),aux={garage:true,t:{scene:'park'},opts:{paint:0,number:owner?.number??27},time:0,cars:[]};
+  let camera=[1.02,.265],zoom=1,m=null,race,focus,bench,modified=false;
+  const compare=$('upgrade121');
+  compare.onclick=()=>{modified=!modified;draw()};
   const err=e=>{$('labRead').textContent='그래픽 초기화 오류 · '+e.message;console.warn(e)};
   try{
    m=RaceView.init(cv,aux,v.pref.quality);
    function draw(){
     if(!race)return;
-    const c=bench?.prepare(race.me)||race.me;c.target10=focus;aux.me=c;
+    const c=bench?.prepare(race.me)||{...race.me};c.target10=focus;aux.me=c;
+    const file=Parts10.get(c.team);
+    const eligible=!!installed?.some(n=>n>0)&&c.team===owner?.team&&(!file||file.live>0);
+    compare.hidden=!eligible;
+    const engaged=eligible&&modified;
+    if(engaged)c.fittedParts=installed;
+    if(compare.getAttribute('aria-pressed')!==String(engaged)){
+     compare.setAttribute('aria-pressed',String(engaged));
+     compare.textContent=engaged?'장착 사양 · '+installed.join(' / '):'커리어 부품 비교';
+    }
+    c.meshLevel=+$('level121').value;
+    const picked=Parts10.get(c.team,c.meshLevel);
+    const key=picked?(picked.live?(picked.lod<0?'MASTER':'LOD '+picked.lod):'고정 형상'):'LOD '+c.meshLevel;
+    if($('active121').textContent!==key)$('active121').textContent=key;
     m?.studio(c.team,0,...camera,c.design,c.cfg,c,zoom);bench?.refresh();
    }
    function load(){

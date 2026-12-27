@@ -334,11 +334,28 @@ globalThis.RaceView=(()=>{
    team??=home;
    const imported=globalThis.Parts10?.get(team),prior=custom.get(team);
    if(prior&&prior.source!==imported){
-    release(prior.group);custom.delete(team);
+    for(const g of prior.groups.values()){release(g);gpuBytes-=g.bytes}
+    custom.delete(team);stats.vehicleMiB=gpuBytes/1048576;
    }
    if(imported){
-    if(!custom.has(team)){const g=group(imported,imported.lod);models.push(g);custom.set(team,{group:g,source:imported})}
-    return custom.get(team).group;
+    // Two teammates can be at different distances in the same colour or shadow pass.
+    if(!custom.has(team))custom.set(team,{groups:new Map(),source:imported});
+    const chosen=globalThis.Parts10.resolve(imported,lod),pool=custom.get(team).groups;
+    const hit=pool.get(chosen.lod);
+    if(hit)return hit;
+    const g=group(chosen,chosen.lod);
+    g.bytes=chosen.data.byteLength+chosen.edits.byteLength+chosen.indices.byteLength;
+    gpuBytes+=g.bytes;g.team=team;
+    models.push(g);pool.set(chosen.lod,g);
+    const budget=(studioOnly?74:155)*1048576;
+    if(gpuBytes>budget)for(const unit of custom.values()){
+     for(const [id,last]of unit.groups){
+      if(gpuBytes<=budget)break;
+      if(last!==g&&!last.n){unit.groups.delete(id);release(last);gpuBytes-=last.bytes}
+     }
+    }
+    stats.vehicleMiB=gpuBytes/1048576;
+    return g;
    }
    if(!studioOnly&&team!==home&&nearEnabled&&dist<15){
     requestClose(team);
@@ -518,17 +535,21 @@ globalThis.RaceView=(()=>{
    states.set([b[0]||0,b[1]||0,b[2]||0,b[3]||0,b[4]||svc?.detach||0,svc?.removed?1:0,svc?.lift||0,b[5]||0,
     (v.v||0)/95,(p?.mguk||0)/120000,v.brake||0,v.throttle||0],k+92);
    states.set(D.sections||Engineering.bodySections[v.team??2],k+76);
+   // Apply to this draw only. The team template and physics are shared.
+   Engineering.fitted(states,k+76,v.fittedParts??v.parts,v.kitBase==null?undefined:v.kitBase+Number(!!v.specNew));
+   const refit=svc?.newTyre,replacement=refit?(v.refitTread??PitLane.nextSet(s,v,v.pitTire>=0?v.pitTire:v.tire).tread):null;
    for(let j=0;j<4;j++){
     const w=v.wheels?.[j],i=k+16+j*4;
-    states.set([w?.grain||0,w?.blister||0,w?.flat||0,w?.pickup||0],k+104+j*4);
-    states[i]=(w?.travel||0)-(w?.flex||0)-.004-(w?.puncture?.084*(1-w.pressure/w.nominal):0);
+    if(refit)states.fill(0,k+104+j*4,k+108+j*4);
+    else states.set([w?.grain||0,w?.blister||0,w?.flat||0,w?.pickup||0],k+104+j*4);
+    states[i]=(w?.travel||0)-(w?.flex||0)-.004-(!refit&&w?.puncture?.084*(1-w.pressure/w.nominal):0);
     states[i+1]=(w?.camber||0)*-.0174533+(w?.arm<.15?.79:(1-(w?.arm??1))*.17);
-    states[i+2]=(w?.flex||0)+(w?.puncture?.086*(1-w.pressure/w.nominal):0);
+    states[i+2]=(w?.flex||0)+(!refit&&w?.puncture?.086*(1-w.pressure/w.nominal):0);
     states[i+3]=w?.spin??wrap(distance(v)/.36,Math.PI*2);
     states[i+16]=(w?.toe||0)*.0174533+(w?.steerAngle??(j<2?v.roadAngle||0:0));
     states[k+84+j]=clamp((w?.fy||0)/Math.max(500,w?.load||0),-2.8,2.8);
     states[k+88+j]=clamp((w?.fx||0)/Math.max(500,w?.load||0),-2.8,2.8);
-    states[i+17]=w?.disc??0;states[i+18]=w?1-w.wear:v.tread??1;
+    states[i+17]=w?.disc??0;states[i+18]=refit?replacement:w?1-w.wear:v.tread??1;
     states[i+19]=(w?.shift||0)+(w?.bend||0)+(w?.arm<.16?.127:0);
    }
   }
@@ -548,13 +569,13 @@ globalThis.RaceView=(()=>{
    }
   }
   function record(data,n,vehicle,where,X,Y,Z,steer,drs){
-   const v=vehicle,at=n*32,tire=v.pit===2&&v.pitTire>=0&&globalThis.PitLane?.animation?.(v)?.newTyre?v.pitTire:v.tire,color=Model.palette(v.team,tire,v.player?s.opts.paint:0);
+   const v=vehicle,at=n*32,refit=v.pit===2&&globalThis.PitLane?.animation?.(v)?.newTyre,tire=refit&&v.pitTire>=0?v.pitTire:v.tire,color=Model.palette(v.team,tire,v.player?s.opts.paint:0);
    data.set(X,at);data[at+3]=tire;
    data.set(Y,at+4);data[at+7]=((v.moist??s.wet)>.28||(v.powertrain?.regen||0)>42000)&&(s.time%1)<.48?.94:.017;
    data.set(Z,at+8);data[at+11]=drs;
    data.set(where,at+12);data[at+15]=steer;
    data.set(color[0],at+16);data[at+19]=wrap(distance(v)/.36,Math.PI*2);
-   data.set(color[1],at+20);data[at+23]=v.tread??1;
+   data.set(color[1],at+20);data[at+23]=refit?(v.refitTread??PitLane.nextSet(s,v,tire).tread):v.tread??1;
    data.set(color[2],at+24);const row=v.ghost?22:(v.start||1);
    data[at+27]=(v.player?1:-1)*row;
    if(data!==shadeData)rig(v,row);
@@ -1008,7 +1029,7 @@ globalThis.RaceView=(()=>{
    stats.triangles=0;stats.draws=0;
    if(!d.car){bind(6,blank);stats.triangles=drawBay(d,eye,forward,right,up,lx,ly,clock,W,H,false);stats.draws++;return}
    const cfg=d.cfg||Engineering.setup(null,0),design=Engineering.profile(d.team,Grid.circuits[d.track||0],cfg);
-   const v={team:d.team,tire:d.tire??1,player:true,design,cfg,d:0,tread:1,roadAngle:0};
+   const v={team:d.team,tire:d.tire??1,player:true,design,cfg,fittedParts:d.fittedParts,d:0,tread:1,roadAngle:0};
    const g=useCar(d.team,0,d.track||0),face=d.facing===1?-1:1;record(g.data,0,v,[0,.012,0],[-face,0,0],[0,1,0],[0,0,face],0,0);
    updateRig();stream(g.mesh,g.data,1);stream(shadeMesh,g.data,1);
    studioCast(g);bind(6,blank);captureProbe([0,0,0],d);G.viewport(0,0,W,H);

@@ -15,7 +15,8 @@ globalThis.BayUI=(()=>{
    const a=rows[Math.round(i*(rows.length-1)/180)];
    return [a[2]/105,a[5],a[3]]
   }):null;
-  return {...d,team,trace,palmares:home?[g.titles||0,g.wins||0,Math.max(0,(g.podiums||0)-(g.wins||0)),g.poles||0]:[0,0,0,0],driver:home?g.name:'Rookie',no:home?g.number:27,livery:home?g.paint:0,track,tire:g?.week?.tire??1,cfg:Engineering.setup(g?.week?.tune,g?.week?.setup??0)}
+  const fittedParts=home&&g?.week?Career.roster(g).find(d=>d.id==='me')?.fittedParts:undefined;
+  return {...d,team,trace,fittedParts,palmares:home?[g.titles||0,g.wins||0,Math.max(0,(g.podiums||0)-(g.wins||0)),g.poles||0]:[0,0,0,0],driver:home?g.name:'Rookie',no:home?g.number:27,livery:home?g.paint:0,track,tire:g?.week?.tire??1,cfg:Engineering.setup(g?.week?.tune,g?.week?.setup??0)}
  }
  function editor(v){
   const d=person(v),w=v.editWorks,l=w.teams[v.bayTeam],t=teams[d.team];

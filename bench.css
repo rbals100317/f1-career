@@ -1,3 +1,9 @@
+#source121{color:#b8dae6;text-decoration:underline;text-underline-offset:3px;white-space:nowrap;padding:.24em}
+.meshInfo121{display:inline-flex;align-items:center;gap:.65em;white-space:nowrap;flex-wrap:wrap}
+.labDialog .note10{align-items:center;flex-wrap:wrap}
+.labDialog #level121{width:auto;min-width:0;color:#e8edf2;font:inherit;border:1px solid #414952;background:#20262d;border-radius:.16rem;padding:.24rem .36rem}
+.labDialog #active121{font-variant-numeric:tabular-nums;color:#b8dae6}
+.labDialog #upgrade121[hidden]{display:none}
 .dialog.labDialog{width:min(97vw,94rem);border-radius:.18rem;background:#101318;color:#f2f4f7}
 .labDialog .labView{background:radial-gradient(ellipse at 50% 52%,#75808d 0,#45515e 46%,#202832 89%);border-radius:0;margin:.65rem 0}
 .labDialog #labCanvas{height:clamp(14.6rem,47vh,48rem)}

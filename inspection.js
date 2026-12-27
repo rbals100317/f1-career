@@ -23,16 +23,16 @@ globalThis.Inspection=(()=>{
  ];
  const options=list=>list.map((n,i)=>`<option value="${i}">${n}</option>`).join('');
  const markup=()=>`<div id="inspect10">
- <div class="study10" role="group" aria-label="내부 구조와 작동 관찰"><span>상세 관찰</span>${studies.map(([name],i)=>'<button type="button" id="study10-'+i+'" aria-pressed="false">'+name+'</button>').join('')}<button id="freeze10" hidden>일시 정지</button></div>
+ <div class="study10" role="group" aria-label="내부 구조와 작동 관찰"><span>상세 관찰</span>${studies.map(([name],i)=>'<button type="button" id="study10-'+i+'" aria-pressed="false">'+name+'</button>').join('')}<button id="upgrade121" type="button" title="외형 비교 · 파워 유닛 / 공기역학 / 섀시 / 에너지 회수" hidden>커리어 부품 비교</button><button id="freeze10" hidden>일시 정지</button></div>
  <div class="benchOps"><select id="axis10" aria-label="분해할 부품">${options(groups.map(x=>x[0]))}</select>
  <input type="range" id="pull10" min="0" max="100" value="0" aria-label="부품 분리 거리"><output id="read10" for="pull10">0%</output>
  <button id="take10">분리</button><button id="focus10">근접 보기</button><button id="open10">전체 분해</button><button id="join10">원위치</button>
  <select id="demo10" aria-label="기계 작동">${options(['정지','DRS 작동','서스펜션 작동','좌우 조향','차체 회전'])}</select>
  <select id="light10" aria-label="조명">${options(['중성 조명','웜 톤','역광','곡면 검사'])}</select><button type="button" id="studyGPU12" hidden>렌더러 비교 · 광선 추적</button></div>
- <div class="note10"><span id="purpose10"></span><span id="counts10"></span></div>
+ <div class="note10"><span id="purpose10"></span><span class="meshInfo121"><select id="level121" aria-label="차량 모델 세부 단계" title="분석실 전용 · 주행 중에는 거리별 자동 전환">${options(['LOD 0 · 근접','LOD 1 · 근거리','LOD 2 · 일반','LOD 3 · 중거리','LOD 4 · 원거리','LOD 5 · 배경'])}</select><span id="active121"></span><span id="counts10"></span></span></div>
  <details id="local10"><summary>외부 모델　·　<span id="current10">기본 차량</span></summary>
- <div class="benchOps"><input id="file10" aria-label="모델 파일" type="file" accept=".glb,.gltf,.bin" multiple><button id="restore10">기본 모델 복원</button><output id="status10" aria-live="polite"></output></div>
- <small>이 브라우저에만 저장돼. glTF는 BIN도 함께 선택해 줘. 10.0의 보조 UV 세트를 유지하면 가동 부품이 연결돼. 외부 이미지 맵과 스킨은 지원하지 않아.</small></details></div>`;
+ <div class="benchOps"><input id="file10" aria-label="모델 파일" type="file" accept=".glb,.gltf,.bin" multiple><button id="restore10">기본 모델 복원</button><a id="source121" target="_blank" rel="noopener" href="https://rbals100317.github.io/f1-career/models.html">온라인 차량 제작실 ↗</a><output id="status10" aria-live="polite"></output></div>
+ <small>같은 팀·경기 사양의 GLB 여러 개를 선택하면 거리에 따라 LOD 0~5가 전환돼. MASTER는 단독으로, glTF는 BIN과 함께 열어 줘. 보조 UV를 유지해야 가동 부품이 연결돼. 외부 이미지와 스킨은 지원하지 않아. 이 브라우저에만 저장돼.</small></details></div>`;
  function connect({$,aux,model,pose,setPose,draw,reload}){
   const val=id=>+$(id+'10').value,states=Array(groups.length).fill(0),goal=states.slice();
   let raf,stop=false,clock=0,last=0,changed=false,study=-1,track=-1,frozen=false;
@@ -71,7 +71,8 @@ globalThis.Inspection=(()=>{
   }
   function info(){
    const m=Parts10.get(team());
-   $('current10').textContent=!m?'기본 차량':m.name+' · '+(m.live===m.vertices?'가동 부품 연결':m.live?'일부 연결':'고정 형상')+' · '+new Date(m.version).toLocaleString('ko-KR');
+   $('source121').href='https://rbals100317.github.io/f1-career/models.html?team='+team()+'&round='+Number($('eventPick').value);
+   $('current10').textContent=!m?'기본 차량':m.name+(m.variants?' · 자동 LOD '+Parts10.choices(m).map(v=>v.lod).join(' / '):'')+' · '+(m.live===m.vertices?'가동 부품 연결':m.live?'일부 연결':'고정 형상')+' · '+new Date(m.version).toLocaleString('ko-KR');
    $('restore10').disabled=!m;
    for(const i of [1,2,3])$('demo10').options[i].disabled=!!fixed();
    if(fixed()&&(study>=0||track>=0||states.some(Boolean)||goal.some(Boolean)||[1,2,3].includes(val('demo')))){
@@ -86,12 +87,13 @@ globalThis.Inspection=(()=>{
   }
   function custom(){presets.forEach(b=>b.classList.remove('active'))}
   function fit(){
+   $('level121').value='0';
    custom();study=-1;track=val('axis');follow();
    const [,,a,b,z]=groups[track];setPose([a,b],z,target);help();draw();
   }
   function observe(j){
    const [,i,a,b,z,t,demo,pull]=studies[j];
-   custom();track=-1;study=j;
+   $('level121').value='0';custom();track=-1;study=j;
    goal.fill(0);for(const k of pull)goal[k]=groups[k][6];
    $('axis10').value=i;$('demo10').value=demo;
    setPose([a,b],z,[...t]);resetMode();help();wake();
@@ -135,25 +137,27 @@ globalThis.Inspection=(()=>{
   $('freeze10').onclick=()=>{
    frozen=!frozen;last=0;$('freeze10').textContent=frozen?'계속 재생':'일시 정지';wake();
   };
+  $('level121').onchange=draw;
   $('light10').onchange=draw;
-  $('open10').onclick=()=>{custom();groups.forEach((g,i)=>goal[i]=g[6]);setPose([-.944,.41],.743);leave();wake()};
-  $('join10').onclick=()=>{custom();goal.fill(0);$('demo10').value='0';setPose([1.02,.265],1);resetMode();leave();wake()};
+  $('open10').onclick=()=>{$('level121').value='0';custom();groups.forEach((g,i)=>goal[i]=g[6]);setPose([-.944,.41],.743);leave();wake()};
+  $('join10').onclick=()=>{$('level121').value='0';custom();goal.fill(0);$('demo10').value='0';setPose([1.02,.265],1);resetMode();leave();wake()};
   async function swap(files){
    const k=team(),output=$('status10'),input=$('file10');
    $('restore10').disabled=input.disabled=$('carPick').disabled=true;
    output.textContent=files?'메시 검증 중…':'기본 모델 복원 중…';
    try{
-    const m=files?await Parts10.parse(files,k):null;
+    const m=files?await Parts10.parseSelection(files,k,(i,n)=>output.textContent='모델 검증 중　'+i+' / '+n):null;
     if(stop)return;
     const saved=await Parts10.apply(k,m);changed=true;
     if(stop)return;
-    output.textContent=(saved?'저장됨':'이번 실행에만 적용됨')+(m?.textures?' · 외부 이미지 생략':'')+(m&&m.live!==m.vertices?' · 일부 동작 제한':'');
+    output.textContent=(saved?'저장됨':'이번 실행에만 적용됨')+(m?.variants?' · '+(m.variants.length+1)+'단계 연결':'')+(m?.textures?' · 외부 이미지 생략':'')+(m&&m.live!==m.vertices?' · 일부 동작 제한':'');
     reload();
    }catch(e){output.textContent='적용 실패　'+e.message}
    finally{if(!stop){input.value='';input.disabled=$('carPick').disabled=false;info()}}
   }
   $('file10').onchange=e=>{if(e.target.files.length)swap(Array.from(e.target.files))};
   $('restore10').onclick=()=>swap(null);
+  $('eventPick').addEventListener('change',info);
   $('carPick').addEventListener('change',()=>{$('status10').textContent='';info()});
   Parts10.ready.then(()=>{if(!stop){info();draw()}});
   info();

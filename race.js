@@ -430,7 +430,7 @@ globalThis.Racing=(function(){
     active=false;worker?.terminate();setTimeout(go,0);
    }
    try{
-    worker=new Worker(new URL('accelerate.js?v=2023-10a',document.baseURI));
+    worker=new Worker(new URL('accelerate.js?v=2023-12b',document.baseURI));
     worker.onerror=e=>{e.preventDefault();fallback()};
     worker.onmessageerror=fallback;
     worker.onmessage=e=>{
@@ -772,13 +772,18 @@ globalThis.PitLane=(()=>{
   const extra=c.flapDelta?1.2:0;
   return {wing,time:(c.crew?.pit||0)+Math.max(2.45,wing?7.4:2.45+extra)+(h.body<.78?1.5:0),retire:Math.min(h.crushF,h.crushR,h.cooling,h.gearbox,h.rear)<.13||c.wheels.some(w=>w.arm<.19)};
  };
+ // Preview and release read the same set. Rendering never writes tyre history.
+ function nextSet(s,c,compound){
+  const bank=c.rack?.[compound],age=bank?.length?Math.min(...bank):0;
+  const rate=age>0?Grid.tires[compound][4]*(s.laps>=s.t.laps*.2?1.31/s.laps:.045):0;
+  return {index:bank?.indexOf(age)??0,age,tread:clamp(1-age*rate,.12,1)};
+ }
  function mount(s,c){
-  const bank=c.rack[c.tire],i=bank.indexOf(Math.min(...bank)),age=bank[i];
+  const {index:i,age,tread}=nextSet(s,c,c.tire);
   c.setIndex=i;
   c.tyreLog.push({compound:c.tire,index:i,distance:0,age});
   if(age>0){
-   const rate=Grid.tires[c.tire][4]*(s.laps>=s.t.laps*.2?1.31/s.laps:.045);
-   c.tread=clamp(1-age*rate,.12,1);TirePhysics.mount(c)
+   c.tread=tread;TirePhysics.mount(c)
   }
  }
  function tick(s,c,dt,here){
@@ -868,7 +873,7 @@ globalThis.PitLane=(()=>{
     msg('출구 통과 · 조작 복귀')}
   }
  }
- return {tick,plan,mount,stall,animation};
+ return {tick,plan,mount,stall,animation,nextSet};
 })();
 
 

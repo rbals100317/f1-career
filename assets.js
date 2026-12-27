@@ -142,8 +142,53 @@ globalThis.Parts10=(()=>{
   }
   const span=high.map((x,j)=>x-low[j]);
   check(vertices&&data.every(Number.isFinite)&&edits.every(Number.isFinite)&&span[0]<3.4&&span[1]<2.15&&span[2]<7&&span[0]>1&&span[2]>2.5,'차량 크기와 좌표를 확인해 줘. +Z가 전방이고 단위는 m야.');
-  const model={revision:1,binding,team,name:file.name,lod:level,vertices,live,span,maxDelta,data:data.slice(0,vertices*12),edits:edits.slice(0,vertices*4),indices:vertices<=65535?new Uint16Array(idsOut):idsOut,version:Date.now(),textures:doc.images?.length||0};
+  const model={revision:1,binding,calendar:binding===12010?Math.floor(encoded/8):0,team,name:file.name,lod:level,vertices,live,span,maxDelta,data:data.slice(0,vertices*12),edits:edits.slice(0,vertices*4),indices:vertices<=65535?new Uint16Array(idsOut):idsOut,version:Date.now(),textures:doc.images?.length||0};
   return model;
+ }
+ // A set is stored in one transaction. A failed import leaves its predecessor intact.
+ function choices(m){return m?[m,...(m.variants||[])]:[]}
+ function resolve(m,lod){
+  if(!m||!m.variants||lod==null)return m;
+  let best=m;
+  for(const item of m.variants){
+   const diff=Math.abs(item.lod-lod),prev=Math.abs(best.lod-lod);
+   if(diff<prev||diff===prev&&item.lod>best.lod)best=item;
+  }
+  return best;
+ }
+ function bundle(models){
+  const a=[...models].sort((x,y)=>x.lod-y.lod),top=a[0];
+  check(top&&a.length<=6,'LOD 0~5를 선택해 줘.');
+  const levels=new Set();
+  for(const m of a){
+   check(m.team===top.team&&m.binding===top.binding&&m.calendar===top.calendar,'같은 팀과 버전, 같은 경기 사양만 묶을 수 있어.');
+   check(m.binding&&m.live===m.vertices&&m.lod>=0&&m.lod<=5,'가동 부품이 연결된 LOD 0~5만 묶을 수 있어. MASTER는 따로 열어 줘.');
+   check(!levels.has(m.lod),'같은 LOD가 두 번 선택됐어.');
+   levels.add(m.lod);
+  }
+  return {...top,variants:a.slice(1)};
+ }
+ async function parseSelection(files,team,progress){
+  const list=Array.from(files);
+  if(list.filter(f=>/\.(glb|gltf)$/i.test(f.name)).length<2)return parse(list,team);
+  check(list.length<=6&&list.every(f=>/\.glb$/i.test(f.name)),'여러 단계는 GLB 파일로 선택해 줘.');
+  check(list.reduce((n,f)=>n+f.size,0)<=128*1024**2,'모델 묶음은 최대 128 MiB까지 가능해.');
+  const layers=[];let bytes=0;
+  for(const file of list){
+   progress?.(layers.length+1,list.length);
+   if(typeof requestAnimationFrame==='function')await new Promise(done=>requestAnimationFrame(()=>setTimeout(done,0)));
+   const model=await parse([file],team);
+   bytes+=model.data.byteLength+model.edits.byteLength+model.indices.byteLength;
+   check(bytes<=144*1024**2,'디코딩한 모델이 너무 커. 일부 단계만 선택해 줘.');
+   layers.push(model);
+   bundle(layers);
+  }
+  return bundle(layers);
+ }
+ function valid(m){
+  return m?.revision===1&&nat(m.team)&&m.team<10&&Number.isInteger(m.lod)&&m.lod>=-1&&m.lod<=5&&
+   m.data instanceof Float32Array&&m.edits instanceof Float32Array&&m.edits.length===m.vertices*4&&
+   m.data.length===m.vertices*12&&(m.indices instanceof Uint16Array||m.indices instanceof Uint32Array);
  }
  let opening;
  function db(){
@@ -159,14 +204,21 @@ globalThis.Parts10=(()=>{
   });
  }
  const ready=typeof indexedDB==='undefined'?Promise.resolve():io(null).then(all=>{
-  for(const m of all)if(m.revision===1&&m.data instanceof Float32Array&&m.edits?.length===m.vertices*4&&m.data.length===m.vertices*12)cache.set(m.team,m);
+  for(const m of all){
+   if(!valid(m))continue;
+   try{
+    if(m.variants){check(Array.isArray(m.variants)&&m.variants.every(valid));bundle(choices(m))}
+    cache.set(m.team,m);
+   }catch(e){continue}
+  }
  }).catch(()=>{});
  async function apply(team,m){
-  await ready;check(nat(team)&&team<10&&(!m||m.team===team));
+  await ready;check(nat(team)&&team<10&&(!m||m.team===team&&valid(m)));
+  if(m?.variants){check(Array.isArray(m.variants)&&m.variants.every(valid));bundle(choices(m))}
   let saved=true;
   try{await io(team,m)}catch(e){saved=false}
   if(m)cache.set(team,m);else cache.delete(team);
   return saved;
  }
- return {parse,apply,get:k=>cache.get(k),ready};
+ return {parse,parseSelection,apply,choices,resolve,bundle,get:(k,lod)=>resolve(cache.get(k),lod),ready};
 })();
