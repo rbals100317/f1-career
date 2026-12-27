@@ -1,10 +1,18 @@
-# APEX SHIFT 2023 · 12.1
+# APEX SHIFT 2023 · 13.0
 
 2023년 시즌을 배경으로 한 비공식 브라우저 레이싱 게임입니다. **바로 주행**을 누르면 야스 마리나에서 시작합니다. 팀과 서킷을 직접 고르려면 타임 트라이얼을 선택하세요.
 
+## 13.0 실행
+
+[바로 실행](https://rbals100317.github.io/f1-career/) · [13.0 전용 주소](https://rbals100317.github.io/f1-career/v13/)
+
+- 10개 팀의 차체 곡면과 경기별 사양, 드라이버와 피트 정비 동작, 노면 재질을 개선했습니다.
+- 기본 렌더러는 WebGL 2입니다. 지원 환경에서 설정의 WebGPU 또는 WebGPU + RT를 선택하고 새 주행을 시작하세요.
+- 13.0은 12.0에서 분기한 버전입니다. 여러 LOD의 GLB를 한꺼번에 불러오거나 커리어 부품을 비교하려면 아래 12.1을 이용하세요. 두 버전이 브라우저 저장 공간을 공유하므로 전환 전에는 커리어를 JSON으로 백업하는 것을 권장합니다.
+
 ## 12.1에서 먼저 볼 곳
 
-- [바로 실행](https://rbals100317.github.io/f1-career/) · [단일 HTML](https://rbals100317.github.io/f1-career/dist/APEX-SHIFT-12.1.html) · [차량 제작실](https://rbals100317.github.io/f1-career/models.html) · [이번 빌드 검증 기록](CHECKS121.md)
+- [12.1 실행](https://rbals100317.github.io/f1-career/index-12.1.html) · [단일 HTML](https://rbals100317.github.io/f1-career/dist/APEX-SHIFT-12.1.html) · [차량 제작실](https://rbals100317.github.io/f1-career/models.html) · [이번 빌드 검증 기록](CHECKS121.md)
 - 차량 분석실에서 LOD 0부터 5까지 바꿔 보세요. 같은 팀, 같은 경기 사양의 가동식 GLB를 여러 개 선택하면 주행 중 거리별로 전환됩니다. 같은 팀 두 대도 각각의 거리에 맞춰 그립니다.
 - 개발 부품을 장착한 커리어의 소속 팀을 열면 **커리어 부품 비교**를 누를 수 있습니다. 시점과 확대율을 유지하며 기본 사양과 현재 장착 사양을 번갈아 봅니다. 순서대로 파워 유닛, 공기역학, 섀시, 에너지 회수 등급입니다. 분석실의 하중 수치는 기본 실험 조건을 따릅니다.
 - 새 타이어를 끼우는 순간부터 정비 대기 중에도 다음 세트의 잔여 트레드를 표시합니다. 리플레이에는 피트 작업 시각과 휠 상태를 함께 기록합니다.
@@ -65,7 +73,7 @@
 
 ## 개발 및 재현
 
-저장소를 내려받고 `index.html`과 `build.cjs`가 있는 폴더에서 실행합니다. `node build.cjs`는 Node.js 내장 기능만 사용하며 `../dist/APEX-SHIFT-12.1.html`을 만듭니다. 개발용 진입점은 `index.html`입니다. 웹 서버에서는 `accelerate.js`로 일부 결과 계산을 처리하며 단일 HTML은 본문에서 계산을 나눕니다. 웹에 제공할 때는 소스 루트의 JS, CSS, 이미지, 아이콘과 HTML의 버전을 맞추세요.
+13.0은 저장소 루트에서 `node v13/build.cjs`로 단일 파일 `dist/APEX-SHIFT-13.0.html`을 만듭니다. 공개 첫 화면은 `index.html`에서 `v13/`의 코드를 불러옵니다. 12.1은 `index-12.1.html`과 루트의 기존 소스를 사용하며 `node build.cjs`로 `../dist/APEX-SHIFT-12.1.html`을 만듭니다. 웹 버전은 일부 결과 계산을 워커로 처리합니다.
 
 ### 주행 테스트
 
